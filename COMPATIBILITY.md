@@ -219,7 +219,7 @@ open as `file://` web apps.
 | flowtunes | v0.4.0 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-folio | v0.7.5 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
-| omarchy-hyprland-titlebars | v0.4.0 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
+| omarchy-hyprland-titlebars | v0.6.0 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
 | omarchy-local-ai | v0.18.0 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.3.1 | native Wayland screensaver (ttfx branding) |
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
@@ -235,8 +235,8 @@ open as `file://` web apps.
 | omarchy-themes-loops | v2026.11.22 | noarch theme live background loops |
 | omasnap | v1.26.3 | built from source (supersedes tensaku) |
 | openai-codex-desktop | v26.1120.50957 | ChatGPT desktop .deb repack; on-demand, proprietary |
-| owe | v0.2.19 | meson/C wallpaper engine (mpv + ffmpeg-free) |
-| owe-lockfeed | v0.2.19 | Qt6 QML lock-screen feed module |
+| owe | v0.2.20 | meson/C wallpaper engine (mpv + ffmpeg-free) |
+| owe-lockfeed | v0.2.20 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.7.0 | Bun standalone binary, repacked from the upstream release |
 | plain | v0.4.2 | Qt6/CMake text editor for config files |
 | playwright-cli | v0.1.25 | Microsoft @playwright/cli; npm deps vendored, HELD on npm alpha pins |
