@@ -212,12 +212,6 @@
   "appearance.dock": {
     "label": "Dock"
   },
-  "appearance.dock.autohide": {
-    "label": "Ficha Dock kiotomatiki"
-  },
-  "appearance.dock.always-on": {
-    "label": "Dock wa daima"
-  },
   "appearance.dock.position": {
     "label": "Nafasi ya Dock"
   },
@@ -1447,5 +1441,31 @@
   },
   "remove.browser.ladybird": {
     "label": "Ladybird"
+  },
+  "appearance.dock.tiling": {
+    "label": "Dock kwenye Vigae"
+  },
+  "appearance.dock.floating-only": {
+    "label": "Dock kwenye Inayoelea tu"
+  },
+  "appearance.dock.visibility": {
+    "label": "Mwonekano wa Dock"
+  },
+  "appearance.dock.visibility.always": {
+    "label": "Daima inaonekana"
+  },
+  "appearance.dock.visibility.first-app": {
+    "label": "Programu ya kwanza huficha"
+  },
+  "appearance.dock.visibility.hidden": {
+    "label": "Daima imefichwa"
+  },
+  "install.gaming.tools": {
+    "label": "Zana za Michezo",
+    "description": "MangoHud, Gamescope, GameMode"
+  },
+  "remove.gaming.tools": {
+    "label": "Zana za Michezo",
+    "description": "MangoHud, Gamescope, GameMode"
   }
 }

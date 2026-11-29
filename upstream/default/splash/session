@@ -47,25 +47,34 @@ has_connectors() {
   return 1
 }
 
-# Looks for a native GPU every tenth of a second, $1 times at most: there is
-# no file watcher in the initramfs.
+# Looks for a GPU every tenth of a second, $1 times at most: there is no file
+# watcher in the initramfs. With $2=any (used when a pre-built UKI omits kms),
+# a firmware framebuffer settles immediately instead of waiting 8 seconds for a
+# native driver that is not in the initramfs.
 wait_native() {
   i=0
   find_cards
-  while [ -z "$native" ] && [ "$i" -lt "$1" ]; do
+  while [ -z "$native" ] && [ ! -e "$run/stopping" ] && [ "$i" -lt "$1" ]; do
+    [ "${2:-}" = any ] && [ -n "$firmware" ] && break
     sleep 0.1
     i=$((i + 1))
     find_cards
   done
 }
 
-wait_native 80
+if [ -e /usr/lib/omarchy-splash/no-kms ]; then
+  wait_native 80 any
+else
+  wait_native 80
+fi
+[ ! -e "$run/stopping" ] || exit 0
 devices=${native:-$firmware}
 if [ -z "$devices" ]; then
   echo "omarchy-splash: no display to draw on"
   exit 1
 fi
 echo "omarchy-splash: drawing on $devices"
+touch "$run/starting"
 
 # amdgpu powers a GPU down once no display is connected to it, and a GPU that
 # is powered down misses a display plugged in later. The GPUs stay powered
@@ -168,6 +177,7 @@ esac
 while :; do
   seatd-launch -- sway $debug --config /usr/lib/omarchy-splash/sway.conf
   status=$?
+  rm -f "$run/ready"
   if [ -e "$run/stopping" ] || [ -e "$run/dismissed" ] || [ "$devices" != "$firmware" ]; then
     exit "$status"
   fi
