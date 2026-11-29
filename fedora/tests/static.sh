@@ -408,6 +408,17 @@ assert 'class ApiError' in s and 'except ApiError' in s, 'API errors must be dis
 assert 'GitHub API request failed' in s, 'a failed lookup must be explained'
 assert 'could not check' in s and 'sys.exit(2)' in s, 'must abort instead of reporting unknown'
 "
+# COMPATIBILITY.md's version table is enforced against manifest.yaml by this
+# suite; the bump writer must update it in the same write-once step, or every
+# auto-update commit lands with a red static job (owe 0.2.20, titlebars 0.6.0).
+t "auto-update.sh syncs COMPATIBILITY.md with bumped versions" python3 -c "
+s = open('fedora/rpm/copr/auto-update.sh').read()
+assert 'COMPATIBILITY.md' in s, 'must update the doc table'
+assert 'update_compat_version' in s, 'must rewrite the version rows'
+assert 'compat_path' in s, 'must read/write the doc path'
+assert 'COMPATIBILITY.md row for' in s, 'must warn when a bumped package has no row'
+assert 'try (tobi-try)' in s, 'must handle the try row alias'
+"
 t "check-updates.sh reports API failures instead of (unknown)" python3 -c "
 s = open('fedora/rpm/copr/check-updates.sh').read()
 assert 'gh auth token' in s, 'must reuse the gh CLI token when the env has none'

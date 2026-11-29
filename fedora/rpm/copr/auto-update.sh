@@ -53,6 +53,9 @@
 #     together to the same version.
 #   - The current version is read from each spec, not the manifest, so a stale
 #     manifest cannot hide a needed bump. Both are written on success.
+#   - Every Version: bump also rewrites that package's row in COMPATIBILITY.md,
+#     so the human-readable table cannot drift from manifest.yaml (the static
+#     suite fails when they disagree).
 #   - A bump is skipped when the new release is missing a file the spec
 #     packages (HTTP 404/410 on a Source: URL). Upstream sometimes tags a
 #     release before publishing its platform builds — voxtype v1.2.0 shipped
@@ -82,6 +85,7 @@ COP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 RPM_DIR="$(cd -- "$COP_DIR/.." && pwd)"
 REPO_ROOT="$(cd -- "$RPM_DIR/../.." && pwd)"
 MANIFEST="$RPM_DIR/manifest.yaml"
+COMPATIBILITY="$REPO_ROOT/COMPATIBILITY.md"
 SUBMIT="$COP_DIR/submit-builds.sh"
 CONTAINER_BUILD="$RPM_DIR/build-rpm-in-ci.sh"
 COPR="whelanh/omarchy"
@@ -672,10 +676,10 @@ if [ "$ASSUME_YES" != 1 ]; then
   esac
 fi
 
-if ! python3 - "$RPM_DIR" "$MANIFEST" "$PLAN" "$REBUILD_PLAN" "$REPAIR_PLAN" "$MAINTAINER" >"$CHANGED_OUT" <<'PY'
+if ! python3 - "$RPM_DIR" "$MANIFEST" "$PLAN" "$REBUILD_PLAN" "$REPAIR_PLAN" "$MAINTAINER" "$COMPATIBILITY" >"$CHANGED_OUT" <<'PY'
 import datetime, os, re, sys
 
-rpm_dir, manifest_path, plan_path, rebuild_path, repair_path, fallback_maintainer = sys.argv[1:7]
+rpm_dir, manifest_path, plan_path, rebuild_path, repair_path, fallback_maintainer, compat_path = sys.argv[1:8]
 
 sys.dont_write_bytecode = True   # no __pycache__ beside the specs
 sys.path.insert(0, os.path.join(rpm_dir, "copr"))
@@ -721,6 +725,27 @@ def update_manifest_version(text, pkg, new):
                 line = mv.group(1) + new + ("\n" if line.endswith("\n") else "")
         out.append(line)
     return "".join(out)
+
+# The COMPATIBILITY.md table mirrors manifest.yaml's versions, and the static
+# suite fails when they disagree. Rewrite the row for each bumped package. A
+# manifest key can be documented under a different label (tobi-try is the
+# "try (tobi-try)" row), so map that explicitly.
+COMPAT_ROW_ALIASES = {"tobi-try": "try (tobi-try)"}
+COMPAT_ROW_RE = re.compile(r"^(\|\s*)([^|]+?)(\s*\|\s*)(v?)([0-9][^|\s]*)(\s*\|)")
+
+def update_compat_version(text, versions):
+    """Rewrite COMPATIBILITY.md's version cells for `versions` (key -> version)."""
+    row_to_key = {row: key for key, row in COMPAT_ROW_ALIASES.items()}
+    out, seen = [], set()
+    for line in text.splitlines(keepends=True):
+        m = COMPAT_ROW_RE.match(line)
+        if m:
+            key = row_to_key.get(m.group(2).strip(), m.group(2).strip())
+            if key in versions:
+                line = line[:m.start(5)] + versions[key] + line[m.end(5):]
+                seen.add(key)
+        out.append(line)
+    return "".join(out), sorted(set(versions) - seen)
 
 now = datetime.datetime.now()
 date_str = f"{now.strftime('%a %b')} {now.day} {now.year}"
@@ -825,7 +850,25 @@ for line in open(repair_path):
     print(f"auto-update: {name} Release {info['release']} -> {info['top_release']} "
           f"(the newest changelog entry already described it)", file=sys.stderr)
 
-if not changed and manifest_src == read(manifest_path):
+# Keep the human-readable version table in step with the bumps. Only Version
+# changes matter: rebuilds and Release repairs leave the row as it is.
+if os.path.exists(compat_path):
+    compat_src = read(compat_path)
+    if plan:
+        compat_src, missing_rows = update_compat_version(
+            compat_src, {name: newver for name, newver, _old, _tag in plan})
+        for name in missing_rows:
+            print(f"auto-update: no COMPATIBILITY.md row for {name}; add one",
+                  file=sys.stderr)
+else:
+    compat_src = None
+    if plan:
+        print(f"auto-update: no {compat_path}; COMPATIBILITY.md not updated",
+              file=sys.stderr)
+
+if (not changed
+        and manifest_src == read(manifest_path)
+        and (compat_src is None or compat_src == read(compat_path))):
     sys.exit(0)
 
 for path, content in writes.items():
@@ -833,6 +876,9 @@ for path, content in writes.items():
         f.write(content)
 with open(manifest_path, "w") as f:
     f.write(manifest_src)
+if compat_src is not None and compat_src != read(compat_path):
+    with open(compat_path, "w") as f:
+        f.write(compat_src)
 
 print("\n".join(changed))
 PY
