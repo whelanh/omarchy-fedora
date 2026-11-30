@@ -1261,6 +1261,36 @@ assert src.count('_enable_display_manager') >= 2, '_enable_display_manager must 
 assert 'display-manager.service' in src, 'must account for the display-manager alias'
 "
 
+echo "== --keep-display-manager opts out of the takeover =="
+# GNOME's lock screen only exists under GDM, so a converted GNOME machine that
+# keeps its old session must be able to keep GDM across installs and updates.
+t "keep_display_manager: explicit flag wins, otherwise the marker" bash -c '
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  eval "$(sed -n "/^keep_display_manager() {/,/^}/p" fedora/scripts/install.sh)"
+  KEEP_DM_MARKER="$d/marker"
+  KEEP_DISPLAY_MANAGER_EXPLICIT=0; KEEP_DISPLAY_MANAGER=0
+  ! keep_display_manager || exit 1          # default: take over
+  touch "$d/marker"; keep_display_manager || exit 1   # marker: keep (update or re-run)
+  KEEP_DISPLAY_MANAGER_EXPLICIT=1
+  ! keep_display_manager || exit 1          # --no-keep-display-manager beats the marker
+  rm "$d/marker"; KEEP_DISPLAY_MANAGER=1
+  keep_display_manager                      # --keep-display-manager without a marker
+'
+t "every DM switch honours --keep-display-manager" python3 -c "
+import glob
+src = open('fedora/scripts/install.sh').read()
+assert '--keep-display-manager)' in src and '--no-keep-display-manager)' in src, 'missing flags'
+assert '/var/lib/omarchy-fedora/keep-display-manager' in src, 'choice must persist for omarchy update'
+svc = src[src.index('enable_services() {'):src.index('_systemctl_enable() {')]
+assert 'if ! keep_display_manager; then' in svc, 'enable_services must gate the takeover'
+greetd = src[src.index('install_greetd_login() {'):]
+assert greetd.index('keep_display_manager') < greetd.index('enable --force greetd.service'), 'greetd setup must not enable greetd when keeping'
+m = open(glob.glob('fedora/migrations/*-greetd-login.sh')[0]).read()
+assert '/var/lib/omarchy-fedora/keep-display-manager' in m, 'greetd migration must leave a kept DM alone'
+u = open('fedora/scripts/uninstall.sh').read()
+assert '*/greetd.service|*/sddm.service)' in u, 'uninstall must only drop an alias it owns'
+"
+
 echo "== Opt-in omarchy-plus session chooser (converted machines) =="
 # Stock upstream greeter has no session/user picker; converted Fedora machines
 # lose their KDE/Sway choice. The opt-in plus theme installs alongside stock

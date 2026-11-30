@@ -16,6 +16,12 @@ if [ -e /var/lib/omarchy-fedora/session-chooser ]; then
   exit 0
 fi
 
+# install.sh --keep-display-manager: the user's display manager stays.
+if [ -e /var/lib/omarchy-fedora/keep-display-manager ]; then
+  echo "greetd: --keep-display-manager is set; leaving the display manager alone"
+  exit 0
+fi
+
 PAM=/usr/share/omarchy/etc/pam.d/omarchy-login
 SYSLOGIN=/usr/share/omarchy/bin/omarchy-system-login
 CFG=/etc/greetd/config.toml

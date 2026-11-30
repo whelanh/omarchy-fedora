@@ -26,10 +26,15 @@ rm -rf /usr/share/omarchy || true
 rm -rf /usr/share/sddm/themes/omarchy-plus || true
 rm -f /etc/sddm.conf.d/zz-omarchy-plus.conf || true
 rm -f /var/lib/omarchy-fedora/session-chooser || true
+rm -f /var/lib/omarchy-fedora/keep-display-manager || true
 rm -rf /etc/greetd || true
 rm -f /etc/pam.d/omarchy-login || true
 rm -rf /var/lib/omarchy/login || true
-rm -f /etc/systemd/system/display-manager.service || true
+# Drop the display-manager alias only when it points at a DM the installer set
+# up; a GDM/Plasma Login kept with --keep-display-manager stays the login screen.
+case "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)" in
+  */greetd.service|*/sddm.service) rm -f /etc/systemd/system/display-manager.service || true ;;
+esac
 systemctl disable greetd.service sddm.service >/dev/null 2>&1 || true
 rm -f /etc/sysctl.d/90-omarchy-file-watchers.conf /etc/sysctl.d/99-omarchy-sysctl.conf
 rm -f /etc/dracut.conf.d/50-omarchy.conf

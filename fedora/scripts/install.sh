@@ -18,6 +18,8 @@
 #   sudo ./install.sh --user USER    # configure user files for USER
 #   sudo ./install.sh --with-session-chooser    # opt-in omarchy-plus SDDM greeter
 #   sudo ./install.sh --without-session-chooser # revert to stock omarchy greeter
+#   sudo ./install.sh --keep-display-manager    # leave GDM/PLM/etc. in charge of login
+#   sudo ./install.sh --no-keep-display-manager # let the installer take login over again
 
 set -euo pipefail
 
@@ -36,6 +38,9 @@ INSTALL_FIRSTPARTY=1
 UPDATE_MODE=0
 SESSION_CHOOSER=0
 SESSION_CHOOSER_EXPLICIT=0
+KEEP_DISPLAY_MANAGER=0
+KEEP_DISPLAY_MANAGER_EXPLICIT=0
+KEEP_DM_MARKER=/var/lib/omarchy-fedora/keep-display-manager
 
 for arg in "$@"; do
   case "$arg" in
@@ -47,6 +52,8 @@ for arg in "$@"; do
     --nvidia)        NVIDIA=1 ;;
     --with-session-chooser)    SESSION_CHOOSER=1; SESSION_CHOOSER_EXPLICIT=1 ;;
     --without-session-chooser) SESSION_CHOOSER=0; SESSION_CHOOSER_EXPLICIT=1 ;;
+    --keep-display-manager)    KEEP_DISPLAY_MANAGER=1; KEEP_DISPLAY_MANAGER_EXPLICIT=1 ;;
+    --no-keep-display-manager) KEEP_DISPLAY_MANAGER=0; KEEP_DISPLAY_MANAGER_EXPLICIT=1 ;;
     *)
       if [ "$TARGET_USER" = "__NEXT__" ]; then
         TARGET_USER="$arg"
@@ -97,6 +104,41 @@ selected_display_manager() {
     [ -f /var/lib/omarchy-fedora/session-chooser ] && want=1 || want=0
   fi
   if [ "$want" = 1 ]; then printf '%s\n' sddm.service; else printf '%s\n' greetd.service; fi
+}
+
+# Opt out of the display-manager takeover. GNOME's lock screen only exists
+# under GDM (gnome-shell creates its screen shield only when
+# org.gnome.DisplayManager answers on the system bus), so a converted GNOME
+# machine that keeps its old session needs GDM to stay. GDM, Plasma Login and
+# the rest list the Omarchy session like any other, so nothing is lost.
+# An explicit flag wins; otherwise the marker decides, in update mode and on a
+# plain re-run alike: re-running the installer to repair something must not
+# silently swap the login screen this option exists to protect.
+keep_display_manager() {
+  if [ "$KEEP_DISPLAY_MANAGER_EXPLICIT" = 1 ]; then
+    [ "$KEEP_DISPLAY_MANAGER" = 1 ]
+  else
+    [ -f "$KEEP_DM_MARKER" ]
+  fi
+}
+
+# Persist an explicit --keep-display-manager / --no-keep-display-manager so
+# `omarchy update` (install.sh --update, no flags) keeps honouring it.
+record_keep_display_manager() {
+  [ "$KEEP_DISPLAY_MANAGER_EXPLICIT" = 1 ] || return 0
+  if [ "$KEEP_DISPLAY_MANAGER" = 1 ]; then
+    as_root mkdir -p "${KEEP_DM_MARKER%/*}"
+    printf 'keep\n' | as_root tee "$KEEP_DM_MARKER" >/dev/null
+  else
+    as_root rm -f "$KEEP_DM_MARKER"
+  fi
+}
+
+# The unit behind display-manager.service, or empty when no DM is enabled.
+current_display_manager() {
+  local link
+  link="$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)"
+  [ -n "$link" ] && basename "$link"
 }
 
 # Source the dnf abstraction + deps libraries.
@@ -368,7 +410,18 @@ enable_services() {
   # display-manager.service alias, and Fedora 44+ KDE ships plasmalogin;
   # enable --force replaces whichever owns the alias, after disabling the
   # others (Fedora's own documented DM-switch mechanism).
-  _enable_display_manager "$(selected_display_manager)"
+  # --keep-display-manager skips all of this (see keep_display_manager).
+  record_keep_display_manager
+  local current_dm
+  current_dm="$(current_display_manager || true)"
+  if ! keep_display_manager; then
+    _enable_display_manager "$(selected_display_manager)"
+  elif [ -n "$current_dm" ]; then
+    log "Keeping the current display manager ($current_dm); choose Omarchy from its session menu"
+  else
+    warn "--keep-display-manager: no display manager is enabled, so taking over anyway to leave a graphical login"
+    _enable_display_manager "$(selected_display_manager)"
+  fi
 
   _systemctl_enable --now systemd-oomd >/dev/null 2>&1 || true
   # Bluetooth
@@ -791,6 +844,12 @@ install_greetd_login() {
     log "greetd: not selected (the session chooser keeps SDDM)"
     return 0
   }
+  # --keep-display-manager: don't touch another DM's login stack. (When no DM
+  # was enabled, enable_services fell back to greetd, so configure it.)
+  if keep_display_manager && [ "$(current_display_manager || true)" != greetd.service ]; then
+    log "greetd: skipped (keeping the current display manager)"
+    return 0
+  fi
 
   local pam_src="$UPSTREAM/etc/pam.d/omarchy-login"
   local syslogin=/usr/share/omarchy/bin/omarchy-system-login
@@ -1730,8 +1789,13 @@ main() {
   echo " Please REBOOT now to start:"
   echo "   sudo systemctl reboot"
   echo
-  echo " After reboot you will log straight into the Omarchy session (it is"
-  echo " preselected at the login screen)."
+  if keep_display_manager && [ -n "$(current_display_manager || true)" ]; then
+    echo " After reboot, pick the Omarchy session from your login screen's"
+    echo " session menu ($(current_display_manager) was kept as the display manager)."
+  else
+    echo " After reboot you will log straight into the Omarchy session (it is"
+    echo " preselected at the login screen)."
+  fi
 }
 
 main "$@"
