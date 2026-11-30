@@ -107,7 +107,7 @@ The installer is **idempotent** — running it again is safe.
 > omacalc, omacut, omapresent, omarchy-folio, omarchy-hyprland-titlebars,
 > omarchy-local-ai, omarchy-screensaver, omarchy-themes-intros,
 > omarchy-themes-loops, omawrite, omasnap, owe, owe-lockfeed,
-> omarchy-pi-coding-agent, plain, qtengine, signed, superwhisper-bin, try, ttfx) are built as Fedora RPMs
+> pi-coding-agent, plain, qtengine, signed, superwhisper-bin, try, ttfx) are built as Fedora RPMs
 > and installed from the `whelanh/omarchy` COPR by the installer (see
 > `fedora/rpm/copr/README.md`). Pass `--no-firstparty` to skip.
 > `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are published there
@@ -211,6 +211,7 @@ Note: when `/boot` is a separate (non-btrfs) filesystem -- Fedora's default layo
 
 - [Hugh Whelan](https://github.com/whelanh) — project author and maintainer.
 - [Lukas Dolzer](https://github.com/luke-29) — SDDM/login-screen installer fix and root-ownership hardening (#15, #16).
+- [Brandon Adams](https://github.com/adamsb6) — `--keep-display-manager` so a converted GNOME/KDE machine can keep GDM or Plasma Login (#111).
 
 ## License
 
