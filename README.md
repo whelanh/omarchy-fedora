@@ -177,6 +177,11 @@ enabled at all, the installer still takes over so the machine has a graphical
 login. Already switched? Re-enable yours (`sudo systemctl enable --force
 gdm.service`), then run the installer once with the flag.
 
+The session chooser is an SDDM theme, so it only shows when the display
+manager you keep is SDDM. With GDM or Plasma Login kept, the installer warns
+that the chooser won't appear, and `enable-session-chooser.sh` refuses to
+replace the kept display manager unless you pass `--no-keep-display-manager`.
+
 ## Update
 This repo runs a daily workflow to keep it in line with upstream Omarchy.  Users can
 run `omarchy update` from their terminal to update (it re-runs the installer after

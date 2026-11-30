@@ -1289,6 +1289,11 @@ m = open(glob.glob('fedora/migrations/*-greetd-login.sh')[0]).read()
 assert '/var/lib/omarchy-fedora/keep-display-manager' in m, 'greetd migration must leave a kept DM alone'
 u = open('fedora/scripts/uninstall.sh').read()
 assert '*/greetd.service|*/sddm.service)' in u, 'uninstall must only drop an alias it owns'
+c = open('fedora/scripts/enable-session-chooser.sh').read()
+gate = c.index('keep_dm_marker\" ]')
+assert gate < c.index('enable --force sddm.service'), 'chooser migration must check a kept DM before switching to SDDM'
+assert '--no-keep-display-manager)' in c, 'chooser migration needs an explicit override'
+assert 'switch to SDDM' in svc, 'install.sh must warn when the chooser cannot show under a kept DM'
 "
 
 echo "== Opt-in omarchy-plus session chooser (converted machines) =="

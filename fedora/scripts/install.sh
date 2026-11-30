@@ -418,6 +418,9 @@ enable_services() {
     _enable_display_manager "$(selected_display_manager)"
   elif [ -n "$current_dm" ]; then
     log "Keeping the current display manager ($current_dm); choose Omarchy from its session menu"
+    if [ "$(selected_display_manager)" = sddm.service ] && [ "$current_dm" != sddm.service ]; then
+      warn "the session chooser is an SDDM theme, but $current_dm is being kept, so it will not be shown; pass --no-keep-display-manager to switch to SDDM"
+    fi
   else
     warn "--keep-display-manager: no display manager is enabled, so taking over anyway to leave a graphical login"
     _enable_display_manager "$(selected_display_manager)"

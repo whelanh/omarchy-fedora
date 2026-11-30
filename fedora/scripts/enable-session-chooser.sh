@@ -15,6 +15,10 @@
 #
 #   sudo ./fedora/scripts/enable-session-chooser.sh
 #
+# If install.sh --keep-display-manager is keeping a display manager other than
+# SDDM, this refuses rather than silently replacing it; pass
+# --no-keep-display-manager to switch to SDDM anyway (it clears that choice).
+#
 # What it does:
 #   1. Publishes the canonical omarchy-plus theme from THIS checkout, replacing
 #      any hand-installed copy (e.g. the upstream reference project's `make
@@ -42,6 +46,14 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OMARCHY_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+REPLACE_KEPT_DM=0
+for arg in "$@"; do
+  case "$arg" in
+    --no-keep-display-manager) REPLACE_KEPT_DM=1 ;;
+    *) echo "usage: $0 [--no-keep-display-manager]" >&2; exit 2 ;;
+  esac
+done
+
 log()  { printf '\033[1;34m[omarchy-session-chooser] %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m[omarchy-session-chooser] %s\033[0m\n' "$*" >&2; }
 die()  { printf '\033[1;31m[omarchy-session-chooser] %s\033[0m\n' "$*" >&2; exit 1; }
@@ -61,9 +73,24 @@ upstream="$OMARCHY_ROOT/upstream"
 conf_src="$upstream/etc/sddm.conf.d"
 lua_src="$upstream/default/sddm/hyprland.lua"
 stock_src="$upstream/default/sddm/omarchy"
+keep_dm_marker=/var/lib/omarchy-fedora/keep-display-manager
 
 # --- preconditions --------------------------------------------------------
 [ -d "$plus_src" ] || die "no theme source at $plus_src (run this from the omarchy-fedora checkout)"
+
+# install.sh --keep-display-manager asked for the current display manager to
+# stay. The chooser is an SDDM theme, so honouring it here would mean a silent
+# switch to SDDM: refuse unless the user explicitly hands login back. Already on
+# SDDM (or no DM at all) is fine -- nothing gets replaced.
+current_dm="$(basename "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)" 2>/dev/null || true)"
+if [ -f "$keep_dm_marker" ] && [ -n "$current_dm" ] && [ "$current_dm" != sddm.service ]; then
+  if [ "$REPLACE_KEPT_DM" = 1 ]; then
+    log "Replacing the kept display manager ($current_dm) with SDDM (--no-keep-display-manager)"
+    rm -f "$keep_dm_marker"
+  else
+    die "install.sh --keep-display-manager is keeping $current_dm, and the session chooser needs SDDM. Re-run with --no-keep-display-manager to switch to SDDM, or keep $current_dm and pick Omarchy from its own session menu."
+  fi
+fi
 
 # A default (greetd) install has no SDDM assets: publish the stock Omarchy
 # theme and its config from the vendored tree, exactly as
