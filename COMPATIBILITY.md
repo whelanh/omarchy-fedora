@@ -214,13 +214,13 @@ open as `file://` web apps.
 | aether | v4.33.0 | Go/Wails, repacked release binary |
 | cliamp | v2.4.1 | Go/CGO, repacked release binary |
 | disktree-bin | v0.11.0 | Rust/GPUI disk-usage treemap; repacked release, Provides disktree |
-| fantasi | v0.3.0 | Qt6/CMake local image model app |
+| fantasi | v0.3.1 | Qt6/CMake local image model app |
 | gliff | v0.4.3 | Hyprland remote desktop over SSH; Rust, crates vendored |
 | flowtunes | v0.4.0 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-folio | v0.7.5 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
-| omarchy-hyprland-titlebars | v0.6.0 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
-| omarchy-local-ai | v0.18.0 | noarch local-model engine + recipe catalog |
+| omarchy-hyprland-titlebars | v0.7.2 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
+| omarchy-local-ai | v0.18.1 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.3.1 | native Wayland screensaver (ttfx branding) |
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
 | hype | v0.7.1 | Qt6/CMake Markdown presentation editor |
@@ -230,7 +230,7 @@ open as `file://` web apps.
 | omacalc | v0.4.2 | Qt6/CMake |
 | omacut | v0.8.4 | Qt6/CMake + ffmpeg |
 | omaview | v0.1.2 | Qt6/CMake picture viewer + media player (replaces imv/mpv) |
-| omawrite | v0.7.8 | Qt6/CMake |
+| omawrite | v0.7.9 | Qt6/CMake |
 | omarchy-themes-intros | v2026.11.24.1 | noarch theme intro videos (built from the release tag) |
 | omarchy-themes-loops | v2026.11.22 | noarch theme live background loops |
 | omasnap | v1.26.3 | built from source (supersedes tensaku) |

@@ -67,7 +67,7 @@ packages:
     license: MIT
     deps: [ffmpeg-free, hicolor-icon-theme, qt6-qtbase, qt6-qtdeclarative, qt6-qtmultimedia, qt6-qtsvg, qt6-qtwayland, xdg-desktop-portal]
     status: verified
-    version: 0.3.0
+    version: 0.3.1
     note: Omarchy's local image model app (Qt6/CMake); added to omarchy-base.packages (installed by default). Needs qt6-qtshadertools-devel to build (ShaderTools). Container-built OK.
   flowtunes:
     repo: https://github.com/omacom/flowtunes
@@ -190,7 +190,7 @@ packages:
     license: BSD-3-Clause AND MIT
     deps: [hyprland, hyprlang, hyprutils]
     status: verified
-    version: 0.6.0
+    version: 0.7.2
     rebuild_on:
       - copr: nett00n/hyprland
         package: hyprland
@@ -243,7 +243,7 @@ packages:
     license: MIT
     deps: [qt6-base, qt6-declarative, qt6-quickcontrols2, xdg-desktop-portal]
     status: verified
-    version: 0.7.8
+    version: 0.7.9
     note: Built in Fedora Rawhide container (v0.5.0); Qt6 markdown editor.
   omasnap:
     repo: https://github.com/tobi/omasnap
@@ -384,7 +384,7 @@ packages:
     license: MIT
     deps: [python3, systemd]
     status: verified
-    version: 0.18.0
+    version: 0.18.1
     note: Local model engine and its curated recipe catalog, installed as one tree under /usr/share/omarchy-local-ai with /usr/bin/omarchy-local-ai symlinked into it (the engine reads the catalog beside itself). %check runs upstream's `validate .` offline. The containers that run models use podman + crun, which are base packages since upstream 0c6dc2038.
   omarchy-screensaver:
     repo: https://github.com/omacom/omarchy-screensaver
