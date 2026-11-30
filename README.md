@@ -159,6 +159,24 @@ keeps it. Undo with `sudo ./fedora/scripts/install.sh` and restore
 See [`fedora/sddm-omarchy-plus/README.md`](fedora/sddm-omarchy-plus/README.md)
 for the full details and the theme's maintenance contract.
 
+**`--keep-display-manager`.** Keep the login screen you already have (GDM on
+Workstation, Plasma Login on KDE) and pick **Omarchy** from its session menu.
+The installer, `omarchy update` and the greetd migration then leave the
+display manager alone. Use it on a converted GNOME machine you still log into:
+GNOME's lock screen only works under GDM (gnome-shell creates it only when GDM
+answers on the system bus), so GNOME cannot lock under greetd or SDDM.
+
+```bash
+sudo ./fedora/scripts/install.sh --keep-display-manager      # opt out of the takeover
+sudo ./fedora/scripts/install.sh --no-keep-display-manager   # let the installer take over again
+```
+
+The choice is stored in `/var/lib/omarchy-fedora/keep-display-manager`, and
+unlike the session chooser a plain re-run keeps it. If no display manager is
+enabled at all, the installer still takes over so the machine has a graphical
+login. Already switched? Re-enable yours (`sudo systemctl enable --force
+gdm.service`), then run the installer once with the flag.
+
 ## Update
 This repo runs a daily workflow to keep it in line with upstream Omarchy.  Users can
 run `omarchy update` from their terminal to update (it re-runs the installer after
