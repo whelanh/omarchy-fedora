@@ -1284,7 +1284,8 @@ assert '/var/lib/omarchy-fedora/keep-display-manager' in src, 'choice must persi
 svc = src[src.index('enable_services() {'):src.index('_systemctl_enable() {')]
 assert 'if ! keep_display_manager; then' in svc, 'enable_services must gate the takeover'
 greetd = src[src.index('install_greetd_login() {'):]
-assert greetd.index('keep_display_manager') < greetd.index('enable --force greetd.service'), 'greetd setup must not enable greetd when keeping'
+assert 'TAKEOVER_DM' in greetd, 'greetd setup must follow what this run enabled, not the alias'
+assert 'KEPT_DM' in src[src.index('if [ -n \"\$KEPT_DM\" ]'):], 'the closing message must use the real outcome'
 m = open(glob.glob('fedora/migrations/*-greetd-login.sh')[0]).read()
 assert '/var/lib/omarchy-fedora/keep-display-manager' in m, 'greetd migration must leave a kept DM alone'
 u = open('fedora/scripts/uninstall.sh').read()
@@ -1294,6 +1295,22 @@ gate = c.index('keep_dm_marker\" ]')
 assert gate < c.index('enable --force sddm.service'), 'chooser migration must check a kept DM before switching to SDDM'
 assert '--no-keep-display-manager)' in c, 'chooser migration needs an explicit override'
 assert 'switch to SDDM' in svc, 'install.sh must warn when the chooser cannot show under a kept DM'
+"
+# A failed chooser run must not erase the keep choice while leaving another
+# display manager in charge: the marker is removed only once SDDM is enabled.
+t "the chooser clears a kept-DM override only after SDDM is enabled" bash -c '
+  en=$(grep -n "systemctl enable --force sddm.service" fedora/scripts/enable-session-chooser.sh | cut -d: -f1)
+  rm=$(grep -n "rm -f \"\$keep_dm_marker\"" fedora/scripts/enable-session-chooser.sh | cut -d: -f1)
+  [ -n "$en" ] && [ -n "$rm" ] && [ "$rm" -gt "$en" ]
+'
+# --no-keep-display-manager clears the marker even when SDDM already owns the
+# alias; the old outer condition skipped that whole branch on SDDM.
+t "--no-keep-display-manager clears the marker independently" python3 -c "
+c = open('fedora/scripts/enable-session-chooser.sh').read()
+assert 'replace_kept_dm=1' in c, 'the override must be recorded separately from current_dm'
+i = c.index('if [ \"\$REPLACE_KEPT_DM\" = 1 ]; then')
+j = c.index('elif [ -f \"\$keep_dm_marker\" ]')
+assert i < j, 'the explicit override must be handled before the refusal'
 "
 
 echo "== Opt-in omarchy-plus session chooser (converted machines) =="

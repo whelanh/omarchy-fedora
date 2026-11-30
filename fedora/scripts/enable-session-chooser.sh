@@ -83,13 +83,21 @@ keep_dm_marker=/var/lib/omarchy-fedora/keep-display-manager
 # switch to SDDM: refuse unless the user explicitly hands login back. Already on
 # SDDM (or no DM at all) is fine -- nothing gets replaced.
 current_dm="$(basename "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)" 2>/dev/null || true)"
-if [ -f "$keep_dm_marker" ] && [ -n "$current_dm" ] && [ "$current_dm" != sddm.service ]; then
-  if [ "$REPLACE_KEPT_DM" = 1 ]; then
-    log "Replacing the kept display manager ($current_dm) with SDDM (--no-keep-display-manager)"
-    rm -f "$keep_dm_marker"
-  else
-    die "install.sh --keep-display-manager is keeping $current_dm, and the session chooser needs SDDM. Re-run with --no-keep-display-manager to switch to SDDM, or keep $current_dm and pick Omarchy from its own session menu."
+replace_kept_dm=0
+if [ "$REPLACE_KEPT_DM" = 1 ]; then
+  # --no-keep-display-manager is an explicit "hand login back", so the choice
+  # is cleared even when SDDM already owns the alias. The marker goes only
+  # after SDDM is enabled (below): a failure in between must not erase the
+  # preference while leaving another display manager in charge, or the next
+  # plain `omarchy update` would silently take over.
+  if [ -f "$keep_dm_marker" ]; then
+    replace_kept_dm=1
+    if [ -n "$current_dm" ] && [ "$current_dm" != sddm.service ]; then
+      log "Replacing the kept display manager ($current_dm) with SDDM (--no-keep-display-manager)"
+    fi
   fi
+elif [ -f "$keep_dm_marker" ] && [ -n "$current_dm" ] && [ "$current_dm" != sddm.service ]; then
+  die "install.sh --keep-display-manager is keeping $current_dm, and the session chooser needs SDDM. Re-run with --no-keep-display-manager to switch to SDDM, or keep $current_dm and pick Omarchy from its own session menu."
 fi
 
 # A default (greetd) install has no SDDM assets: publish the stock Omarchy
@@ -132,8 +140,14 @@ printf 'plus\n' > "$marker"
 # greetd (the Omarchy login screen) is the default; the chooser is an SDDM
 # theme, so take the display-manager alias back and stop greetd starting.
 log "Switching the display manager from greetd to SDDM"
-systemctl enable --force sddm.service || warn "could not enable sddm.service"
-systemctl disable greetd.service 2>/dev/null || true
+if systemctl enable --force sddm.service; then
+  systemctl disable greetd.service 2>/dev/null || true
+  if [ "$replace_kept_dm" = 1 ]; then
+    rm -f "$keep_dm_marker"
+  fi
+else
+  warn "could not enable sddm.service"
+fi
 
 # --- 3. disable the leftover SDDM autologin -------------------------------
 # Autologin bypasses the greeter, so the chooser can't be reached at boot.

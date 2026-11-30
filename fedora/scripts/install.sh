@@ -41,6 +41,12 @@ SESSION_CHOOSER_EXPLICIT=0
 KEEP_DISPLAY_MANAGER=0
 KEEP_DISPLAY_MANAGER_EXPLICIT=0
 KEEP_DM_MARKER=/var/lib/omarchy-fedora/keep-display-manager
+# What enable_services actually did: KEPT_DM is the pre-existing manager left
+# in charge (empty when this run took over), TAKEOVER_DM the one this run
+# enabled. Seeing the alias afterwards cannot tell the two apart once the
+# fallback has enabled greetd on a machine that had no display manager.
+KEPT_DM=""
+TAKEOVER_DM=""
 
 for arg in "$@"; do
   case "$arg" in
@@ -415,15 +421,18 @@ enable_services() {
   local current_dm
   current_dm="$(current_display_manager || true)"
   if ! keep_display_manager; then
-    _enable_display_manager "$(selected_display_manager)"
+    TAKEOVER_DM="$(selected_display_manager)"
+    _enable_display_manager "$TAKEOVER_DM"
   elif [ -n "$current_dm" ]; then
+    KEPT_DM="$current_dm"
     log "Keeping the current display manager ($current_dm); choose Omarchy from its session menu"
     if [ "$(selected_display_manager)" = sddm.service ] && [ "$current_dm" != sddm.service ]; then
       warn "the session chooser is an SDDM theme, but $current_dm is being kept, so it will not be shown; pass --no-keep-display-manager to switch to SDDM"
     fi
   else
     warn "--keep-display-manager: no display manager is enabled, so taking over anyway to leave a graphical login"
-    _enable_display_manager "$(selected_display_manager)"
+    TAKEOVER_DM="$(selected_display_manager)"
+    _enable_display_manager "$TAKEOVER_DM"
   fi
 
   _systemctl_enable --now systemd-oomd >/dev/null 2>&1 || true
@@ -847,10 +856,13 @@ install_greetd_login() {
     log "greetd: not selected (the session chooser keeps SDDM)"
     return 0
   }
-  # --keep-display-manager: don't touch another DM's login stack. (When no DM
-  # was enabled, enable_services fell back to greetd, so configure it.)
-  if keep_display_manager && [ "$(current_display_manager || true)" != greetd.service ]; then
-    log "greetd: skipped (keeping the current display manager)"
+  # Only configure the Omarchy greeter when this run put greetd in charge.
+  # --keep-display-manager with greetd already running means someone else's
+  # greeter and config: overwriting it is exactly what keeping it should avoid.
+  # The no-manager fallback set TAKEOVER_DM, so a machine that had no display
+  # manager still gets the Omarchy login screen.
+  if [ "$TAKEOVER_DM" != greetd.service ]; then
+    log "greetd: skipped (keeping ${KEPT_DM:-the current display manager})"
     return 0
   fi
 
@@ -1792,9 +1804,9 @@ main() {
   echo " Please REBOOT now to start:"
   echo "   sudo systemctl reboot"
   echo
-  if keep_display_manager && [ -n "$(current_display_manager || true)" ]; then
+  if [ -n "$KEPT_DM" ]; then
     echo " After reboot, pick the Omarchy session from your login screen's"
-    echo " session menu ($(current_display_manager) was kept as the display manager)."
+    echo " session menu ($KEPT_DM was kept as the display manager)."
   else
     echo " After reboot you will log straight into the Omarchy session (it is"
     echo " preselected at the login screen)."
