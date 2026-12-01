@@ -236,7 +236,46 @@ omarchy_fedora_prune_retired() {
 _omarchy_manifest_replaced_by() {
   case "${1:-}" in
     ffmpeg-free) printf 'ffmpeg\n' ;;
+    # Fedora 44 has only the versioned Node stream, so base.txt installs its
+    # -bin packages for the unversioned node/npm. Fedora 45+ ships a `nodejs`
+    # meta (with nodejs-npm) that Conflicts with those, so once it is installed
+    # the entries are already satisfied - and forcing them fails the backfill.
+    nodejs22-bin) printf 'nodejs\n' ;;
+    nodejs22-npm-bin) printf 'nodejs-npm\n' ;;
   esac
+}
+
+# Upstream's `nodejs` is the unversioned node and npm. Where Fedora offers the
+# `nodejs` meta (45 and later) that is what the port wants: it Provides
+# nodejs-bin, and Conflicts with nodejs22-bin/nodejs22-npm-bin, which Fedora 44
+# (no meta) needs for the same commands. Prefer the meta; switch a machine that
+# already has the -bin packages in one transaction with --allowerasing; fall
+# back to them where no meta exists.
+omarchy_fedora_install_nodejs() {
+  local have_meta=0
+  if rpm -q nodejs >/dev/null 2>&1; then
+    have_meta=1
+  elif _omarchy_dnf -q repoquery --available --qf '%{name}' nodejs 2>/dev/null \
+       | grep -qx nodejs; then
+    have_meta=1
+  fi
+
+  if [ "$have_meta" = 0 ]; then
+    omarchy_pkg_install nodejs22-bin nodejs22-npm-bin
+    return
+  fi
+
+  # Nothing to do on the common path: no dnf call on every update.
+  if rpm -q nodejs >/dev/null 2>&1 && rpm -q nodejs-npm >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if rpm -q nodejs22-bin >/dev/null 2>&1 || rpm -q nodejs22-npm-bin >/dev/null 2>&1; then
+    echo "omarchy: moving node/npm to Fedora's nodejs meta (the -bin packages conflict with it)"
+    _omarchy_dnf install -y --allowerasing nodejs nodejs-npm
+  else
+    omarchy_pkg_install nodejs nodejs-npm
+  fi
 }
 
 # Install a category list file (fedora/packages/<name>.txt). Skips comments and
@@ -284,6 +323,11 @@ omarchy_fedora_install_base() {
     echo "omarchy: removing tuned/tuned-ppd (conflicts with power-profiles-daemon)"
     omarchy_pkg_remove tuned-ppd tuned || true
   fi
+  # Unversioned node/npm: the `nodejs` meta where Fedora has one, the versioned
+  # stream's -bin packages on Fedora 44. Best-effort, like the rest of the
+  # backfill: a failure here must not hold back the other base packages.
+  omarchy_fedora_install_nodejs \
+    || echo "omarchy: node/npm setup failed; keeping what is installed" >&2
   omarchy_fedora_install_list "$PACKAGES_DIR/base.txt" || return 1
 }
 

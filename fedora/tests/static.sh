@@ -272,6 +272,8 @@ assert '--target %{name}' in spec, 'the tests are upstream CI: build only the ap
 t "base manifest skips an entry replaced by an installed package" bash -c '
   . fedora/scripts/lib/deps.sh
   [ "$(_omarchy_manifest_replaced_by ffmpeg-free)" = ffmpeg ]
+  [ "$(_omarchy_manifest_replaced_by nodejs22-bin)" = nodejs ]
+  [ "$(_omarchy_manifest_replaced_by nodejs22-npm-bin)" = nodejs-npm ]
   [ -z "$(_omarchy_manifest_replaced_by bash)" ]
   # Pretend the replacement is installed: the test must not depend on what
   # this machine (or the CI container) happens to have.
@@ -283,6 +285,38 @@ t "base manifest skips an entry replaced by an installed package" bash -c '
   [[ "$out" == *"install:bash"* ]]
   [[ "$out" != *"install:ffmpeg-free"* ]]
   [[ "$out" == *"already provided by installed"* ]]
+'
+
+# Fedora 45+ ships a nodejs meta that Conflicts with the versioned stream's
+# -bin packages; Fedora 44 has only the stream. The installer must pick by what
+# the repository offers, and swap a machine still on the -bin pair in one
+# transaction so node/npm never disappear.
+t "node/npm follow Fedora's nodejs meta where the repository has it" bash -c '
+  . fedora/scripts/lib/deps.sh
+  calls=""
+  omarchy_pkg_install() { calls="install:$*"; }
+
+  # 45, fresh: the meta is in the repository, nothing installed yet
+  rpm() { return 1; }
+  _omarchy_dnf() { echo nodejs; }
+  calls=""
+  omarchy_fedora_install_nodejs
+  [ "$calls" = "install:nodejs nodejs-npm" ] || { echo "meta: $calls" >&2; exit 1; }
+
+  # 45, previously on the -bin pair (so the meta is not installed): one
+  # --allowerasing transaction swaps it
+  rpm() { case "$*" in *nodejs22-bin*) return 0 ;; esac; return 1; }
+  calls=""
+  _omarchy_dnf() { case "$*" in *repoquery*) echo nodejs ;; *) calls="dnf:$*" ;; esac; }
+  omarchy_fedora_install_nodejs
+  [ "$calls" = "dnf:install -y --allowerasing nodejs nodejs-npm" ] || { echo "swap: $calls" >&2; exit 1; }
+
+  # 44, no meta: the versioned stream provides the unversioned commands
+  rpm() { return 1; }
+  _omarchy_dnf() { return 0; }
+  calls=""
+  omarchy_fedora_install_nodejs
+  [ "$calls" = "install:nodejs22-bin nodejs22-npm-bin" ] || { echo "44: $calls" >&2; exit 1; }
 '
 
 t "fedora/rpm/manifest.yaml parses" python3 -c "

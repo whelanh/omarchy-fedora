@@ -187,9 +187,11 @@ make
 perl-JSON-PP
 
 # node + python tooling (upstream base packages `nodejs` and `uv`)
-# Fedora ships Node as versioned streams: nodejs22 + nodejs22-bin gives the
-# unversioned `node`, and nodejs22-npm-bin the unversioned `npm`. Fedora 44 has
-# no unversioned `nodejs` meta, so pin the LTS stream that exists on 44/45/rawhide.
+# Upstream's `nodejs` is the unversioned node/npm. Fedora 44 has only the
+# versioned stream, which needs nodejs22-bin/nodejs22-npm-bin for those commands.
+# Fedora 45+ ships a `nodejs` meta (with nodejs-npm) that Conflicts with the
+# -bin pair, so omarchy_fedora_install_nodejs prefers the meta there and the
+# replacement table skips these two once it is installed.
 nodejs22
 nodejs22-bin
 nodejs22-npm-bin

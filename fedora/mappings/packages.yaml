@@ -389,7 +389,7 @@ packages:
   nodejs:
     package: nodejs22
     source: fedora
-    note: Fedora ships Node as versioned streams; nodejs22 + nodejs22-bin/nodejs22-npm-bin give the unversioned node/npm (Fedora 44 has no `nodejs` meta). Node 22 is LTS and present on 44/45/rawhide.
+    note: Fedora ships Node as versioned streams. The unversioned node/npm come from the `nodejs` meta (with nodejs-npm) on Fedora 45+, and from nodejs22-bin/nodejs22-npm-bin on Fedora 44, which has no meta. The two conflict, so omarchy_fedora_install_nodejs picks by what the repository offers and the replacement table skips the -bin entries once the meta is installed.
   nss-mdns:              { package: nss-mdns, source: fedora }
   obs-studio:            { package: obs-studio, source: fedora }
   pamixer:               { package: pamixer, source: fedora }
