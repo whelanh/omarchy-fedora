@@ -928,6 +928,24 @@ for name in ('google-noto-sans-cjk-vf-fonts',
     assert name in base, name
 "
 
+echo "== Maple Mono NF CN is packaged first-party (upstream 81a9b7763) =="
+# No Fedora package and no COPR carries the family (Repology lists only Gentoo
+# GURU and Liguros), and upstream's cn region names it, so the COPR repacks the
+# four styles Omarchy installs from the upstream release archive.
+t "maplemono-nf-cn-basic repacks the CN font" python3 -c "
+spec = open('fedora/rpm/maplemono-nf-cn-basic/maplemono-nf-cn-basic.spec').read()
+for line in ('License:        OFL-1.1',
+             'BuildArch:      noarch',
+             'MapleMono-NF-CN.zip',
+             'for style in Regular Bold Italic BoldItalic',
+             '%{_datadir}/fonts/maplemono-nf-cn/'):
+    assert line in spec, 'missing ' + line
+assert '%{url}/releases/download/v%{version}' in spec, 'must follow the upstream release tag'
+"
+t "maplemono-nf-cn-basic resolves from the COPR" bash -c '
+  python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx maplemono-nf-cn-basic
+'
+
 # Upstream 00147cf6d (#18667, 2026-11-12) changed the *default* dock pins without
 # a migration, so installs that copied the old list into ~/.config keep it. The
 # port's 'cp -a -n' seeding freezes it at install time, which is why a machine

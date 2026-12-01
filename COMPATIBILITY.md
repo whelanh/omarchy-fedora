@@ -117,18 +117,19 @@ definition, as Google ships no `.repo`), swap `chromium` for
 only for machines without Chrome.
 
 ### First-party Omarchy binaries (FIRST_PARTY, COPR `whelanh/omarchy`)
-34 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
+36 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
 `flowtunes`, `gliff`, `herdr`, `hype`, `hyprland-preview-share-picker`,
-`monologue`, `omacalc`, `omacut`, `omapresent`, `omaview`, `omarchy-emacs`,
+`maplemono-nf-cn-basic`, `monologue`, `omacalc`, `omacut`, `omapresent`,
+`omaview`, `omarchy-emacs`,
 `omarchy-folio`, `omarchy-hyprland-titlebars`, `omarchy-local-ai`,
 `omarchy-screensaver`, `omarchy-themes-intros`, `omarchy-themes-loops`,
 `omawrite`, `omasnap`, `openai-codex-desktop`, `owe`, `owe-lockfeed`,
-`omarchy-pi-coding-agent`, `plain`,
+`omarchy-pi-coding-agent`, `plain`, `playwright-cli`,
 `qtengine`, `signed`, `superwhisper-bin`, `tobi-try → try`, `ttfx`,
 `voxtype-bin`) are
 source-built or repacked as Fedora RPMs. Specs live in `fedora/rpm/` (one SPEC
 per package) with a `manifest.yaml` (repo, build system, license, status) and
-publish tooling in `fedora/rpm/copr/`. 31 of them are installed by the default
+publish tooling in `fedora/rpm/copr/`. 33 of them are installed by the default
 first-party set; `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are
 published for on-demand install from Omarchy's Install menu. Five former
 packages are now **retired**: `elsewhen` (`status: retired`; upstream moved it
@@ -225,6 +226,7 @@ open as `file://` web apps.
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
 | hype | v0.7.1 | Qt6/CMake Markdown presentation editor |
 | hyprland-preview-share-picker | v0.3.1 | Rust/GTK4, source-built |
+| maplemono-nf-cn-basic | v7.9 | noarch font repack; Maple Mono NF CN, the Chinese terminal font |
 | monologue | v0.4.1 | Qt6/CMake webcam recorder + libpulse/turbojpeg |
 | omapresent | v0.1.3 | Qt6 + QtWebEngine Markdown presentations (successor to hype) |
 | omacalc | v0.4.2 | Qt6/CMake |

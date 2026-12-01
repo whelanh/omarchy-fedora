@@ -142,6 +142,16 @@ packages:
     status: verified
     version: 0.3.1
     note: Spec cds the pinned hyprland-protocols in (Source from hyprwm), builds on stable Fedora Rust with crates.io deps vendored for offline COPR build; needs gtk4-layer-shell-devel from nett00n/hyprland COPR. Container-built OK.
+  maplemono-nf-cn-basic:
+    repo: https://github.com/subframe7536/maple-font
+    language: null
+    build: noarch-font (repack of the MapleMono-NF-CN release archive; no compile step)
+    binary: null
+    license: OFL-1.1
+    deps: [fontpackages-filesystem]
+    status: verified
+    version: 7.9
+    note: Maple Mono NF CN, the dual-width Chinese terminal font Omarchy starts a Simplified Chinese install on (upstream 81a9b7763). omacom/omarchy-pkgs builds four styles from the upstream release; the COPR repacks the same archive because no Fedora or COPR package provides the family (Repology lists only Gentoo GURU and Liguros). Installs to /usr/share/fonts/maplemono-nf-cn; fontconfig's file triggers refresh the cache.
   monologue:
     repo: https://github.com/omacom/monologue
     language: cpp

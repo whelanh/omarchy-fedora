@@ -313,9 +313,10 @@ omarchy_fedora_install_applications() {
   omarchy_fedora_install_list "$PACKAGES_DIR/applications.txt" || return 1
 }
 
-# Install the 32 default first-party Omarchy packages from the whelanh/omarchy
+# Install the 33 default first-party Omarchy packages from the whelanh/omarchy
 # COPR (aether, cliamp, disktree-bin, fantasi, flowtunes, gliff, herdr, hype,
-# hyprland-preview-share-picker, monologue, omacalc, omacut, omapresent,
+# hyprland-preview-share-picker, maplemono-nf-cn-basic, monologue, omacalc,
+# omacut, omapresent,
 # omaview, omarchy-folio, omarchy-hyprland-titlebars, omarchy-local-ai,
 # omarchy-screensaver, omarchy-themes-intros, omarchy-themes-loops, omawrite,
 # omasnap, owe, owe-lockfeed, omarchy-pi-coding-agent, plain, playwright-cli,

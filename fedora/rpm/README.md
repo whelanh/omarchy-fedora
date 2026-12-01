@@ -59,6 +59,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | gliff | omacom/gliff | cargo (vendored) | MIT AND BSD-2-Clause | verified |
 | herdr | herdrdev/herdr | prebuilt-repack | Apache-2.0 | verified |
 | hype | omacom/hype | Qt6 / CMake | MIT | verified |
+| maplemono-nf-cn-basic | subframe7536/maple-font | noarch font repack | OFL-1.1 | verified |
 | hyprland-preview-share-picker | WhySoBad/… | cargo (stable Rust) | MIT | verified |
 | monologue | omacom/monologue | Qt6 / CMake | MIT | verified |
 | omacalc | omacom/omacalc | Qt6 / CMake | MIT | verified |

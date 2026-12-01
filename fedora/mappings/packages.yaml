@@ -89,6 +89,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/hyprland-preview-share-picker/hyprland-preview-share-picker.spec
     note: Rust GTK4 share picker; source-built on stable Rust, vendored hyprland-protocols.
+  maplemono-nf-cn-basic:
+    package: maplemono-nf-cn-basic
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/maplemono-nf-cn-basic/maplemono-nf-cn-basic.spec
+    note: Maple Mono NF CN, the dual-width Chinese terminal font Omarchy starts a Simplified Chinese install on (upstream 81a9b7763). Omarchy builds it in omarchy-pkgs; no Fedora or COPR package provides the family, so the COPR repacks upstream's release archive (four styles).
   monologue:
     package: monologue
     source: copr
