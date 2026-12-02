@@ -37,7 +37,7 @@ packages:
     license: MIT
     deps: [alsa-lib, /usr/bin/ffmpeg, yt-dlp]
     status: verified
-    version: 2.4.1
+    version: 2.5.0
     note: Repack of cliamp-linux-amd64; desktop + Cliamp.png. Container-built OK.
   disktree-bin:
     repo: https://github.com/tobi/disktree
@@ -67,7 +67,7 @@ packages:
     license: MIT
     deps: [ffmpeg-free, hicolor-icon-theme, qt6-qtbase, qt6-qtdeclarative, qt6-qtmultimedia, qt6-qtsvg, qt6-qtwayland, xdg-desktop-portal]
     status: verified
-    version: 0.3.1
+    version: 0.3.4
     note: Omarchy's local image model app (Qt6/CMake); added to omarchy-base.packages (installed by default). Needs qt6-qtshadertools-devel to build (ShaderTools). Container-built OK.
   flowtunes:
     repo: https://github.com/omacom/flowtunes
@@ -77,7 +77,7 @@ packages:
     license: MIT
     deps: [ffmpeg-free, gstreamer1-plugins-base, gstreamer1-plugins-good, hicolor-icon-theme, qt6-qtbase, qt6-qtdeclarative, qt6-qtmultimedia, qt6-qtsvg, qt6-qtwayland]
     status: verified
-    version: 0.4.0
+    version: 0.4.1
     note: Endless music in the genre you pick, made with Omarchy's local music model (omarchy-local-ai); Qt6/CMake with ShaderTools. Added to omarchy-base.packages in d7d69f63d (installed by default) and installed on existing machines by upstream migration 1795191169. Fedora's qt6-qtmultimedia uses the GStreamer backend, so it requires gstreamer1-plugins-good for MP3 decode (mpg123) and the audio sink.
   gliff:
     repo: https://github.com/omacom/gliff
@@ -233,7 +233,7 @@ packages:
     license: LicenseRef-proprietary AND MIT
     deps: [gtk4, gtk4-layer-shell, python3-gobject, pipewire-pulseaudio, foot, /usr/bin/ffmpeg]
     status: verified
-    version: 1.4.0
+    version: 1.4.1
     note: Proprietary Superwhisper dictation; verifies the vendor Minisign signature then installs under /opt/superwhisper (launcher, user service, desktop entries, fcitx5 addon, fonts/icons). Upstream lists it in omarchy-base.packages, so it is in the default first-party set. Container-built OK.
   signed:
     repo: https://github.com/omacom/signed
@@ -283,7 +283,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [gtk3, mesa-libEGL, mesa-libgbm, nss, xdg-utils]
     status: verified
-    version: 26.1120.50957
+    version: 26.1123.92249
     # OpenAI ships no GitHub release for the desktop app, so the version is
     # tracked from the omacom/omarchy-pkgs PKGBUILD's pkgver= (same value the
     # Arch package builds from). Deliberately Omarchy's published version, even
@@ -394,7 +394,7 @@ packages:
     license: MIT
     deps: [python3, systemd]
     status: verified
-    version: 0.18.1
+    version: 0.20.3
     note: Local model engine and its curated recipe catalog, installed as one tree under /usr/share/omarchy-local-ai with /usr/bin/omarchy-local-ai symlinked into it (the engine reads the catalog beside itself). %check runs upstream's `validate .` offline. The containers that run models use podman + crun, which are base packages since upstream 0c6dc2038.
   omarchy-screensaver:
     repo: https://github.com/omacom/omarchy-screensaver
@@ -414,7 +414,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.11.24.1
+    version: 2026.12.01
     note: Background intro videos for the Omarchy themes, built from the release tag (versioned by date, so the tag always matches the content). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/intros/). Container-built OK.
   omarchy-themes-loops:
     repo: https://github.com/omacom/omarchy-themes-loops

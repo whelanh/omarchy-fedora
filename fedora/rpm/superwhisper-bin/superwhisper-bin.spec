@@ -10,7 +10,7 @@
 %global __brp_check_rpaths %{nil}
 
 Name:           superwhisper-bin
-Version:        1.4.0
+Version:        1.4.1
 Release:        1%{?dist}
 Summary:        Local and cloud voice dictation with Superwhisper
 
@@ -136,6 +136,9 @@ sed 's|@LIBRARY@|/opt/superwhisper/lib/fcitx5/libsuperwhisper-fcitx5|' \
 /opt/superwhisper
 
 %changelog
+* Wed Dec 2 2026 whelanh <brickhousedevelopers@gmail.com> - 1.4.1-1
+- Automatic update to upstream v1.4.1
+
 * Tue Dec 1 2026 whelanh <brickhousedevelopers@gmail.com> - 1.4.0-1
 - Automatic update to upstream v1.4.0
 

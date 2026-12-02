@@ -213,15 +213,15 @@ open as `file://` web apps.
 | Package | Version | Notes |
 |---------|---------|-------|
 | aether | v4.33.0 | Go/Wails, repacked release binary |
-| cliamp | v2.4.1 | Go/CGO, repacked release binary |
+| cliamp | v2.5.0 | Go/CGO, repacked release binary |
 | disktree-bin | v0.11.0 | Rust/GPUI disk-usage treemap; repacked release, Provides disktree |
-| fantasi | v0.3.1 | Qt6/CMake local image model app |
+| fantasi | v0.3.4 | Qt6/CMake local image model app |
 | gliff | v0.4.3 | Hyprland remote desktop over SSH; Rust, crates vendored |
-| flowtunes | v0.4.0 | Qt6/CMake local music app (GStreamer MP3 plugins) |
+| flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-folio | v0.7.6 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
 | omarchy-hyprland-titlebars | v0.7.2 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
-| omarchy-local-ai | v0.18.1 | noarch local-model engine + recipe catalog |
+| omarchy-local-ai | v0.20.3 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.3.1 | native Wayland screensaver (ttfx branding) |
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
 | hype | v0.7.1 | Qt6/CMake Markdown presentation editor |
@@ -233,10 +233,10 @@ open as `file://` web apps.
 | omacut | v0.8.4 | Qt6/CMake + ffmpeg |
 | omaview | v0.1.2 | Qt6/CMake picture viewer + media player (replaces imv/mpv) |
 | omawrite | v0.7.9 | Qt6/CMake |
-| omarchy-themes-intros | v2026.11.24.1 | noarch theme intro videos (built from the release tag) |
+| omarchy-themes-intros | v2026.12.01 | noarch theme intro videos (built from the release tag) |
 | omarchy-themes-loops | v2026.11.30 | noarch theme live background loops |
 | omasnap | v1.26.3 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1120.50957 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| openai-codex-desktop | v26.1123.92249 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.20 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.20 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.7.0 | Bun standalone binary, repacked from the upstream release |
@@ -244,7 +244,7 @@ open as `file://` web apps.
 | playwright-cli | v0.1.25 | Microsoft @playwright/cli; npm deps vendored, HELD on npm alpha pins |
 | qtengine | v0.2.4 | Qt6 platform theme (replaces `gtk3`); AUR-only, first-party |
 | signed | v0.3.2 | Qt6/CMake PDF signing app |
-| superwhisper-bin | v1.4.0 | proprietary Superwhisper dictation; vendor Minisign repack |
+| superwhisper-bin | v1.4.1 | proprietary Superwhisper dictation; vendor Minisign repack |
 | try (tobi-try) | v1.10.1 | Ruby gem |
 | ttfx | v0.5.1 | pure Rust/cargo |
 | voxtype-bin | v1.3.2 | Whisper/OSD dictation backend; opt-in |

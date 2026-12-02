@@ -7,7 +7,7 @@
 %global debug_package %{nil}
 
 Name:           fantasi
-Version:        0.3.1
+Version:        0.3.4
 Release:        1%{?dist}
 Summary:        Make and change images with Omarchy local image models
 
@@ -61,6 +61,9 @@ install -Dm644 share/%{name}.svg \
 %{_datadir}/icons/hicolor/scalable/apps/fantasi.svg
 
 %changelog
+* Wed Dec 2 2026 whelanh <brickhousedevelopers@gmail.com> - 0.3.4-1
+- Automatic update to upstream v0.3.4
+
 * Mon Nov 30 2026 whelanh <brickhousedevelopers@gmail.com> - 0.3.1-1
 - Automatic update to upstream v0.3.1
 

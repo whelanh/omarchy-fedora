@@ -12,7 +12,7 @@
 
 Name:           omarchy-hyprland-titlebars
 Version:        0.7.2
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Titlebars for Omarchy's floating workspace mode
 
 License:        BSD-3-Clause AND MIT
@@ -62,6 +62,9 @@ install -Dm644 LICENSE.MIT %{buildroot}%{_datadir}/licenses/%{name}/LICENSE.MIT
 %{_prefix}/lib/omarchy-hyprland-titlebars/titlebars.so
 
 %changelog
+* Wed Dec 2 2026 whelanh <brickhousedevelopers@gmail.com> - 0.7.2-2
+- Automatic rebuild against hyprland 0.57.2-4 (2026-12-01): native plugin ABI follows its COPR build dependency
+
 * Mon Nov 30 2026 whelanh <brickhousedevelopers@gmail.com> - 0.7.2-1
 - Automatic update to upstream v0.7.2
 
