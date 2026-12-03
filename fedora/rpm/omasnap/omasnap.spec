@@ -6,7 +6,7 @@
 # ship Qt 6.11), so repacking it produces an uninstallable package. Upstream's
 # CMake only requires Qt >= 6.8.
 Name:           omasnap
-Version:        1.26.3
+Version:        1.27.0
 Release:        1%{?dist}
 Summary:        Native Wayland screenshot and annotation editor for Omarchy
 
@@ -55,6 +55,9 @@ install -Dm644 LICENSE %{buildroot}%{_datadir}/licenses/omasnap/LICENSE
 %{_datadir}/licenses/omasnap/
 
 %changelog
+* Thu Dec 3 2026 whelanh <brickhousedevelopers@gmail.com> - 1.27.0-1
+- Automatic update to upstream v1.27.0
+
 * Tue Nov 24 2026 whelanh <brickhousedevelopers@gmail.com> - 1.26.3-1
 - Automatic update to upstream v1.26.3
 

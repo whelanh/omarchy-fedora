@@ -218,10 +218,10 @@ open as `file://` web apps.
 | fantasi | v0.3.4 | Qt6/CMake local image model app |
 | gliff | v0.4.3 | Hyprland remote desktop over SSH; Rust, crates vendored |
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
-| omarchy-folio | v0.7.6 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
+| omarchy-folio | v0.8.1 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
-| omarchy-hyprland-titlebars | v0.7.2 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
-| omarchy-local-ai | v0.20.3 | noarch local-model engine + recipe catalog |
+| omarchy-hyprland-titlebars | v0.7.3 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
+| omarchy-local-ai | v0.22.0 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.3.1 | native Wayland screensaver (ttfx branding) |
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
 | hype | v0.7.1 | Qt6/CMake Markdown presentation editor |
@@ -236,8 +236,8 @@ open as `file://` web apps.
 | omarchy-themes-intros | v2026.12.01 | noarch theme intro videos (built from the release tag) |
 | omarchy-themes-loops | v2026.11.30 | noarch theme live background loops |
 | omarchy-tiny-background | v0.1.0 | C/Wayland layer-shell background for the Tiny session |
-| omasnap | v1.26.3 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1123.92249 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| omasnap | v1.27.0 | built from source (supersedes tensaku) |
+| openai-codex-desktop | v26.1123.101703 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.20 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.20 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.7.0 | Bun standalone binary, repacked from the upstream release |

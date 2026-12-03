@@ -25,7 +25,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-folio
-Version:        0.7.6
+Version:        0.8.1
 Release:        1%{?dist}
 Summary:        Files: Omarchy's quiet, keyboard-first file manager
 
@@ -122,6 +122,9 @@ install -Dm644 docs/plugins.md %{buildroot}%{_datadir}/doc/%{name}/plugins.md
 %{_datadir}/doc/%{name}/plugins.md
 
 %changelog
+* Thu Dec 3 2026 whelanh <brickhousedevelopers@gmail.com> - 0.8.1-1
+- Automatic update to upstream v0.8.1
+
 * Tue Dec 1 2026 whelanh <brickhousedevelopers@gmail.com> - 0.7.6-1
 - Automatic update to upstream v0.7.6
 
