@@ -1005,6 +1005,22 @@ t "udiskie is retired in favour of the UDisks2 automounter" bash -c '
   grep -qx udisks2 fedora/packages/base.txt
 '
 
+echo "== omarchy-boot-secure is repacked, not built (upstream 66392e2e3) =="
+# Its module declares go 1.27 and Fedora 44 still ships Go 1.26, so building it
+# from source would fail in that chroot; it ships upstream's static release.
+t "omarchy-boot-secure repacks the static Go release" python3 -c "
+spec = open('fedora/rpm/omarchy-boot-secure/omarchy-boot-secure.spec').read()
+for line in ('BuildArch:      x86_64',
+             'omarchy-boot-secure_%{version}_linux_amd64.tar.gz',
+             'Requires:       sbsigntools',
+             '%{_bindir}/omarchy-boot-secure'):
+    assert line in spec, 'missing ' + line
+assert 'BuildRequires:  golang' not in spec, 'a source build would fail on Fedora 44 (Go 1.26)'
+"
+t "omarchy-boot-secure resolves from the COPR" bash -c '
+  python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-boot-secure
+'
+
 # Upstream 00147cf6d (#18667, 2026-11-12) changed the *default* dock pins without
 # a migration, so installs that copied the old list into ~/.config keep it. The
 # port's 'cp -a -n' seeding freezes it at install time, which is why a machine

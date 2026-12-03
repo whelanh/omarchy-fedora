@@ -630,10 +630,10 @@ install_omarchy_tree() {
     sudo chown -R root:root "$dest"
   fi
   log "Omarchy tree installed to $dest"
-  log "NOTE: the 34 first-party packages (aether, cliamp, disktree-bin," \
+  log "NOTE: the 35 first-party packages (aether, cliamp, disktree-bin," \
        "fantasi, flowtunes, gliff, herdr, hype, hyprland-preview-share-picker," \
        "maplemono-nf-cn-basic, monologue, omacalc, omacut, omapresent, omaview," \
-       "omarchy-folio," \
+       "omarchy-boot-secure, omarchy-folio," \
        "omarchy-hyprland-titlebars, omarchy-local-ai, omarchy-screensaver," \
        "omarchy-themes-intros, omarchy-themes-loops, omarchy-tiny-background," \
        "omawrite, omasnap, owe, owe-lockfeed, omarchy-pi-coding-agent, plain," \

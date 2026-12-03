@@ -155,6 +155,7 @@ repositories:
       - omacalc
       - omacut
       - omapresent
+      - omarchy-boot-secure
       - omarchy-emacs
       - omarchy-folio
       - omarchy-hyprland-titlebars

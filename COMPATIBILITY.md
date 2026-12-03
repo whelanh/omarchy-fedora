@@ -117,10 +117,10 @@ definition, as Google ships no `.repo`), swap `chromium` for
 only for machines without Chrome.
 
 ### First-party Omarchy binaries (FIRST_PARTY, COPR `whelanh/omarchy`)
-37 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
+38 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
 `flowtunes`, `gliff`, `herdr`, `hype`, `hyprland-preview-share-picker`,
 `maplemono-nf-cn-basic`, `monologue`, `omacalc`, `omacut`, `omapresent`,
-`omaview`, `omarchy-emacs`,
+`omaview`, `omarchy-boot-secure`, `omarchy-emacs`,
 `omarchy-folio`, `omarchy-hyprland-titlebars`, `omarchy-local-ai`,
 `omarchy-screensaver`, `omarchy-themes-intros`, `omarchy-themes-loops`,
 `omarchy-tiny-background`, `omawrite`, `omasnap`, `openai-codex-desktop`, `owe`, `owe-lockfeed`,
@@ -129,7 +129,7 @@ only for machines without Chrome.
 `voxtype-bin`) are
 source-built or repacked as Fedora RPMs. Specs live in `fedora/rpm/` (one SPEC
 per package) with a `manifest.yaml` (repo, build system, license, status) and
-publish tooling in `fedora/rpm/copr/`. 34 of them are installed by the default
+publish tooling in `fedora/rpm/copr/`. 35 of them are installed by the default
 first-party set; `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are
 published for on-demand install from Omarchy's Install menu. Five former
 packages are now **retired**: `elsewhen` (`status: retired`; upstream moved it
@@ -218,6 +218,7 @@ open as `file://` web apps.
 | fantasi | v0.3.4 | Qt6/CMake local image model app |
 | gliff | v0.4.3 | Hyprland remote desktop over SSH; Rust, crates vendored |
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
+| omarchy-boot-secure | v1.1.1 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
 | omarchy-folio | v0.8.1 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
 | omarchy-hyprland-titlebars | v0.7.3 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |

@@ -192,6 +192,16 @@ packages:
     status: verified
     version: 0.1.3
     note: Markdown presentation app (successor to hype); Qt6 Quick + QtWebEngine, ships a bundled agent skill + welcome deck and theme-refresh hook. Container-built OK.
+  omarchy-boot-secure:
+    repo: https://github.com/omacom/omarchy-boot-secure
+    language: go
+    build: repack (prebuilt static Go release; source needs Go 1.27, Fedora 44 ships 1.26)
+    binary: omarchy-boot-secure
+    license: MIT
+    deps: [efibootmgr, sbsigntools]
+    status: verified
+    version: 1.1.1
+    note: Opt-in UEFI Secure Boot setup, teardown and posture checks for Omarchy's signed systemd-boot; upstream ships it by default on x86_64 (66392e2e3, base and x86_64-only lists). Repacked from the static release binary because the module declares go 1.27 and Fedora 44 still ships Go 1.26. sbctl and systemd-boot-omarchy-signed have no Fedora package; the tool checks its preconditions and stops without them, and the port boots GRUB by default, so it is inert on a stock install. Container-built OK.
   omarchy-hyprland-titlebars:
     repo: https://github.com/omacom/omarchy-hyprland-titlebars
     language: cpp

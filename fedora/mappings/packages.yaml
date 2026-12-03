@@ -125,6 +125,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/omapresent/omapresent.spec
     note: Markdown presentation app, the successor to hype (which upstream still ships); Qt6 Quick + QtWebEngine, source-built. Installed via whelanh/omarchy even though it is not yet in omarchy-base.packages.
+  omarchy-boot-secure:
+    package: omarchy-boot-secure
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-boot-secure/omarchy-boot-secure.spec
+    note: Opt-in UEFI Secure Boot setup, teardown and posture checks for Omarchy's signed systemd-boot; repack of the static Go release (the module needs Go 1.27 and Fedora 44 ships 1.26). Upstream ships it by default on x86_64 (66392e2e3). sbctl and systemd-boot-omarchy-signed are Arch-only, so it is inert on a stock port install, which boots GRUB.
   omarchy-hyprland-titlebars:
     package: omarchy-hyprland-titlebars
     source: copr

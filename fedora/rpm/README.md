@@ -55,6 +55,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | flowtunes | omacom/flowtunes | Qt6 / CMake | MIT | verified |
 | disktree-bin | tobi/disktree | prebuilt-repack | MIT | verified |
 | elsewhen | omacom/elsewhen | noarch-repack | MIT | retired |
+| omarchy-boot-secure | omacom/omarchy-boot-secure | repack (prebuilt Go release) | MIT | verified |
 | omarchy-folio | omacom/folio | Qt6 / CMake | MIT | verified |
 | gliff | omacom/gliff | cargo (vendored) | MIT AND BSD-2-Clause | verified |
 | herdr | herdrdev/herdr | prebuilt-repack | Apache-2.0 | verified |
