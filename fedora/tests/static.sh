@@ -997,6 +997,14 @@ t "omarchy-tiny-background resolves from the COPR" bash -c '
   python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-tiny-background
 '
 
+# Upstream replaced the Python udiskie automounter with bin/omarchy-drive-automount
+# (fd25d608b), which needs udisks2 explicitly. udiskie is pruned; udisks2 stays.
+t "udiskie is retired in favour of the UDisks2 automounter" bash -c '
+  grep -qx udiskie fedora/mappings/retired-packages.conf
+  ! grep -qx udiskie fedora/packages/base.txt
+  grep -qx udisks2 fedora/packages/base.txt
+'
+
 # Upstream 00147cf6d (#18667, 2026-11-12) changed the *default* dock pins without
 # a migration, so installs that copied the old list into ~/.config keep it. The
 # port's 'cp -a -n' seeding freezes it at install time, which is why a machine

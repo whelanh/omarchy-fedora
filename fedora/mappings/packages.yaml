@@ -461,7 +461,6 @@ packages:
   ripgrep:               { package: ripgrep, source: fedora }
   rtkit:                 { package: rtkit, source: fedora }
   ruby:                  { package: ruby, source: fedora }
-  sddm:                  { package: sddm, source: fedora }
   seatd:                 { package: seatd, source: fedora }
   slurp:                 { package: slurp, source: fedora }
   socat:                 { package: socat, source: fedora }
@@ -485,7 +484,6 @@ packages:
     package: null
     source: unavailable
     note: not packaged for Fedora (PyPI only); skip or install via pip/pipx if needed
-  udiskie:               { package: udiskie, source: fedora }
   udisks2:               { package: udisks2, source: fedora }
   ufw:                   { package: ufw, source: fedora }
   unzip:                 { package: unzip, source: fedora }
@@ -607,10 +605,6 @@ packages:
     package: xdg-desktop-portal-hyprland
     source: copr
     repository: nett00n/hyprland
-  gtk4-layer-shell:
-    package: gtk4-layer-shell
-    source: copr
-    repository: nett00n/hyprland
 
   # --- COPR (generic apps) ---
   gpu-screen-recorder:
@@ -650,16 +644,6 @@ packages:
     package: libva-nvidia-driver
     source: rpmfusion
     repository: rpmfusion-nonfree-updates
-  nvidia-dkms:
-    package: akmod-nvidia
-    source: rpmfusion
-    repository: rpmfusion-nonfree-updates
-    note: Fedora uses akmods for NVIDIA; not arch dkms
-  nvidia-open-dkms:
-    package: akmod-nvidia
-    source: rpmfusion
-    repository: rpmfusion-nonfree-updates
-    note: use akmod-nvidia (open driver variant) on Fedora
   nvidia-utils:
     package: xorg-x11-drv-nvidia
     source: rpmfusion
@@ -675,29 +659,10 @@ packages:
     repository: rpmfusion-nonfree-updates
 
   # --- Fedora substitute for kernel / audio / gstreamer plumbing ---
-  gst-plugin-pipewire:
-    package: gstreamer1-plugin-pipewire
-    source: substitute
-    note: Fedora package name
-  pipewire-jack:
-    package: pipewire-jack-audio-connection-kit
-    source: substitute
-    note: Fedora package name
-  pipewire-pulse:
-    package: pipewire-pulseaudio
-    source: substitute
-    note: Fedora package name
   qt6-wayland:
     package: qt6-qtwayland
     source: substitute
     note: Fedora package name
-  egl-wayland:
-    package: egl-wayland
-    source: fedora
-  libpulse:
-    package: pulseaudio-libs
-    source: substitute
-    note: Fedora names libpulse pulseaudio-libs
   sof-firmware:
     package: alsa-sof-firmware
     source: substitute
@@ -706,29 +671,18 @@ packages:
     package: oneVPL-intel-gpu
     source: substitute
     note: Fedora package name for Intel VPL runtime
-  zram-generator:
-    package: zram-generator-defaults
-    source: fedora
   lsp-plugins-lv2:
     package: lsp-plugins
     source: fedora
 
   # --- Fedora official infra (secondary) ---
-  autoconf-archive:      { package: autoconf-archive, source: fedora }
   btrfs-assistant:       { package: btrfs-assistant, source: fedora }
-  btrfs-progs:           { package: btrfs-progs, source: fedora }
-  dkms:                  { package: dkms, source: fedora }
   intel-lpmd:            { package: intel-lpmd, source: fedora }
   intel-media-driver:    { package: intel-media-driver, source: fedora }
   libva-intel-driver:    { package: libva-intel-driver, source: fedora }
-  linux-firmware:        { package: linux-firmware, source: fedora }
   linux-firmware-marvell: { package: linux-firmware-marvell, source: fedora }
   libvpl:                { package: libvpl, source: fedora }
-  pipewire:              { package: pipewire, source: fedora }
-  pipewire-alsa:         { package: pipewire-alsa, source: fedora }
-  snapper:               { package: snapper, source: fedora }
   thermald:              { package: thermald, source: fedora }
-  webp-pixbuf-loader:    { package: webp-pixbuf-loader, source: fedora }
   qmk-hid:
     package: qmk-hid
     source: fedora
@@ -749,10 +703,6 @@ packages:
     package: kernel-devel
     source: substitute
     note: Fedora package for kernel headers/symlinks is kernel-devel
-  base:
-    package: "@base"
-    source: fedora
-    note: Fedora environment group
   base-devel:
     package: "@development-tools"
     source: substitute
@@ -792,6 +742,14 @@ packages:
   linux-ptl:             { package: null, source: unavailable, note: patched kernel; use stock Fedora kernel }
   linux-ptl-headers:     { package: null, source: unavailable, note: patched kernel headers }
   macbook12-spi-driver-dkms: { package: null, source: unavailable, note: Apple Mac specific }
+  facetimehd-dkms:       { package: null, source: unavailable, note: Apple FaceTime HD camera module; no Fedora package }
+  facetimehd-firmware-fetcher: { package: null, source: unavailable, note: Apple FaceTime HD camera firmware; no Fedora package }
+  intel-ipu7-drivers-dkms: { package: null, source: unavailable, note: Intel IPU7 camera driver; no Fedora package }
+  linux-omarchy-ipu7:    { package: null, source: unavailable, note: module for upstream's linux-omarchy kernel; use stock Fedora }
+  linux-omarchy-nvidia-580xx: { package: null, source: unavailable, note: module for upstream's linux-omarchy kernel; RPM Fusion akmod covers NVIDIA }
+  linux-omarchy-openrazer: { package: null, source: unavailable, note: module for upstream's linux-omarchy kernel; no Fedora package }
+  linux-omarchy-v4l2loopback: { package: null, source: unavailable, note: module for upstream's linux-omarchy kernel; Fedora uses akmods }
+  openrazer-driver:      { package: null, source: unavailable, note: OpenRazer kernel driver; no Fedora package in the enabled repos }
   samsung-galaxy-book4-edge-14-support: { package: null, source: unavailable, note: Samsung Galaxy Book4 Edge (Snapdragon X); the port is x86_64-only }
   lib32-nvidia-580xx-utils:  { package: null, source: unavailable, note: 32-bit compat not standard on Fedora }
   lib32-nvidia-utils: { package: null, source: unavailable, note: 32-bit compat not standard on Fedora }
