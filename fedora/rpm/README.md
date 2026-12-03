@@ -70,6 +70,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | omarchy-hyprland-titlebars | omacom/omarchy-hyprland-titlebars | cmake (Hyprland plugin) | BSD-3-Clause AND MIT | verified |
 | omarchy-local-ai | omacom/omarchy-local-ai | noarch-repack (Python + TOML catalog) | MIT | verified |
 | omarchy-screensaver | omacom/omarchy-screensaver | cargo (vendored) | MIT | verified |
+| omarchy-tiny-background | omacom/omarchy-tiny-background | make (C, Wayland) | MIT | verified |
 | omasnap | tobi/omasnap | cmake (Qt6, source) | MIT | verified |
 | omaview | omacom/omaview | Qt6 / CMake | MIT | verified |
 | openai-codex-desktop | chatgpt.com/codex | Debian .deb repack | LicenseRef-proprietary | verified |

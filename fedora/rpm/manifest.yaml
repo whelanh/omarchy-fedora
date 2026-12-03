@@ -426,3 +426,13 @@ packages:
     status: verified
     version: 2026.11.30
     note: Live background loops for the Omarchy themes, built from the release tag (versioned by date). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/loops/); omarchy-theme-set copies them into the staged theme. Added to omarchy-base.packages (installed by default). Container-built OK.
+  omarchy-tiny-background:
+    repo: https://github.com/omacom/omarchy-tiny-background
+    language: c
+    build: make (one C file; wayland-scanner over layer-shell/viewporter/xdg-shell)
+    binary: omarchy-tiny-background
+    license: MIT
+    deps: [wayland-libs-client]
+    status: verified
+    version: 0.1.0
+    note: Tiny's Wayland background, one colour over every output and one PAM image in the middle, for the lean Hyprland session upstream added in 2847263b5. A plain Wayland client (no toolkit) that Omarchy runs as `omarchy-tiny-background <image.pam>`; shipped as a package so Tiny works offline. Container-built OK.

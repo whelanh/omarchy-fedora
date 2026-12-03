@@ -155,6 +155,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/omarchy-themes-loops/omarchy-themes-loops.spec
     note: Theme live background loops; noarch data package (mp4 files). Added to omarchy-base.packages (installed by default); versioned by date, built from the release tag. omarchy-theme-set copies a theme's packaged loops into the staged theme.
+  omarchy-tiny-background:
+    package: omarchy-tiny-background
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-tiny-background/omarchy-tiny-background.spec
+    note: Tiny's Wayland background (one colour per output, one PAM image centred); single C file built against Wayland client + layer-shell/viewporter protocols. Added to omarchy-base.packages in 2847263b5 so the Tiny session works offline, so it is part of the default first-party set.
   omasnap:
     package: omasnap
     source: copr

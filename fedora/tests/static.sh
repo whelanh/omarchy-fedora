@@ -980,6 +980,23 @@ t "maplemono-nf-cn-basic resolves from the COPR" bash -c '
   python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx maplemono-nf-cn-basic
 '
 
+echo "== omarchy-tiny-background packages Tiny's Wayland background (upstream 2847263b5) =="
+# Tiny is Hyprland alone; its background is a single C file built with make
+# against the Wayland client and the layer-shell/viewporter/xdg-shell XML.
+t "omarchy-tiny-background builds one Wayland client with make" python3 -c "
+spec = open('fedora/rpm/omarchy-tiny-background/omarchy-tiny-background.spec').read()
+for line in ('BuildRequires:  wayland-devel',
+             'BuildRequires:  wayland-protocols-devel',
+             '%make_build',
+             '%make_install PREFIX=%{_prefix}',
+             '%{_bindir}/omarchy-tiny-background'):
+    assert line in spec, 'missing ' + line
+assert '%{url}/archive/refs/tags/v%{version}.tar.gz' in spec, 'must follow the upstream release tag'
+"
+t "omarchy-tiny-background resolves from the COPR" bash -c '
+  python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-tiny-background
+'
+
 # Upstream 00147cf6d (#18667, 2026-11-12) changed the *default* dock pins without
 # a migration, so installs that copied the old list into ~/.config keep it. The
 # port's 'cp -a -n' seeding freezes it at install time, which is why a machine

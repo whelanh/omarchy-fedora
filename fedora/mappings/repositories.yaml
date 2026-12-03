@@ -162,6 +162,7 @@ repositories:
       - omarchy-screensaver
       - omarchy-themes-intros
       - omarchy-themes-loops
+      - omarchy-tiny-background
       - omasnap
       - omawrite
       - openai-codex-desktop
