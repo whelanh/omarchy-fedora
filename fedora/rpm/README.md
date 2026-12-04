@@ -72,6 +72,8 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | omarchy-local-ai | omacom/omarchy-local-ai | noarch-repack (Python + TOML catalog) | MIT | verified |
 | omarchy-screensaver | omacom/omarchy-screensaver | cargo (vendored) | MIT | verified |
 | omarchy-tiny-background | omacom/omarchy-tiny-background | make (C, Wayland) | MIT | verified |
+| omarchy-tiny-launcher | omacom/omarchy-tiny-launcher | make (C, Wayland) | MIT | verified |
+| omarchy-tiny-status | omacom/omarchy-tiny-status | make (C, Wayland) | MIT | verified |
 | omasnap | tobi/omasnap | cmake (Qt6, source) | MIT | verified |
 | omaview | omacom/omaview | Qt6 / CMake | MIT | verified |
 | openai-codex-desktop | chatgpt.com/codex | Debian .deb repack | LicenseRef-proprietary | verified |

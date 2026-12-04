@@ -446,3 +446,23 @@ packages:
     status: verified
     version: 0.1.0
     note: Tiny's Wayland background, one colour over every output and one PAM image in the middle, for the lean Hyprland session upstream added in 2847263b5. A plain Wayland client (no toolkit) that Omarchy runs as `omarchy-tiny-background <image.pam>`; shipped as a package so Tiny works offline. Container-built OK.
+  omarchy-tiny-launcher:
+    repo: https://github.com/omacom/omarchy-tiny-launcher
+    language: c
+    build: make (one C file; wayland-scanner over layer-shell/viewporter/fractional-scale/xdg-shell)
+    binary: omarchy-tiny-launcher
+    license: MIT
+    deps: [freetype, libxkbcommon, pixman, wayland-libs-client]
+    status: verified
+    version: 0.1.2
+    note: Tiny's launcher on Super+Space, a one-line layer-shell bar that completes desktop entries and omarchy commands (upstream 39809aa71). One C file built with make against Wayland, pixman, FreeType and xkbcommon. Draws from /usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf, which install_omarchy_fonts links to the Nerd Fonts release it installs (Fedora has no Nerd Font package). Container-built OK.
+  omarchy-tiny-status:
+    repo: https://github.com/omacom/omarchy-tiny-status
+    language: c
+    build: make (one C file; wayland-scanner over layer-shell/viewporter/fractional-scale/xdg-shell)
+    binary: omarchy-tiny-status
+    license: MIT
+    deps: [freetype, pixman, wayland-libs-client]
+    status: verified
+    version: 0.1.2
+    note: Tiny's status bar (logo, workspaces, clock, battery), one layer-shell surface per monitor (upstream b05efe039). One C file built with make against Wayland, pixman and FreeType. Draws from /usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf and /usr/share/fonts/omarchy/omarchy.ttf, both of which install_omarchy_fonts provides. Container-built OK.

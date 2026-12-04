@@ -997,6 +997,41 @@ t "omarchy-tiny-background resolves from the COPR" bash -c '
   python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-tiny-background
 '
 
+echo "== the rest of Tiny: launcher and status bar (upstream 39809aa71, b05efe039) =="
+t "omarchy-tiny-launcher builds one Wayland client with make" python3 -c "
+spec = open('fedora/rpm/omarchy-tiny-launcher/omarchy-tiny-launcher.spec').read()
+for line in ('BuildRequires:  pixman-devel',
+             'BuildRequires:  freetype-devel',
+             'BuildRequires:  libxkbcommon-devel',
+             '%make_build',
+             '%{_bindir}/omarchy-tiny-launcher'):
+    assert line in spec, 'missing ' + line
+assert '%{url}/archive/refs/tags/v%{version}.tar.gz' in spec, 'must follow the upstream release tag'
+"
+t "omarchy-tiny-status builds one Wayland client with make" python3 -c "
+spec = open('fedora/rpm/omarchy-tiny-status/omarchy-tiny-status.spec').read()
+for line in ('BuildRequires:  pixman-devel',
+             'BuildRequires:  freetype-devel',
+             '%make_build',
+             '%{_bindir}/omarchy-tiny-status'):
+    assert line in spec, 'missing ' + line
+assert 'libxkbcommon-devel' not in spec, 'the status bar reads no keys'
+"
+# Both tools open Arch's /usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf
+# with FreeType. Fedora has no Nerd Font package, so install.sh links that path
+# to the Nerd Fonts release it installs.
+t "the Tiny tools' Arch font path is linked on Fedora" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+assert '/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf' in src, 'missing the compatibility path'
+assert 'jetbrainsmono-nerd/JetBrainsMonoNerdFont-Regular.ttf' in src, 'must link to where the Nerd Fonts release lands'
+assert '/usr/share/fonts/omarchy/omarchy.ttf' in src, 'the logo font must still be installed'
+"
+t "omarchy-tiny-launcher and omarchy-tiny-status resolve from the COPR" bash -c '
+  for p in omarchy-tiny-launcher omarchy-tiny-status; do
+    python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx "$p"
+  done
+'
+
 # Upstream replaced the Python udiskie automounter with bin/omarchy-drive-automount
 # (fd25d608b), which needs udisks2 explicitly. udiskie is pruned; udisks2 stays.
 t "udiskie is retired in favour of the UDisks2 automounter" bash -c '

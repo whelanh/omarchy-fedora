@@ -630,12 +630,13 @@ install_omarchy_tree() {
     sudo chown -R root:root "$dest"
   fi
   log "Omarchy tree installed to $dest"
-  log "NOTE: the 35 first-party packages (aether, cliamp, disktree-bin," \
+  log "NOTE: the 37 first-party packages (aether, cliamp, disktree-bin," \
        "fantasi, flowtunes, gliff, herdr, hype, hyprland-preview-share-picker," \
        "maplemono-nf-cn-basic, monologue, omacalc, omacut, omapresent, omaview," \
        "omarchy-boot-secure, omarchy-folio," \
        "omarchy-hyprland-titlebars, omarchy-local-ai, omarchy-screensaver," \
        "omarchy-themes-intros, omarchy-themes-loops, omarchy-tiny-background," \
+       "omarchy-tiny-launcher, omarchy-tiny-status," \
        "omawrite, omasnap, owe, owe-lockfeed, omarchy-pi-coding-agent, plain," \
        "playwright-cli, qtengine," \
        "signed," \
@@ -1487,6 +1488,32 @@ install_omarchy_fonts() {
     || warn "fontconfig still not resolving JetBrainsMono Nerd Font"
   fc-list : family 2>/dev/null | tr ',' '\n' | grep -Fx 'omarchy' >/dev/null \
     || warn "fontconfig still not resolving the Omarchy icon font"
+
+  # Arch's ttf-jetbrains-mono-nerd owns /usr/share/fonts/TTF/, and Omarchy's Tiny
+  # tools (launcher, status bar) draw with FreeType from that exact path:
+  # /usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf. Fedora has no such
+  # package and the Nerd Fonts release above lands in
+  # /usr/share/fonts/jetbrainsmono-nerd, so link the path they open rather than
+  # patching each tool.
+  local nerd_regular=/usr/share/fonts/jetbrainsmono-nerd/JetBrainsMonoNerdFont-Regular.ttf
+  local arch_nerd=/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf
+  if [ ! -f "$nerd_regular" ]; then
+    # fc-match answers with whatever fontconfig prefers, which can be another
+    # family; list the family's own files and take the canonical Regular.
+    nerd_regular="$(fc-list -f '%{file}\n' 'JetBrainsMono Nerd Font' 2>/dev/null \
+      | grep -m1 '/JetBrainsMonoNerdFont-Regular\.ttf$' || true)"
+  fi
+  if [ -n "$nerd_regular" ] && [ -f "$nerd_regular" ] \
+     && { [ ! -e "$arch_nerd" ] || [ -L "$arch_nerd" ]; }; then
+    if (( EUID == 0 )); then
+      mkdir -p "${arch_nerd%/*}"
+      ln -sfn "$nerd_regular" "$arch_nerd"
+    else
+      sudo mkdir -p "${arch_nerd%/*}"
+      sudo ln -sfn "$nerd_regular" "$arch_nerd"
+    fi
+    log "== Linked Arch's Nerd Font path for FreeType tools =="
+  fi
 }
 
 # ---------------------------------------------------------------------------

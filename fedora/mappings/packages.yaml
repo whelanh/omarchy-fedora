@@ -167,6 +167,18 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/omarchy-tiny-background/omarchy-tiny-background.spec
     note: Tiny's Wayland background (one colour per output, one PAM image centred); single C file built against Wayland client + layer-shell/viewporter protocols. Added to omarchy-base.packages in 2847263b5 so the Tiny session works offline, so it is part of the default first-party set.
+  omarchy-tiny-launcher:
+    package: omarchy-tiny-launcher
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-tiny-launcher/omarchy-tiny-launcher.spec
+    note: Tiny's Wayland launcher on Super+Space (desktop entries plus omarchy command completion); single C file built with make against Wayland, pixman, FreeType and xkbcommon. Added to omarchy-base.packages in 39809aa71.
+  omarchy-tiny-status:
+    package: omarchy-tiny-status
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-tiny-status/omarchy-tiny-status.spec
+    note: Tiny's Wayland status bar (logo, workspaces, clock, battery); single C file built with make against Wayland, pixman and FreeType. Added to omarchy-base.packages in b05efe039.
   omasnap:
     package: omasnap
     source: copr

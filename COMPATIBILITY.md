@@ -117,19 +117,20 @@ definition, as Google ships no `.repo`), swap `chromium` for
 only for machines without Chrome.
 
 ### First-party Omarchy binaries (FIRST_PARTY, COPR `whelanh/omarchy`)
-38 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
+40 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
 `flowtunes`, `gliff`, `herdr`, `hype`, `hyprland-preview-share-picker`,
 `maplemono-nf-cn-basic`, `monologue`, `omacalc`, `omacut`, `omapresent`,
 `omaview`, `omarchy-boot-secure`, `omarchy-emacs`,
 `omarchy-folio`, `omarchy-hyprland-titlebars`, `omarchy-local-ai`,
 `omarchy-screensaver`, `omarchy-themes-intros`, `omarchy-themes-loops`,
-`omarchy-tiny-background`, `omawrite`, `omasnap`, `openai-codex-desktop`, `owe`, `owe-lockfeed`,
+`omarchy-tiny-background`, `omarchy-tiny-launcher`, `omarchy-tiny-status`,
+`omawrite`, `omasnap`, `openai-codex-desktop`, `owe`, `owe-lockfeed`,
 `omarchy-pi-coding-agent`, `plain`, `playwright-cli`,
 `qtengine`, `signed`, `superwhisper-bin`, `tobi-try → try`, `ttfx`,
 `voxtype-bin`) are
 source-built or repacked as Fedora RPMs. Specs live in `fedora/rpm/` (one SPEC
 per package) with a `manifest.yaml` (repo, build system, license, status) and
-publish tooling in `fedora/rpm/copr/`. 35 of them are installed by the default
+publish tooling in `fedora/rpm/copr/`. 37 of them are installed by the default
 first-party set; `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are
 published for on-demand install from Omarchy's Install menu. Five former
 packages are now **retired**: `elsewhen` (`status: retired`; upstream moved it
@@ -237,6 +238,8 @@ open as `file://` web apps.
 | omarchy-themes-intros | v2026.12.01 | noarch theme intro videos (built from the release tag) |
 | omarchy-themes-loops | v2026.11.30 | noarch theme live background loops |
 | omarchy-tiny-background | v0.1.0 | C/Wayland layer-shell background for the Tiny session |
+| omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
+| omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
 | openai-codex-desktop | v26.1123.101703 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.20 | meson/C wallpaper engine (mpv + ffmpeg-free) |

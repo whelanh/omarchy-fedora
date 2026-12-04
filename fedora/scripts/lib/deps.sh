@@ -357,14 +357,14 @@ omarchy_fedora_install_applications() {
   omarchy_fedora_install_list "$PACKAGES_DIR/applications.txt" || return 1
 }
 
-# Install the 35 default first-party Omarchy packages from the whelanh/omarchy
+# Install the 37 default first-party Omarchy packages from the whelanh/omarchy
 # COPR (aether, cliamp, disktree-bin, fantasi, flowtunes, gliff, herdr, hype,
 # hyprland-preview-share-picker, maplemono-nf-cn-basic, monologue, omacalc,
 # omacut, omapresent,
 # omaview, omarchy-boot-secure, omarchy-folio, omarchy-hyprland-titlebars,
 # omarchy-local-ai,
 # omarchy-screensaver, omarchy-themes-intros, omarchy-themes-loops,
-# omarchy-tiny-background, omawrite,
+# omarchy-tiny-background, omarchy-tiny-launcher, omarchy-tiny-status, omawrite,
 # omasnap, owe, owe-lockfeed, omarchy-pi-coding-agent, plain, playwright-cli,
 # signed, superwhisper-bin, try, ttfx).
 # cards and checkmate are retired: in 64c0b627c upstream replaced those desktop

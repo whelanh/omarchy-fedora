@@ -164,6 +164,8 @@ repositories:
       - omarchy-themes-intros
       - omarchy-themes-loops
       - omarchy-tiny-background
+      - omarchy-tiny-launcher
+      - omarchy-tiny-status
       - omasnap
       - omawrite
       - openai-codex-desktop
