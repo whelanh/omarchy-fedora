@@ -11,7 +11,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-themes-intros
-Version:        2026.12.01
+Version:        2026.12.03
 Release:        1%{?dist}
 Summary:        Background intro videos for the Omarchy themes
 
@@ -41,6 +41,9 @@ done
 %{_datadir}/omarchy/themes/*/backgrounds/intros/
 
 %changelog
+* Fri Dec 4 2026 whelanh <brickhousedevelopers@gmail.com> - 2026.12.03-1
+- Automatic update to upstream v2026.12.03
+
 * Wed Dec 2 2026 whelanh <brickhousedevelopers@gmail.com> - 2026.12.01-1
 - Automatic update to upstream v2026.12.01
 

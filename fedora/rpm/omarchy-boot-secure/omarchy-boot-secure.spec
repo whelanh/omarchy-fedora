@@ -18,7 +18,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-boot-secure
-Version:        1.1.1
+Version:        1.1.3
 Release:        1%{?dist}
 Summary:        Opt-in Secure Boot setup and verification for Omarchy
 
@@ -52,6 +52,9 @@ install -Dm755 %{name} %{buildroot}%{_bindir}/%{name}
 %{_bindir}/omarchy-boot-secure
 
 %changelog
+* Fri Dec 4 2026 whelanh <brickhousedevelopers@gmail.com> - 1.1.3-1
+- Automatic update to upstream v1.1.3
+
 * Thu Dec 03 2026 whelanh <brickhousedevelopers@gmail.com> - 1.1.1-1
 - Initial Fedora package (v1.1.1): repack of upstream's static release binary,
   shipped by default on x86_64 from omarchy-base.packages (upstream 66392e2e3).
