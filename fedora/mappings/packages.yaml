@@ -711,6 +711,12 @@ packages:
   vulkan-radeon:
     package: mesa-vulkan-drivers-amd
     source: fedora
+  amdsmi:                { package: amdsmi, source: fedora, note: AMD SMI library for ROCm; upstream lists it with the AMD GPU extras }
+  rocminfo:              { package: rocminfo, source: fedora }
+  rocm-smi-lib:
+    package: rocm-smi
+    source: substitute
+    note: Fedora packages the ROCm SMI library and CLI as rocm-smi (librocm_smi64)
 
   # --- Fedora substitute for boot/kernel primitives ---
   linux:
@@ -767,6 +773,8 @@ packages:
   linux-omarchy-nvidia-580xx: { package: null, source: unavailable, note: module for upstream's linux-omarchy kernel; RPM Fusion akmod covers NVIDIA }
   linux-omarchy-openrazer: { package: null, source: unavailable, note: module for upstream's linux-omarchy kernel; no Fedora package }
   linux-omarchy-v4l2loopback: { package: null, source: unavailable, note: module for upstream's linux-omarchy kernel; Fedora uses akmods }
+  linux-omarchy-xpadneo: { package: null, source: unavailable, note: module for upstream's linux-omarchy kernel; use the driver's own DKMS/akmod }
+  xpadneo:               { package: null, source: unavailable, note: out-of-tree Xbox controller driver; not in Fedora or RPM Fusion, build from its own repo }
   openrazer-driver:      { package: null, source: unavailable, note: OpenRazer kernel driver; no Fedora package in the enabled repos }
   samsung-galaxy-book4-edge-14-support: { package: null, source: unavailable, note: Samsung Galaxy Book4 Edge (Snapdragon X); the port is x86_64-only }
   lib32-nvidia-580xx-utils:  { package: null, source: unavailable, note: 32-bit compat not standard on Fedora }
