@@ -221,10 +221,10 @@ open as `file://` web apps.
 | gliff | v0.4.3 | Hyprland remote desktop over SSH; Rust, crates vendored |
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-boot-secure | v1.1.5 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
-| omarchy-folio | v0.8.5 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
+| omarchy-folio | v0.8.6 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
 | omarchy-hyprland-titlebars | v0.7.4 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
-| omarchy-local-ai | v0.23.1 | noarch local-model engine + recipe catalog |
+| omarchy-local-ai | v0.24.0 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.3.1 | native Wayland screensaver (ttfx branding) |
 | omarchy-splashd | v0.1.2 | C/DRM+FreeType boot splash and LUKS unlock daemon (packaged; dracut wiring pending) |
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
@@ -244,8 +244,8 @@ open as `file://` web apps.
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
 | openai-codex-desktop | v26.1123.101703 | ChatGPT desktop .deb repack; on-demand, proprietary |
-| owe | v0.2.20 | meson/C wallpaper engine (mpv + ffmpeg-free) |
-| owe-lockfeed | v0.2.20 | Qt6 QML lock-screen feed module |
+| owe | v0.2.21 | meson/C wallpaper engine (mpv + ffmpeg-free) |
+| owe-lockfeed | v0.2.21 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.8.0 | Bun standalone binary, repacked from the upstream release |
 | plain | v0.4.2 | Qt6/CMake text editor for config files |
 | playwright-cli | v0.1.25 | Microsoft @playwright/cli; npm deps vendored, HELD on npm alpha pins |
