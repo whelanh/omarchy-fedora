@@ -362,7 +362,8 @@ Caveats:
    the graphical greeter. The upstream splash is an **mkinitcpio** hook, so the
    port keeps Fedora's **Plymouth** (dracut); it installs and selects Omarchy's
    own Plymouth theme (the wordmark, themed unlock prompt and shutdown icon) and
-   carries the Intel/AMD KMS drivers into the initramfs for early KMS, while
+   generates a per-machine early-KMS drop-in for the GPUs that are present
+   (Intel, AMD, NVIDIA's proprietary stack or nouveau, virtio/bochs/qxl), while
    upstream's native `omarchy-splashd` stays packaged but unwired. On a
    **GNOME Workstation**
    base GDM owns the `display-manager.service` alias, and on Fedora 44+ **KDE**

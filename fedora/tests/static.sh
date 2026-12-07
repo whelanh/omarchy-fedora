@@ -1572,17 +1572,55 @@ assert 'dracut --regenerate-all --force' in src, 'theme must reach the image'
 t "the Plymouth script plugin is a base package" bash -c '
   grep -qx plymouth-plugin-script fedora/packages/base.txt
 '
-# Early KMS: loading the Intel/AMD KMS drivers from the initramfs brings the
-# display up before the root mounts. nouveau is deliberately absent: forcing it
-# would race the proprietary modules from akmod-nvidia.
-t "dracut loads the Intel and AMD KMS drivers early" python3 -c "
+# Early KMS is per machine: the installer writes 60-omarchy-kms.conf with only
+# the KMS drivers of the GPU(s) present, so no other driver's firmware is pulled
+# into the image and NVIDIA's proprietary stack is handled without forcing
+# nouveau alongside it.
+t "early KMS is generated per machine, not static" python3 -c "
 conf = open('fedora/system/dracut/50-omarchy.conf').read()
-after = conf.split('force_drivers', 1)[1]
-for drv in ('i915', 'xe', 'amdgpu'):
-    assert drv in after, drv + ' must be forced early'
-assert 'nouveau' not in after, 'forcing nouveau races akmod-nvidia'
+assert 'force_drivers' not in conf, 'the driver list is per machine now'
+assert '60-omarchy-kms.conf' in conf, 'must point at the generated drop-in'
 assert 'plymouth' in conf, 'Plymouth must stay the initramfs splash'
+src = open('fedora/scripts/install.sh').read()
+assert 'omarchy_kms_modules_for()' in src
+assert 'install_omarchy_kms_drivers()' in src and src.count('install_omarchy_kms_drivers') >= 2
+assert '/etc/dracut.conf.d/60-omarchy-kms.conf' in src
 "
+t "early KMS follows the GPUs actually present" bash -c '
+  eval "$(sed -n "/^omarchy_kms_modules_for() {/,/^}/p" fedora/scripts/install.sh)"
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  mkfake() {
+    local id=$1 class=$2 drv=$3 vendor=$4 dev="$d/bus/pci/devices/$1"
+    mkdir -p "$dev"
+    printf "%s\n" "$class" >"$dev/class"
+    printf "%s\n" "$vendor" >"$dev/vendor"
+    if [ -n "$drv" ]; then
+      mkdir -p "$d/bus/pci/drivers/$drv"
+      ln -s "$d/bus/pci/drivers/$drv" "$dev/driver"
+    fi
+  }
+
+  # Bound drivers win; a non-display device is ignored; NVIDIA brings its KMS trio.
+  mkfake 0000:00:02.0 0x030000 amdgpu 0x1002
+  mkfake 0000:01:00.0 0x030000 nvidia 0x10de
+  mkfake 0000:00:1f.0 0x060100 "" 0x8086
+  got=$(omarchy_kms_modules_for "$d" | tr "\n" " ")
+  [ "$got" = "amdgpu nvidia nvidia_drm nvidia_modeset " ] || { echo "bound: $got"; exit 1; }
+
+  # Nothing bound yet: fall back to the vendor; without the proprietary stack
+  # NVIDIA gets nouveau, never both.
+  rm -rf "$d"/*
+  rpm() { return 1; }
+  mkfake 0000:00:02.0 0x030000 "" 0x8086
+  mkfake 0000:01:00.0 0x030002 "" 0x10de
+  got=$(omarchy_kms_modules_for "$d" | tr "\n" " ")
+  [ "$got" = "i915 nouveau " ] || { echo "fallback: $got"; exit 1; }
+
+  # A virtio GPU under its PCI transport.
+  rm -rf "$d"/*
+  mkfake 0000:03:00.0 0x030000 virtio-pci 0x1af4
+  [ "$(omarchy_kms_modules_for "$d")" = virtio_gpu ] || { echo "virtio: $(omarchy_kms_modules_for "$d")"; exit 1; }
+'
 
 echo "== Userspace update: squashed subtree + opt-in live pull =="
 # upstream/ is a --squash subtree, so a plain 'git subtree pull' fails with

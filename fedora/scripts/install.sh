@@ -1578,6 +1578,96 @@ install_omarchy_plymouth_theme() {
   fi
 }
 
+# The KMS modules to modprobe early, one per line, from the display devices
+# under $1 (a sysfs root; /sys in production). Per machine, so only the drivers
+# of the GPUs present are forced and no other driver's firmware is pulled into
+# the image. NVIDIA's proprietary stack is listed when it owns the display;
+# nouveau only when it owns it, never both.
+omarchy_kms_modules_for() {
+  local root="${1:-/sys}" dev class vendor drv
+  local -a modules=()
+  for dev in "$root"/bus/pci/devices/*; do
+    [ -d "$dev" ] || continue
+    read -r class <"$dev/class" 2>/dev/null || continue
+    case "$class" in 0x03*) ;; *) continue ;; esac
+    drv=""
+    [ -L "$dev/driver" ] && drv=$(basename "$(readlink "$dev/driver")")
+    case "$drv" in
+      i915|xe|amdgpu|radeon|nouveau|bochs|qxl|vmwgfx|vkms)
+        modules+=("$drv")
+        ;;
+      nvidia)
+        modules+=(nvidia nvidia_modeset nvidia_drm)
+        ;;
+      virtio-pci)
+        modules+=(virtio_gpu)
+        ;;
+      *)
+        # Either no driver is bound yet or a firmware framebuffer owns it:
+        # choose by the vendor, and prefer the proprietary stack when installed.
+        read -r vendor <"$dev/vendor" 2>/dev/null || vendor=""
+        case "$vendor" in
+          0x8086) modules+=(i915) ;;
+          0x1002) modules+=(amdgpu) ;;
+          0x1af4) modules+=(virtio_gpu) ;;
+          0x10de)
+            if rpm -q akmod-nvidia >/dev/null 2>&1 || rpm -q kmod-nvidia >/dev/null 2>&1; then
+              modules+=(nvidia nvidia_modeset nvidia_drm)
+            else
+              modules+=(nouveau)
+            fi
+            ;;
+        esac
+        ;;
+    esac
+  done
+  printf '%s\n' "${modules[@]}" | awk 'NF && !seen[$0]++' | sort -u
+}
+
+# Write the per-machine early-KMS drop-in. Re-detected on every install and
+# update, so a GPU swap corrects itself; the file is only rewritten when the
+# driver set changes, which is what triggers the initramfs rebuild.
+install_omarchy_kms_drivers() {
+  local conf=/etc/dracut.conf.d/60-omarchy-kms.conf
+  local -a modules=()
+  mapfile -t modules < <(omarchy_kms_modules_for /sys)
+
+  local body
+  body='# Generated per machine by install.sh from the display devices present: the
+# KMS drivers modprobed before udev, so the display comes up in its native mode
+# before the root mounts. Re-detected on every install and update; do not edit.
+#
+# NVIDIA early KMS also needs nvidia_drm.modeset=1.'
+  if (( ${#modules[@]} > 0 )); then
+    body+=$'\n\n'"force_drivers+=\" ${modules[*]} \""
+  else
+    body+=$'\n\n'"# No display device found; nothing to force."
+  fi
+
+  if [ -f "$conf" ] && [ "$(cat "$conf")" = "$body" ]; then
+    return 0
+  fi
+  log "== Writing per-machine early KMS (${modules[*]:-none}) =="
+  if (( EUID == 0 )); then
+    printf '%s\n' "$body" >"$conf"
+    chmod 0644 "$conf"
+    chown root:root "$conf"
+  else
+    printf '%s\n' "$body" | sudo tee "$conf" >/dev/null
+    sudo chmod 0644 "$conf"
+    sudo chown root:root "$conf"
+  fi
+  DRACUT_CHANGED=1
+
+  if printf '%s\n' "${modules[@]}" | grep -qx nvidia_drm \
+     && [ -r /sys/module/nvidia_drm/parameters/modeset ]; then
+    case "$(cat /sys/module/nvidia_drm/parameters/modeset)" in
+      Y|1) ;;
+      *) warn "nvidia_drm.modeset is off; NVIDIA early KMS needs nvidia_drm.modeset=1" ;;
+    esac
+  fi
+}
+
 # A dracut config or Plymouth theme change should apply on the next boot, not at
 # the next kernel upgrade: rebuild every installed kernel's initramfs, and only
 # when one of those steps actually changed something.
@@ -1881,6 +1971,7 @@ main() {
   install_sysctl
   install_udev
   install_dracut
+  install_omarchy_kms_drivers
   enable_services
   install_snapper
   install_grub_btrfs

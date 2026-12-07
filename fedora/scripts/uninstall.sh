@@ -44,6 +44,7 @@ esac
 systemctl disable greetd.service sddm.service >/dev/null 2>&1 || true
 rm -f /etc/sysctl.d/90-omarchy-file-watchers.conf /etc/sysctl.d/99-omarchy-sysctl.conf
 rm -f /etc/dracut.conf.d/50-omarchy.conf
+rm -f /etc/dracut.conf.d/60-omarchy-kms.conf
 # Drop the theme and early KMS from the images as well; a kernel update would
 # otherwise be the first rebuild.
 if command -v dracut >/dev/null 2>&1; then
