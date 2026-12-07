@@ -219,7 +219,7 @@ open as `file://` web apps.
 | fantasi | v0.3.4 | Qt6/CMake local image model app |
 | gliff | v0.4.3 | Hyprland remote desktop over SSH; Rust, crates vendored |
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
-| omarchy-boot-secure | v1.1.4 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
+| omarchy-boot-secure | v1.1.5 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
 | omarchy-folio | v0.8.5 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
 | omarchy-hyprland-titlebars | v0.7.4 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |

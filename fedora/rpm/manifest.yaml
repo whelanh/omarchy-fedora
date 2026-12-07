@@ -200,7 +200,7 @@ packages:
     license: MIT
     deps: [efibootmgr, sbsigntools]
     status: verified
-    version: 1.1.4
+    version: 1.1.5
     note: Opt-in UEFI Secure Boot setup, teardown and posture checks for Omarchy's signed systemd-boot; upstream ships it by default on x86_64 (66392e2e3, base and x86_64-only lists). Repacked from the static release binary because the module declares go 1.27 and Fedora 44 still ships Go 1.26. sbctl and systemd-boot-omarchy-signed have no Fedora package; the tool checks its preconditions and stops without them, and the port boots GRUB by default, so it is inert on a stock install. Container-built OK.
   omarchy-hyprland-titlebars:
     repo: https://github.com/omacom/omarchy-hyprland-titlebars
