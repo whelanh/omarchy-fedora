@@ -251,7 +251,7 @@ install_repos() {
   # First-party Omarchy packages (aether, cliamp, disktree-bin, fantasi, flowtunes, gliff,
   # herdr, hype, hyprland-preview-share-picker, monologue, omacalc, omacut,
   # omapresent, omaview, omarchy-folio, omarchy-hyprland-titlebars,
-  # omarchy-local-ai, omarchy-screensaver, omarchy-themes-intros,
+  # omarchy-local-ai, omarchy-screensaver, omarchy-splashd, omarchy-themes-intros,
   # omarchy-themes-loops, omawrite, omasnap, owe, owe-lockfeed, plain,
   # playwright-cli, qtengine, signed, superwhisper-bin, try, ttfx) live in the
   # whelanh/omarchy COPR (see fedora/rpm/copr/README.md) and are installed by
@@ -630,11 +630,12 @@ install_omarchy_tree() {
     sudo chown -R root:root "$dest"
   fi
   log "Omarchy tree installed to $dest"
-  log "NOTE: the 37 first-party packages (aether, cliamp, disktree-bin," \
+  log "NOTE: the 38 first-party packages (aether, cliamp, disktree-bin," \
        "fantasi, flowtunes, gliff, herdr, hype, hyprland-preview-share-picker," \
        "maplemono-nf-cn-basic, monologue, omacalc, omacut, omapresent, omaview," \
        "omarchy-boot-secure, omarchy-folio," \
        "omarchy-hyprland-titlebars, omarchy-local-ai, omarchy-screensaver," \
+       "omarchy-splashd," \
        "omarchy-themes-intros, omarchy-themes-loops, omarchy-tiny-background," \
        "omarchy-tiny-launcher, omarchy-tiny-status," \
        "omawrite, omasnap, owe, owe-lockfeed, omarchy-pi-coding-agent, plain," \

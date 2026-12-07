@@ -71,6 +71,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | omarchy-hyprland-titlebars | omacom/omarchy-hyprland-titlebars | cmake (Hyprland plugin) | BSD-3-Clause AND MIT | verified |
 | omarchy-local-ai | omacom/omarchy-local-ai | noarch-repack (Python + TOML catalog) | MIT | verified |
 | omarchy-screensaver | omacom/omarchy-screensaver | cargo (vendored) | MIT | verified |
+| omarchy-splashd | omacom/omarchy-splashd | make (C, DRM/FreeType) | MIT | verified |
 | omarchy-tiny-background | omacom/omarchy-tiny-background | make (C, Wayland) | MIT | verified |
 | omarchy-tiny-launcher | omacom/omarchy-tiny-launcher | make (C, Wayland) | MIT | verified |
 | omarchy-tiny-status | omacom/omarchy-tiny-status | make (C, Wayland) | MIT | verified |

@@ -107,7 +107,7 @@ The installer is **idempotent** — running it again is safe.
 > monologue, omacalc, omacut, omapresent, omaview, omarchy-boot-secure,
 > omarchy-folio,
 > omarchy-hyprland-titlebars,
-> omarchy-local-ai, omarchy-screensaver, omarchy-themes-intros,
+> omarchy-local-ai, omarchy-screensaver, omarchy-splashd, omarchy-themes-intros,
 > omarchy-themes-loops, omarchy-tiny-background, omarchy-tiny-launcher,
 > omarchy-tiny-status, omawrite, omasnap, owe, owe-lockfeed,
 > omarchy-pi-coding-agent, plain, playwright-cli, qtengine, signed, superwhisper-bin, try, ttfx) are built as Fedora RPMs

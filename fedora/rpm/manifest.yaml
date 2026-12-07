@@ -416,6 +416,16 @@ packages:
     status: verified
     version: 1.3.1
     note: Native Wayland screensaver; one wlr-layer-shell overlay per display rendering the branding text with ttfx effects. Installed off PATH at /usr/lib/omarchy-screensaver/omarchy-screensaver like upstream's package, which omarchy-launch-screensaver execs. Crates and the ttfx git dependency vendored via fedora/rpm/vendor-rust.sh; cargo build --offline --locked.
+  omarchy-splashd:
+    repo: https://github.com/omacom/omarchy-splashd
+    language: c
+    build: make (native DRM/KMS renderer; libdrm, freetype2, libinput, xkbcommon, libudev)
+    binary: omarchy-splashd
+    license: MIT
+    deps: [libdrm, freetype, libinput, libxkbcommon, systemd-libs]
+    status: verified
+    version: 0.1.2
+    note: Native DRM/KMS boot splash and LUKS unlock daemon, installed off PATH at /usr/lib/omarchy-splash so upstream's initramfs hook can run it (upstream cbc96b066 replaced Plymouth on Arch). The port's initramfs is dracut's and has no equivalent hook, so Plymouth still draws the splash; the package is installed by default but not wired into the initramfs yet. Container-built OK.
   omarchy-themes-intros:
     repo: https://github.com/omacom/omarchy-themes-intros
     language: null

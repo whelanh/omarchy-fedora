@@ -1032,6 +1032,25 @@ t "omarchy-tiny-launcher and omarchy-tiny-status resolve from the COPR" bash -c 
   done
 '
 
+echo "== omarchy-splashd packages the native boot splash (upstream cbc96b066) =="
+# Upstream's initramfs scripts call /usr/lib/omarchy-splash/omarchy-splashd by
+# that literal path, so the RPM must not move it under %{_libdir}. The port's
+# dracut initramfs has no equivalent hook yet; Plymouth still draws the splash.
+t "omarchy-splashd builds the native DRM splash off PATH" python3 -c "
+spec = open('fedora/rpm/omarchy-splashd/omarchy-splashd.spec').read()
+for line in ('BuildRequires:  libdrm-devel',
+             'BuildRequires:  libinput-devel',
+             'BuildRequires:  systemd-devel',
+             '%make_build',
+             '%{_prefix}/lib/omarchy-splash/omarchy-splashd'):
+    assert line in spec, 'missing ' + line
+assert '%{_libdir}/omarchy-splash' not in spec, 'upstream scripts use /usr/lib/omarchy-splash literally'
+assert '%{url}/archive/refs/tags/v%{version}.tar.gz' in spec, 'must follow the upstream release tag'
+"
+t "omarchy-splashd resolves from the COPR" bash -c '
+  python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-splashd
+'
+
 # Upstream replaced the Python udiskie automounter with bin/omarchy-drive-automount
 # (fd25d608b), which needs udisks2 explicitly. udiskie is pruned; udisks2 stays.
 t "udiskie is retired in favour of the UDisks2 automounter" bash -c '

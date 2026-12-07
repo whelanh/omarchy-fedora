@@ -149,6 +149,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/omarchy-screensaver/omarchy-screensaver.spec
     note: Native Wayland screensaver overlay (layer-shell + ttfx effects); Rust, crates vendored. Installed off PATH at /usr/lib/omarchy-screensaver/omarchy-screensaver, which omarchy-launch-screensaver execs.
+  omarchy-splashd:
+    package: omarchy-splashd
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-splashd/omarchy-splashd.spec
+    note: Native DRM/KMS boot splash and LUKS unlock daemon, installed off PATH at /usr/lib/omarchy-splash so upstream's initramfs scripts can call that literal path (cbc96b066 replaced Plymouth on Arch). The port's initramfs is dracut's and has no equivalent hook, so Plymouth still draws the splash; packaged and installed by default, not wired into the initramfs yet.
   omarchy-themes-intros:
     package: omarchy-themes-intros
     source: copr
