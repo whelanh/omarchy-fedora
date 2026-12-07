@@ -19,7 +19,7 @@ An encrypted install has two passwords: one unlocks the drive at boot, the other
 
 ## Passwordless sudo
 
-Sometimes you want `sudo` to stop asking, most often when an AI agent is doing a long stretch of system work for you. _Setup > Security > Passwordless Sudo_ asks how long to allow access: **15 minutes**, **1 Hour**, **1 Day**, or **Permanently**. A red warning icon appears beside the other indicators in the top bar while access is active. Click it or run the command again to turn access off. You can also pass your own number of minutes (from 1 to 1440) with `omarchy sudo passwordless 30`, or use `omarchy sudo passwordless permanent`.
+Sometimes you want `sudo` to stop asking, most often when an AI agent is doing a long stretch of system work for you. _Setup > Security > Passwordless Sudo_ asks how long to allow access: **15 minutes**, **1 Hour**, **1 Day**, or **Permanently**. A red warning icon appears beside the other indicators in the top bar while access is active. Click it or run the command again to turn access off. You can also pass your own number of minutes (from 1 to 1440) with `omarchy security passwordless sudo 30`, or use `omarchy security passwordless sudo permanent`.
 
 Timed access expires automatically, including immediately after resuming from a suspend that crossed the deadline. Restarting the computer ends it early. Permanent access survives reboots and stays enabled until you disable it.
 
@@ -109,6 +109,7 @@ Then check each of these:
 - **Up to date?** Run `omarchy update` and reboot if it asks you to.
 - **TPM 2.0 and IOMMU on?** In your UEFI settings, turn on **TPM 2.0**, the security chip in your computer (often called Intel PTT or AMD fTPM), and **IOMMU**, which fences off what devices can reach in memory (Intel VT-d or AMD-Vi).
 - **Can you clear the Secure Boot keys?** Your UEFI settings must let you. Some laptops, like many Razer Blades, don't, and can't use Secure Boot yet.
+- **Still on Limine with an MBR disk?** Before Omarchy can switch to systemd-boot for Secure Boot, the disk holding your EFI system partition must use GPT. The switch stops before making changes if it finds MBR (`dos`).
 - **Which bootloader?** Run `omarchy boot backend`. If it says `limine`, you have to use the menu rather than the steps below, because it first moves your computer to systemd-boot, the bootloader Secure Boot needs. That takes two reboots and can't be undone. The move deletes your older snapshots, and Windows may drop off the boot menu, so make sure your computer's own boot menu can start Windows before you begin.
 
 ### Turn on Secure Boot
