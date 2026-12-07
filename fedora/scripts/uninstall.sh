@@ -30,7 +30,10 @@ if command -v plymouth-set-default-theme >/dev/null 2>&1; then
   plymouth-set-default-theme --reset >/dev/null 2>&1 || true
 fi
 rm -rf /usr/share/sddm/themes/omarchy-plus || true
+rm -rf /usr/share/sddm/themes/omarchy || true
+rm -f /usr/share/sddm/hyprland.lua || true
 rm -f /etc/sddm.conf.d/zz-omarchy-plus.conf || true
+rm -f /etc/sddm.conf.d/10-theme.conf /etc/sddm.conf.d/10-wayland.conf || true
 rm -f /var/lib/omarchy-fedora/session-chooser || true
 rm -f /var/lib/omarchy-fedora/keep-display-manager || true
 rm -rf /etc/greetd || true

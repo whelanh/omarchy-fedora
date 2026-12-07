@@ -7,8 +7,9 @@
 > the display manager back to SDDM and selects this theme;
 > `--without-session-chooser` returns to greetd.
 
-Stock upstream Omarchy (`upstream/default/sddm/omarchy/Main.qml`) is deliberately
-minimal: logo, lock icon, password box. It reads the username from
+Stock Omarchy (`fedora/sddm/omarchy/Main.qml`, vendored from upstream before it
+removed SDDM with greetd) is deliberately minimal: logo, lock icon, password
+box. It reads the username from
 `/var/lib/sddm/state.conf` and logs into `sessionModel.lastIndex` (its uwsm
 scan reads `Qt.DisplayRole`, which SDDM 0.21 does not implement, so it always
 falls back). There is no on-screen way to pick a session or a different user —
@@ -23,8 +24,9 @@ is owned, reviewable, and tracks the stock theme):
 - Installs **alongside** stock as `/usr/share/sddm/themes/omarchy-plus/`.
   Stock `omarchy` is never modified.
 - Artwork (`logo.png`, `lock.png`, `entry.png`, `bullet.png` + `-failed`
-  variants) is **symlinked** from the stock theme, so `omarchy-plymouth-set`
-  theme recolors keep applying.
+  variants) is **symlinked** from the stock theme in `fedora/sddm/omarchy`, so
+  the two greeters never disagree. Upstream's runtime recolouring went with
+  SDDM, so the artwork keeps the colours it shipped with.
 - A single drop-in `/etc/sddm.conf.d/zz-omarchy-plus.conf` sets
   `[Theme] Current=omarchy-plus`. The `zz-` prefix sorts after upstream's
   `10-theme.conf` / `99-omarchy-login.conf` (lexical order, later wins).

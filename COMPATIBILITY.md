@@ -359,7 +359,9 @@ Caveats:
    session PAM service is `/etc/pam.d/omarchy-login`. Fedora's greetd package
    ships the text `agreety` greeter and the `greetd` user, so the installer
    points the config at that user and adds it to `video`/`render`/`input` for
-   the graphical greeter. The upstream splash is an **mkinitcpio** hook, so the
+   the graphical greeter. Because upstream then removed SDDM's theme and config
+   outright, the port vendors the files its opt-in SDDM session chooser needs
+   (the theme, `hyprland.lua` and the two conf drops) under `fedora/sddm`. The upstream splash is an **mkinitcpio** hook, so the
    port keeps Fedora's **Plymouth** (dracut); it installs and selects Omarchy's
    own Plymouth theme (the wordmark, themed unlock prompt and shutdown icon) and
    generates a per-machine early-KMS drop-in for the GPUs that are present

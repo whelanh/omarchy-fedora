@@ -70,9 +70,15 @@ dropin=/etc/sddm.conf.d/zz-omarchy-plus.conf
 marker=/var/lib/omarchy-fedora/session-chooser
 sddm_conf=/etc/sddm.conf
 upstream="$OMARCHY_ROOT/upstream"
-conf_src="$upstream/etc/sddm.conf.d"
-lua_src="$upstream/default/sddm/hyprland.lua"
-stock_src="$upstream/default/sddm/omarchy"
+# Upstream removed SDDM with greetd (d0190471d); the port keeps the last copy of
+# what this greeter needs, and prefers it, falling back to upstream if a future
+# sync brings the files back.
+conf_src="$OMARCHY_ROOT/fedora/sddm/sddm.conf.d"
+[ -d "$conf_src" ] || conf_src="$upstream/etc/sddm.conf.d"
+lua_src="$OMARCHY_ROOT/fedora/sddm/hyprland.lua"
+[ -f "$lua_src" ] || lua_src="$upstream/default/sddm/hyprland.lua"
+stock_src="$OMARCHY_ROOT/fedora/sddm/omarchy"
+[ -d "$stock_src" ] || stock_src="$upstream/default/sddm/omarchy"
 keep_dm_marker=/var/lib/omarchy-fedora/keep-display-manager
 
 # --- preconditions --------------------------------------------------------
@@ -101,9 +107,9 @@ elif [ -f "$keep_dm_marker" ] && [ -n "$current_dm" ] && [ "$current_dm" != sddm
 fi
 
 # A default (greetd) install has no SDDM assets: publish the stock Omarchy
-# theme and its config from the vendored tree, exactly as
-# install.sh --with-session-chooser does, before the plus theme symlinks the
-# artwork. Idempotent when they are already there.
+# theme and its config from the port's vendored copy (fedora/sddm, kept because
+# upstream removed SDDM), exactly as install.sh --with-session-chooser does,
+# before the plus theme symlinks the artwork. Idempotent when already there.
 if [ -d "$stock_src" ]; then
   log "Installing the stock Omarchy SDDM theme + config from $stock_src"
   mkdir -p "$stock_dir" /etc/sddm.conf.d /usr/share/sddm

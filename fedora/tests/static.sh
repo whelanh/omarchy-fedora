@@ -1557,6 +1557,26 @@ d = open('fedora/system/dracut/50-omarchy.conf').read()
 assert 'plymouth' in d, 'Plymouth must stay the initramfs splash'
 "
 
+# Upstream removed SDDM's theme and config with d0190471d. The port's opt-in
+# session chooser still needs them, so they live in fedora/sddm and both the
+# installer and the chooser script prefer that copy.
+t "the SDDM assets the session chooser needs are vendored" python3 -c "
+import re
+from pathlib import Path
+root = Path('fedora/sddm')
+for rel in ('hyprland.lua', 'sddm.conf.d/10-theme.conf', 'sddm.conf.d/10-wayland.conf',
+            'omarchy/Main.qml', 'omarchy/metadata.desktop', 'omarchy/theme.conf'):
+    assert (root / rel).is_file(), rel
+# Every image the plus theme draws must exist in the vendored stock theme.
+plus = Path('fedora/sddm-omarchy-plus/Main.qml').read_text()
+for img in sorted(set(re.findall(r'source: \"([a-z-]+\.png)\"', plus))):
+    assert (root / 'omarchy' / img).is_file(), img
+src = open('fedora/scripts/install.sh').read()
+assert 'fedora/sddm/omarchy' in src and 'fedora/sddm/hyprland.lua' in src
+chooser = open('fedora/scripts/enable-session-chooser.sh').read()
+assert 'fedora/sddm/omarchy' in chooser and 'fedora/sddm/hyprland.lua' in chooser
+"
+
 # Upstream's own look on Fedora's splash: the theme is a Plymouth script theme,
 # installed from the vendored tree and selected, with the script plugin in the
 # base set. The initramfs is rebuilt when the theme or dracut config changed.

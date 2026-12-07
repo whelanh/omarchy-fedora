@@ -726,26 +726,25 @@ install_omarchy_session() {
   fi
 }
 
-# Wire up SDDM's Omarchy greeter, which upstream's pacman package installs
-# straight to /etc and /usr/share/sddm; nothing in this installer vendored
-# either piece, so SDDM fell back to a generic Breeze theme and its Hyprland
-# greeter compositor crash-looped ("Config file '/usr/share/sddm/hyprland.lua'
-# is invalid: ... No such file or directory") until both were copied by hand:
-#   - etc/sddm.conf.d/{10-theme,10-wayland}.conf select the Omarchy theme and
-#     point SDDM's Wayland greeter at start-hyprland.
-#   - default/sddm/hyprland.lua is the minimal compositor config
-#     10-wayland.conf's CompositorCommand references.
-# omarchy-refresh-sddm (run post-install, or after a theme change) still needs
-# to publish the actual theme assets into /usr/share/sddm/themes/omarchy —
-# this only lays the config and compositor file it depends on.
+# Wire up SDDM's Omarchy greeter for the opt-in session chooser. Upstream used
+# to ship these files itself and install them to /etc and /usr/share/sddm, then
+# removed SDDM entirely when it moved to greetd (d0190471d), so the port keeps
+# its own copy under fedora/sddm and prefers it here (falling back to upstream
+# for an older tree):
+#   - sddm.conf.d/{10-theme,10-wayland}.conf select the Omarchy theme and point
+#     SDDM's Wayland greeter at start-hyprland.
+#   - hyprland.lua is the minimal compositor config 10-wayland.conf references;
+#     without it the greeter compositor fails to start.
 install_omarchy_sddm_config() {
   [ "$COPY_OMARCHY" = 1 ] || return 0
   [ "$(selected_display_manager)" = sddm.service ] || {
     log "SDDM config: skipped (greetd is the login screen)"
     return 0
   }
-  local conf_src="$UPSTREAM/etc/sddm.conf.d"
-  local lua_src="$UPSTREAM/default/sddm/hyprland.lua"
+  local conf_src="$OMARCHY_ROOT/fedora/sddm/sddm.conf.d"
+  [ -d "$conf_src" ] || conf_src="$UPSTREAM/etc/sddm.conf.d"
+  local lua_src="$OMARCHY_ROOT/fedora/sddm/hyprland.lua"
+  [ -f "$lua_src" ] || lua_src="$UPSTREAM/default/sddm/hyprland.lua"
 
   if [ -d "$conf_src" ]; then
     log "== Installing SDDM theme/Wayland config =="
@@ -778,19 +777,18 @@ install_omarchy_sddm_config() {
 }
 
 # Publish the Omarchy SDDM theme assets (Main.qml, logo, lock/entry PNGs) into
-# /usr/share/sddm/themes/omarchy/. Upstream does this via omarchy-refresh-sddm
-# (omarchy-plymouth-set --refresh-sddm-default), which must run as a non-root
-# user with sudo and only publishes from a root-owned source tree. Seed the
-# default theme here (root-side, verbatim — the same files refresh-sddm ships)
-# so the greeter is themed on first boot; `omarchy theme` changes still re-tint
-# it through the normal runtime path afterwards.
+# /usr/share/sddm/themes/omarchy/ from the port's vendored copy of the last
+# upstream theme (upstream removed it with SDDM in d0190471d). The session
+# chooser symlinks this artwork, so the greeter is themed on first boot; there
+# is no runtime recolouring any more, as upstream's refresh-sddm went with SDDM.
 install_omarchy_sddm_theme() {
   [ "$COPY_OMARCHY" = 1 ] || return 0
   [ "$(selected_display_manager)" = sddm.service ] || {
     log "SDDM theme: skipped (greetd is the login screen)"
     return 0
   }
-  local theme_src="$UPSTREAM/default/sddm/omarchy"
+  local theme_src="$OMARCHY_ROOT/fedora/sddm/omarchy"
+  [ -d "$theme_src" ] || theme_src="$UPSTREAM/default/sddm/omarchy"
   [ -d "$theme_src" ] || { warn "no SDDM theme assets at $theme_src; greeter keeps its default theme"; return 0; }
 
   log "== Installing SDDM Omarchy theme assets =="
