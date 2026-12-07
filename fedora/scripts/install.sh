@@ -48,6 +48,11 @@ KEEP_DM_MARKER=/var/lib/omarchy-fedora/keep-display-manager
 KEPT_DM=""
 TAKEOVER_DM=""
 
+# Set by the steps that change what the initramfs must carry, so the rebuild at
+# the end runs only when something actually changed.
+DRACUT_CHANGED=0
+PLYMOUTH_THEME_CHANGED=0
+
 for arg in "$@"; do
   case "$arg" in
     --no-omarchy)    COPY_OMARCHY=0 ;;
@@ -341,8 +346,14 @@ install_udev() {
 }
 
 install_dracut() {
-  local src="$OMARCHY_ROOT/fedora/system/dracut"
-  [ -d "$src" ] && cp_system_files "$src" /etc/dracut.conf.d/
+  local src="$OMARCHY_ROOT/fedora/system/dracut" f
+  [ -d "$src" ] || return 0
+  # Only our own files: other drop-ins in /etc/dracut.conf.d are not a change.
+  for f in "$src"/*; do
+    [ -f "$f" ] || continue
+    cmp -s "$f" "/etc/dracut.conf.d/${f##*/}" || DRACUT_CHANGED=1
+  done
+  cp_system_files "$src" /etc/dracut.conf.d/
 }
 
 cp_system_files() {
@@ -388,6 +399,7 @@ restorecon_paths() {
     /etc/dracut.conf.d
     /usr/share/fonts/omarchy
     /usr/share/fonts/jetbrainsmono-nerd
+    /usr/share/plymouth/themes/omarchy
   )
   local path
   for path in "${paths[@]}"; do
@@ -1517,6 +1529,74 @@ install_omarchy_fonts() {
   fi
 }
 
+# Omarchy's Plymouth theme: the wordmark, its themed unlock prompt and the
+# shutdown icon, in place of Fedora's stock bgrt spinner. The theme's
+# ModuleName is script, so plymouth-plugin-script is part of the base set;
+# selecting it only writes /etc/plymouth/plymouthd.conf, and the initramfs
+# rebuild at the end of the install carries it into the image.
+install_omarchy_plymouth_theme() {
+  [ "$COPY_OMARCHY" = 1 ] || return 0
+
+  local src="$UPSTREAM/default/plymouth"
+  local dest=/usr/share/plymouth/themes/omarchy
+  if [ ! -f "$src/omarchy.plymouth" ]; then
+    warn "no Omarchy Plymouth theme at $src; keeping Fedora's"
+    return 0
+  fi
+
+  if [ -d "$dest" ] && diff -qr "$src" "$dest" >/dev/null 2>&1; then
+    log "== Omarchy Plymouth theme already installed =="
+  else
+    log "== Installing the Omarchy Plymouth theme =="
+    if (( EUID == 0 )); then
+      mkdir -p "$dest"
+      cp -a "$src"/. "$dest"/
+      chown -R root:root "$dest"
+    else
+      sudo mkdir -p "$dest"
+      sudo cp -a "$src"/. "$dest"/
+      sudo chown -R root:root "$dest"
+    fi
+    PLYMOUTH_THEME_CHANGED=1
+  fi
+
+  if ! command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    warn "plymouth-set-default-theme missing; the theme will not be selected"
+    return 0
+  fi
+  local current
+  current="$(plymouth-set-default-theme 2>/dev/null || true)"
+  if [ "$current" != omarchy ]; then
+    if (( EUID == 0 )); then
+      plymouth-set-default-theme omarchy \
+        || { warn "could not select the Omarchy Plymouth theme"; return 0; }
+    else
+      sudo plymouth-set-default-theme omarchy \
+        || { warn "could not select the Omarchy Plymouth theme"; return 0; }
+    fi
+    PLYMOUTH_THEME_CHANGED=1
+  fi
+}
+
+# A dracut config or Plymouth theme change should apply on the next boot, not at
+# the next kernel upgrade: rebuild every installed kernel's initramfs, and only
+# when one of those steps actually changed something.
+regenerate_initramfs_if_needed() {
+  [ "$DRACUT_CHANGED" = 1 ] || [ "$PLYMOUTH_THEME_CHANGED" = 1 ] || return 0
+  if ! command -v dracut >/dev/null 2>&1; then
+    warn "dracut missing; not rebuilding the initramfs"
+    return 0
+  fi
+  log "== Rebuilding the initramfs (dracut) =="
+  if (( EUID == 0 )); then
+    dracut --regenerate-all --force \
+      || warn "dracut failed; the initramfs was not rebuilt"
+  else
+    sudo dracut --regenerate-all --force \
+      || warn "dracut failed; the initramfs was not rebuilt"
+  fi
+}
+
 # ---------------------------------------------------------------------------
 # Phase F - User configuration
 # ---------------------------------------------------------------------------
@@ -1823,9 +1903,11 @@ main() {
   install_omarchy_chromium_compat
   install_omarchy_sudoers
   install_omarchy_fonts
+  install_omarchy_plymouth_theme
   install_omarchy_version
   configure_user
   restorecon_paths
+  regenerate_initramfs_if_needed
   validate_install
 
   log "== Installation complete =="

@@ -1557,6 +1557,33 @@ d = open('fedora/system/dracut/50-omarchy.conf').read()
 assert 'plymouth' in d, 'Plymouth must stay the initramfs splash'
 "
 
+# Upstream's own look on Fedora's splash: the theme is a Plymouth script theme,
+# installed from the vendored tree and selected, with the script plugin in the
+# base set. The initramfs is rebuilt when the theme or dracut config changed.
+t "install.sh installs and selects Omarchy's Plymouth theme" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+assert '/default/plymouth' in src, 'theme comes from the vendored tree'
+assert '/usr/share/plymouth/themes/omarchy' in src, 'theme destination'
+assert 'plymouth-set-default-theme' in src, 'must select the theme'
+assert 'install_omarchy_plymouth_theme()' in src and src.count('install_omarchy_plymouth_theme') >= 2, 'must define and call it'
+assert 'regenerate_initramfs_if_needed()' in src and src.count('regenerate_initramfs_if_needed') >= 2, 'must rebuild when changed'
+assert 'dracut --regenerate-all --force' in src, 'theme must reach the image'
+"
+t "the Plymouth script plugin is a base package" bash -c '
+  grep -qx plymouth-plugin-script fedora/packages/base.txt
+'
+# Early KMS: loading the Intel/AMD KMS drivers from the initramfs brings the
+# display up before the root mounts. nouveau is deliberately absent: forcing it
+# would race the proprietary modules from akmod-nvidia.
+t "dracut loads the Intel and AMD KMS drivers early" python3 -c "
+conf = open('fedora/system/dracut/50-omarchy.conf').read()
+after = conf.split('force_drivers', 1)[1]
+for drv in ('i915', 'xe', 'amdgpu'):
+    assert drv in after, drv + ' must be forced early'
+assert 'nouveau' not in after, 'forcing nouveau races akmod-nvidia'
+assert 'plymouth' in conf, 'Plymouth must stay the initramfs splash'
+"
+
 echo "== Userspace update: squashed subtree + opt-in live pull =="
 # upstream/ is a --squash subtree, so a plain 'git subtree pull' fails with
 # "refusing to merge unrelated histories"; it also needs the separate

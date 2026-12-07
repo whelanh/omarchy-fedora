@@ -82,6 +82,10 @@ nss-mdns
 pamixer
 plocate
 plymouth
+# Fedora's Plymouth draws the initramfs splash; Omarchy's theme (installed and
+# selected by install_omarchy_plymouth_theme) is a script theme, and Fedora
+# splits the script plugin out of the main package.
+plymouth-plugin-script
 # Runs omarchy-local-ai's models rootless; upstream put it in
 # omarchy-base.packages (0c6dc2038), paired with crun above.
 podman

@@ -23,6 +23,12 @@ fi
 
 log "Removing Omarchy system files..."
 rm -rf /usr/share/omarchy || true
+# Omarchy's Plymouth theme, back to Fedora's default. The image that still has
+# it is rebuilt below.
+rm -rf /usr/share/plymouth/themes/omarchy || true
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  plymouth-set-default-theme --reset >/dev/null 2>&1 || true
+fi
 rm -rf /usr/share/sddm/themes/omarchy-plus || true
 rm -f /etc/sddm.conf.d/zz-omarchy-plus.conf || true
 rm -f /var/lib/omarchy-fedora/session-chooser || true
@@ -38,6 +44,11 @@ esac
 systemctl disable greetd.service sddm.service >/dev/null 2>&1 || true
 rm -f /etc/sysctl.d/90-omarchy-file-watchers.conf /etc/sysctl.d/99-omarchy-sysctl.conf
 rm -f /etc/dracut.conf.d/50-omarchy.conf
+# Drop the theme and early KMS from the images as well; a kernel update would
+# otherwise be the first rebuild.
+if command -v dracut >/dev/null 2>&1; then
+  dracut --regenerate-all --force >/dev/null 2>&1 || true
+fi
 rm -f /etc/udev/rules.d/99-omarchy-framework16-qmk-hid.rules
 systemctl daemon-reload >/dev/null 2>&1 || true
 
