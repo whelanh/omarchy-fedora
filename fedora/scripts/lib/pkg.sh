@@ -484,7 +484,7 @@ omarchy_pkg_drop() {
 omarchy_pkg_install_tui() {
   local fzf_args=(
     --multi
-    --preview 'dnf info {1}'
+    --preview 'dnf -q --assumeno info {1} </dev/null'
     --preview-label='alt-p: toggle description, alt-j/k: scroll, tab: multi-select'
     --preview-label-pos='bottom'
     --preview-window 'down:65%:wrap'
@@ -494,8 +494,13 @@ omarchy_pkg_install_tui() {
     --color 'pointer:green,marker:green'
   )
 
+  # Run the listing non-interactively. A repo whose signing key is not yet
+  # imported (e.g. Tailscale's) makes dnf stop at "Importing OpenPGP key ...
+  # Is this ok [y/N]". With stderr discarded and fzf owning the terminal, that
+  # prompt is invisible, so dnf blocks and the picker sits at 0/0. Declining
+  # skips only that repo; every other repo still lists.
   local pkg_names
-  pkg_names="$(dnf repoquery --qf '%{name}\n' 2>/dev/null | sort -u | fzf "${fzf_args[@]}")"
+  pkg_names="$(dnf -q --assumeno repoquery --qf '%{name}\n' </dev/null 2>/dev/null | sort -u | fzf "${fzf_args[@]}")"
 
   if [[ -n $pkg_names ]]; then
     local -a pkgs
