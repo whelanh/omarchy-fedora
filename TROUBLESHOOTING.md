@@ -62,7 +62,7 @@ integration-test for the intended golden-VM model).
   `omacom.elsewhen` RPM, which duplicated the widget. `omarchy update` now runs
   a migration that renames `omacom.elsewhen` → `omarchy.elsewhen` (keeping your
   cities/settings), deduplicates, and removes the retired RPM. If you still see
-  two, run `sudo ./fedora/scripts/update.sh` (or `omarchy update`) and reboot.
+  two, run `omarchy update` and reboot.
 
 ## I want a session picker at the login screen
 

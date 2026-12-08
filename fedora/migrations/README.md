@@ -2,9 +2,11 @@
 
 `omarchy update` runs the scripts in this directory exactly once each (as
 root), in filename order, and records completion in
-`/var/lib/omarchy-fedora/migrations/`. This is the Fedora equivalent of
-upstream's Arch-specific `omarchy-migrate`, which we deliberately do **not**
-run (its scripts call `omarchy-pkg-*`, a pacman wrapper).
+`/var/lib/omarchy-fedora/migrations/`. They run during the package step of
+`omarchy update`, before upstream's own `omarchy-migrate`. That one runs
+upstream's migrations, apart from the Arch-only ones that
+`fedora/scripts/lib/upstream-migrations.sh` marks done (see UPDATING.md,
+"Upstream migrations").
 
 ## When to add one
 
@@ -15,9 +17,11 @@ their own. The two cases are:
 1. **Package removal/replacement** — when upstream drops or renames a package.
    The new package is added to the COPR + `fedora/packages/*.txt`, but dnf does
    not auto-remove the obsolete one, so a migration does it explicitly.
-2. **Distro-neutral config migration** — when a user's *existing* config needs
-   to be moved/rewritten to a new format (fresh installs are unaffected, but
-   long-running installs need the transform).
+2. **Fedora's half of a skipped upstream migration**: when an upstream
+   migration is skipped because it drives pacman or Arch tooling, but the
+   change behind it matters on Fedora too (a config rewrite that sits next to
+   a package swap, for example). Distro-neutral config migrations need nothing
+   here: upstream's own migration runs.
 
 ## Example: upstream replaces `oldPackage` with `newPackage`
 

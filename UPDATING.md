@@ -2,77 +2,166 @@
 
 ## End-user update
 
-`fedora/scripts/update.sh` updates the **Fedora** packages:
-
 ```bash
-sudo ./fedora/scripts/update.sh
+omarchy update
 ```
 
-It refreshes dnf metadata and upgrades installed packages. It does not blindly
-`git pull` a live install.
+`omarchy update` runs **upstream Omarchy's own `omarchy-update`**, the same
+script Arch installs run, with the same screens, update log
+(`/tmp/omarchy-update.log`), pre-update snapshot, migrations, mise step and
+restart/reboot prompts. Only the steps that drive pacman are replaced, by the
+Fedora overlay in [`fedora/overlay/`](fedora/overlay/README.md):
+
+| Upstream step | On Fedora |
+|---|---|
+| `omarchy-update-pkg-prune` (paccache) | reports orphaned snapper metadata; dnf keeps no package cache |
+| `omarchy-snapshot create` | upstream's, unchanged (snapper) |
+| `omarchy-update-keyring` | nothing to do (dnf checks repo keys per transaction) |
+| `omarchy-update-system-pkgs` (`pacman -Syu`) | `fedora/scripts/update-system-pkgs.sh`, below |
+| `omarchy-migrate` | upstream's, unchanged; Arch-only migrations are marked done first |
+| `omarchy-update-orphan-pkgs` | nothing to do (no automatic `dnf autoremove`) |
+| `omarchy-update-aur-pkgs` | nothing to do (no AUR) |
+| `omarchy-update-restart` | upstream's, with the kernel check asking whether the running kernel is the newest installed (dnf keeps old kernels) |
+| everything else | upstream's, unchanged |
+
+The package step, `fedora/scripts/update-system-pkgs.sh`, does what
+`pacman -Syu` does for an Arch install, which also delivers the new Omarchy tree:
+
+1. **Fast-forward this checkout**: `git pull --ff-only`, when the checkout is
+   on `main`, tracks a remote and has no local changes. Otherwise it says why
+   and leaves the checkout alone. When the pull brings new commits, the step
+   restarts from the pulled copy of itself.
+2. **Upgrade Fedora packages**: `dnf --refresh upgrade`, including the
+   first-party RPMs from the `whelanh/omarchy` COPR. It runs in its own
+   systemd scope (as upstream runs pacman), so a systemd upgrade cannot kill
+   the transaction. Best-effort: a transient repo or COPR conflict warns and
+   the update continues.
+3. **Install the Omarchy tree**: `install.sh --update` copies `upstream/` to
+   `/usr/share/omarchy`, rewires the `omarchy-*` commands, reinstalls the
+   overlay and compat shims, backfills new manifest packages and removes
+   retired ones.
+4. **Fedora migrations**: `fedora/migrations/*.sh`, once each, as root.
+5. **Skip Arch-only upstream migrations**: they are marked done so that
+   upstream's `omarchy-migrate`, the next step, runs only the rest. See
+   "Upstream migrations" below.
+
+`./fedora/scripts/update.sh` (with or without `sudo`) still works: it runs
+`omarchy update` as your desktop user.
+
+### Turning off the automatic `git pull`
+
+```bash
+git -C ~/omarchy-fedora config omarchyFedora.autoPull false   # permanently
+OMARCHY_FEDORA_AUTO_PULL=0 omarchy update                     # once
+```
+
+With it off, `git pull` the checkout yourself before `omarchy update`.
+
+### Upgrading from an install made before this flow
+
+Older installs wired `omarchy update` to a Fedora-only script, and that
+script does not `git pull`. Bring the checkout up to date once by hand:
+
+```bash
+cd ~/omarchy-fedora && git pull && omarchy update
+```
+
+That update installs the overlay and hands over to upstream's
+`omarchy-update`. From then on `omarchy update` pulls by itself.
+
+## Upstream migrations
+
+Upstream ships a migration with most changes to user config, themes, the shell
+and system settings. On Fedora they run through upstream's own
+`omarchy-migrate`, except the ones that cannot apply here.
+`fedora/scripts/lib/upstream-migrations.sh` decides, per migration:
+
+- **listed** in `fedora/mappings/upstream-migrations.conf` (`run` or `skip`):
+  that decision wins;
+- **otherwise skipped** when it drives pacman or the AUR (including the
+  `omarchy-pkg-*` helpers), Arch boot tooling (mkinitcpio, Limine, Plymouth,
+  systemd-boot), or hardware support, or when it can defer with `exit 75`.
+  Upstream's `omarchy-migrate` stops at a deferral, and most deferring
+  migrations wait for files from the `omarchy-settings` package that Fedora
+  does not install yet. One that waits forever would hold back every later
+  migration;
+- **otherwise run.**
+
+Skipped migrations are marked done before `omarchy-migrate` runs. A fresh
+install marks every shipped migration done, as upstream's first install does.
+
+The rule also looks one level into what a migration calls: an upstream
+command it runs, or another migration it sources, that drives pacman or Arch
+boot tooling makes it skip too.
+
+### Catching up after the old update
+
+Before this flow, every `omarchy update` marked **all** upstream migrations
+done without running them. Migrations that reached a machine after it was
+installed therefore never ran there. Those already present at install time are
+genuinely done, because the installer laid down the tree they lead to. On each
+user's first update with this flow, the package step removes the markers of
+the late arrivals that Fedora runs, and `omarchy-migrate` runs them in order.
+That is what an Arch machine does when it catches up after a long gap. The
+install time is when the migration state directory was created. A migration's
+arrival is the upstream-sync commit that brought it into this checkout. This
+happens once per user, recorded in
+`~/.local/state/omarchy-fedora/upstream-migrations-catch-up`. To preview it:
+
+```bash
+fedora/scripts/lib/upstream-migrations.sh catch-up
+```
+
+The update's own snapshot, taken before the package step, is the way back if
+a migration misbehaves.
+
+To see how the migrations a sync brings are decided:
+
+```bash
+fedora/scripts/lib/upstream-migrations.sh report upstream/migrations/<file>.sh ...
+```
+
+The nightly upstream-sync PR lists this for every new migration. Review it
+before merging, and add a `run` line for a skipped migration that works on
+Fedora. A `run` decision only reaches machines that have not marked the
+migration done yet, so make it in the sync PR.
 
 ## Development sync
 
 The live upstream pull is opt-in. With `OMARCHY_FEDORA_UPDATE_UPSTREAM=1` in a
 git checkout that has an `upstream` remote and the `git subtree` helper
-(`dnf install git-subtree`), it pulls the latest upstream `quattro` subtree:
+(`dnf install git-subtree`), the package step also pulls the latest upstream
+`quattro` subtree:
 
 ```bash
 sudo dnf install -y git-subtree
-OMARCHY_FEDORA_UPDATE_UPSTREAM=1 ./fedora/scripts/update.sh
+OMARCHY_FEDORA_UPDATE_UPSTREAM=1 omarchy update
 ```
 
 `upstream/` is a **squashed** subtree (the workflow adds it with `--squash`), so
 the pull must use `--squash` as well; a plain `git subtree pull` fails with
-`refusing to merge unrelated histories`. Without the env var, `omarchy update`
-re-applies whatever `upstream/` is already committed and never rewrites the
-checkout.
+`refusing to merge unrelated histories`.
 
 ## Upstream change model
 
 - Upstream changes are classified per `UPSTREAM.md`.
-- The `upstream-sync` GitHub workflow runs daily and attempts a `SAFE` PR.
+- The `upstream-sync` GitHub workflow runs daily and opens a draft PR with the
+  static test result, the overlay report and the decision for each new
+  upstream migration.
 - When upstream adds/removes a package, update `fedora/mappings/packages.yaml`
   and re-run `fedora/tests/static.sh`.
+- The overlay follows upstream's edits to the scripts it replaces by itself.
+  `overlay.py check` fails only when upstream adds a new pacman call or a new
+  pacman step to its update; `fedora/overlay/README.md` says what to add.
 
-## Full target updater (spec section 20)
-
-`omarchy update` on Fedora runs `fedora/scripts/update.sh` (wired via a
-`/usr/bin/omarchy-update` shim installed by `install.sh`). It performs:
-
-1. Fetch Fedora repository metadata — `dnf makecache`
-2. Update Fedora packages — `dnf upgrade` (now includes the first-party
-   binaries shipped as RPMs from the `whelanh/omarchy` COPR)
-3. (optional) Sync the Omarchy userspace to upstream `quattro` —
-   `git subtree pull --squash`, only with `OMARCHY_FEDORA_UPDATE_UPSTREAM=1` and
-   a git checkout that has the `upstream` remote and the `git-subtree` package
-4. Re-apply the userspace — `install.sh --update` (idempotent: re-copies the
-   tree, re-wires `omarchy-*` onto PATH, re-installs the uwsm-app / chromium /
-   sudoers / fonts compat shims, validates)
-5. Migrations — `omarchy_fedora_migrate` runs our **Fedora-native** migrations
-   (`fedora/migrations/*.sh`, once each, as root) for package
-   removals/replacements and distro-neutral config changes. Upstream's
-   Arch-specific `omarchy-migrate` is intentionally not run (see
-   `fedora/migrations/README.md`).
-6. Update mise tools — `omarchy_fedora_update_mise` runs
-   `MISE_MINIMUM_RELEASE_AGE=0 mise upgrade` for the target user, mirroring
-   upstream's `omarchy-update-mise`. The cooldown override is the point: mise
-   otherwise withholds releases younger than its release age, so `omarchy
-   update` is the user asking for current versions now. Best-effort: a failed
-   tool build warns and continues. Skipped when mise is not installed.
-7. Validate — `install.sh --update` reports package + CLI wiring + version
-
-Step 3 requires the development checkout (and is opt-in). Step 4 runs for any
-install. For a purely end-user install (no git checkout), the Omarchy userspace
-is refreshed from the `quattro` tarball rather than `dnf`; see "Limitations"
-below.
+## Agent and toolchain CLIs
 
 Agent/toolchain CLIs (opencode, codex, claude, ...) are **not** RPMs. Upstream
 installs them through mise at user setup (`install/user/mise.sh` →
 `omarchy-mise-install`), and the Fedora layer does the same on a fresh install
 (`fedora/scripts/lib/mise.sh`). Machines installed before that wiring get them
-from the one-time `fedora/migrations/*-mise-agents.sh` migration (step 5); step
-6 then keeps them current. One consequence: `openai-codex-bin` was a Fedora
+from the one-time `fedora/migrations/*-mise-agents.sh` migration; upstream's
+`omarchy-update-mise` step then keeps them current. One consequence: `openai-codex-bin` was a Fedora
 repack of the Codex CLI, but upstream moved Codex to mise and removes the old
 pacman package, so it is now retired here too (`fedora/mappings/
 retired-packages.conf` prunes it). The `openai-codex-desktop` ChatGPT GUI stays
@@ -80,17 +169,10 @@ in the COPR.
 
 ### Limitations
 
-- The Omarchy **userspace** (the `/usr/share/omarchy` tree) is a rolling branch
-  (`quattro`), not a versioned release. For a git checkout, `omarchy update`
-  re-applies the committed `upstream/` tree; advancing it is a review step
-  (`git pull` of the merged upstream-sync PR, or an opt-in live
-  `git subtree pull --squash`, see "Development sync"). For a non-git install it
-  falls back to a direct download of the `quattro` tarball rsynced into
-  `/usr/share/omarchy` (see `omarchy_fedora_sync_userspace_tarball` in
-  `update.sh`). Both paths then re-apply wiring via `install.sh --update`.
-  Packaging the userspace as an RPM is intentionally avoided: a static RPM would
-  drift immediately against the rolling branch; a live fetch has no staleness
-  window.
-- The upstream `omarchy-update` flow is pacman/AUR-specific (`pacman -Syu`,
-  `paccache`, `yay`, `pacman-key`); those steps have no Fedora equivalent and
-  are replaced by `dnf upgrade` + the first-party COPR RPMs.
+- The Omarchy **userspace** (the `/usr/share/omarchy` tree) comes from this
+  checkout's `upstream/`, which follows upstream's rolling `quattro` branch
+  through the reviewed nightly sync. `omarchy update` fast-forwards the
+  checkout and reinstalls the tree. A non-git install (a downloaded archive of
+  this repo) instead downloads the `quattro` tarball into `upstream/`. That
+  skips the reviewed sync and never updates the Fedora layer, so prefer a git
+  checkout.

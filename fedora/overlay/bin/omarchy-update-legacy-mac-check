@@ -1,0 +1,7 @@
+#!/bin/bash
+
+# omarchy:summary=Skipped on Fedora: the legacy omarchy-mac repositories are pacman only
+
+# omarchy-fedora overlay: the legacy omarchy-mac pacman repositories cannot be
+# configured on Fedora, so there is nothing to warn about.
+exit 0

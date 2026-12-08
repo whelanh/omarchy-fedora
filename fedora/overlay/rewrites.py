@@ -1,0 +1,53 @@
+"""Targeted rewrites of upstream Omarchy scripts for Fedora.
+
+Each entry generates the installed copy of an upstream bin/ script from the
+vendored upstream file, replacing only what cannot work on Fedora. Everything
+else stays byte-identical, so upstream's changes to the rest of the script
+reach Fedora on the next sync with no work here.
+
+Rules match the Arch command itself (a regex), not the line around it, so they
+keep applying when upstream reshapes the surrounding code. A rule that no
+longer matches anything is not an error: upstream dropped that command, and
+the rule simply has nothing to do. What does fail `overlay.py check` is a
+pacman (or yay, paru, ...) call that is still in a rewritten script after
+every rule has run: upstream added a new kind of call, and a rule must be
+written for it.
+
+Format: {upstream bin name: [(regex, replacement, why), ...]}
+Replacements are re.sub templates; every match is replaced.
+"""
+
+REWRITES = {
+    "omarchy-update": [
+        (
+            r"if \[\[ -z \$\{OMARCHY_UPDATE_LOGGED:-\} \]\]; then",
+            "if [[ -z ${OMARCHY_UPDATE_LOGGED:-} ]] && command -v script >/dev/null 2>&1; then",
+            "Upstream logs the update through script(1). Fedora ships it in "
+            "util-linux-script, which the base manifest installs; should it be "
+            "missing, update without the log rather than fail to start.",
+        ),
+        (
+            r"\bpacman -Qem\b",
+            "{ omarchy-cmd-present pacman && pacman -Qem; }",
+            "Fedora has no pacman, so there are never AUR packages to update; "
+            "skip the check instead of printing 'pacman: command not found'.",
+        ),
+        (
+            r"https://omarchy\.org/discord",
+            "https://github.com/whelanh/omarchy-fedora/issues",
+            "Problems with the Fedora port belong in its issue tracker, not in "
+            "upstream Omarchy's Discord.",
+        ),
+    ],
+    "omarchy-update-restart": [
+        (
+            r"\bpacman -Qo\b",
+            "omarchy-fedora-kernel-current",
+            "Upstream asks pacman whether the running kernel's modules are "
+            "still owned; an Arch kernel upgrade replaces the kernel in place, "
+            "so they are not. dnf keeps old kernels, so that test never fires "
+            "on Fedora. The helper (fedora/overlay/helpers) instead succeeds "
+            "only while the running kernel is the newest one installed.",
+        ),
+    ],
+}

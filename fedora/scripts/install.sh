@@ -36,6 +36,12 @@ TARGET_USER=""
 NVIDIA=0
 INSTALL_FIRSTPARTY=1
 UPDATE_MODE=0
+# --bootstrap-update: install only the files `omarchy update` runs on (the
+# Omarchy tree, the update overlay, CLI wiring and shims). No packages change:
+# fedora/scripts/update.sh uses it to hand an older install over to upstream's
+# omarchy-update, which then takes its snapshot before the package step does
+# the full `install.sh --update`.
+BOOTSTRAP_UPDATE=0
 SESSION_CHOOSER=0
 SESSION_CHOOSER_EXPLICIT=0
 KEEP_DISPLAY_MANAGER=0
@@ -59,6 +65,7 @@ for arg in "$@"; do
     --dry-run)       DRY_RUN=1 ;;
     --no-firstparty) INSTALL_FIRSTPARTY=0 ;;
     --update)        UPDATE_MODE=1 ;;
+    --bootstrap-update) UPDATE_MODE=1; BOOTSTRAP_UPDATE=1 ;;
     --user)          TARGET_USER="__NEXT__" ;;
     --nvidia)        NVIDIA=1 ;;
     --with-session-chooser)    SESSION_CHOOSER=1; SESSION_CHOOSER_EXPLICIT=1 ;;
@@ -632,13 +639,20 @@ install_omarchy_tree() {
   # reloads (and can read a file mid-write) on every no-op update -- the
   # "errors in your config" flash. Timestamps are preserved, so repeated runs
   # copy nothing until the checkout actually changes.
+  #
+  # --remove-destination replaces a changed file (unlink, then create) instead
+  # of rewriting it in place. `omarchy update` runs this from inside
+  # /usr/share/omarchy/bin/omarchy-update, and bash reads a running script as
+  # it goes: rewriting that file in place would make the running update read
+  # the new text at the old offset. A new inode leaves it reading its own copy,
+  # as pacman's rename does for upstream.
   if (( EUID == 0 )); then
     mkdir -p "$dest"
-    cp -au "$UPSTREAM"/* "$dest/"
+    cp -au --remove-destination "$UPSTREAM"/* "$dest/"
     chown -R root:root "$dest"
   else
     sudo mkdir -p "$dest"
-    sudo cp -au "$UPSTREAM"/* "$dest/"
+    sudo cp -au --remove-destination "$UPSTREAM"/* "$dest/"
     sudo chown -R root:root "$dest"
   fi
   log "Omarchy tree installed to $dest"
@@ -1152,53 +1166,32 @@ EOF
 }
 
 
-# The upstream omarchy-update is pacman/AUR-specific (pacman -Syu, paccache,
-# yay, pacman-key). On Fedora it would fail immediately. Replace the installed
-# omarchy-update (the file the `omarchy` dispatcher execs, at
-# /usr/share/omarchy/bin/omarchy-update) with a Fedora-native wrapper that
-# delegates to this checkout's fedora/scripts/update.sh (dnf upgrade + userspace
-# re-sync + migrations). Preserve the # omarchy:* metadata so the dispatcher
-# still recognises the command (including requires-sudo). The checkout path is
-# embedded at install time; re-run install.sh if you move the checkout.
-install_omarchy_update_shim() {
+# `omarchy update` runs upstream's own bin/omarchy-update: its screens,
+# logging, snapshot, migrations, mise and restart steps. Only the steps that
+# drive pacman are replaced, by the Fedora overlay (fedora/overlay/, see its
+# README): whole-file overrides for the Arch-only steps, and targeted rewrites
+# of omarchy-update and omarchy-update-restart generated from upstream's
+# files. Each file is written next to its target and renamed into place, so a
+# running omarchy-update keeps reading the copy it started with. Runs after
+# install_omarchy_tree, which would otherwise put upstream's copies back.
+install_omarchy_update_overlay() {
   [ "$COPY_OMARCHY" = 1 ] || return 0
-  local update_sh="$OMARCHY_ROOT/fedora/scripts/update.sh"
-  [ -f "$update_sh" ] || { warn "no $update_sh; skipping omarchy-update shim"; return 0; }
-  local dest=/usr/share/omarchy/bin/omarchy-update
-  if [ -f "$dest" ] && grep -q "Fedora-native omarchy update" "$dest" 2>/dev/null; then
-    log "== omarchy-update already wired to the Fedora updater =="
-    return 0
-  fi
-  log "== Wiring omarchy-update to the Fedora updater =="
-  if (( EUID == 0 )); then
-    cat > "$dest" <<EOF
-#!/bin/bash
+  local tree=/usr/share/omarchy/bin
+  [ -d "$tree" ] || { warn "no bin dir at $tree; skipping the update overlay"; return 0; }
 
-# omarchy:summary=Update Omarchy and system packages (Fedora)
-# omarchy:args=[-y]
-# omarchy:examples=omarchy update | omarchy update -y
-# omarchy:requires-sudo=true
-
-# Fedora-native omarchy update (delegates to fedora/scripts/update.sh).
-# Installed by install.sh; see UPDATING.md.
-exec bash "$update_sh" "\$@"
-EOF
-    chmod +x "$dest"
-  else
-    sudo tee "$dest" >/dev/null <<EOF
-#!/bin/bash
-
-# omarchy:summary=Update Omarchy and system packages (Fedora)
-# omarchy:args=[-y]
-# omarchy:examples=omarchy update | omarchy update -y
-# omarchy:requires-sudo=true
-
-# Fedora-native omarchy update (delegates to fedora/scripts/update.sh).
-# Installed by install.sh; see UPDATING.md.
-exec bash "$update_sh" "\$@"
-EOF
-    sudo chmod +x "$dest"
-  fi
+  log "== Installing the Fedora update overlay for upstream omarchy-update =="
+  local stage f name
+  stage="$(mktemp -d)"
+  python3 "$OMARCHY_ROOT/fedora/scripts/lib/overlay.py" build --root "$OMARCHY_ROOT" --out "$stage" \
+    || warn "an overlay rewrite no longer matches upstream; upstream's copy of that script stays installed (see fedora/overlay/README.md)"
+  for f in "$stage"/*; do
+    [ -f "$f" ] || continue
+    name="$(basename "$f")"
+    as_root install -m 0755 -o root -g root "$f" "$tree/.$name.fedora-new" \
+      && as_root mv -f "$tree/.$name.fedora-new" "$tree/$name" \
+      || warn "could not install the Fedora $name"
+  done
+  rm -rf "$stage"
 }
 
 # Upstream's bin/omarchy-pkg-* family (add, drop, missing, present, install,
@@ -1882,21 +1875,31 @@ configure_user() {
     [ -e "$skel_branding/about.txt" ] || sudo cp "/usr/share/omarchy/icon.txt" "$skel_branding/about.txt" 2>/dev/null || true
   fi
 
-  # Mark the upstream (Arch-specific) migrations as done in the user's state, so
-  # omarchy-migrate-notify.service (installed with the user units) doesn't nag
-  # about "N pending migrations" on every login. The Fedora port does not run
-  # upstream's pacman-based omarchy-migrate; it runs its own fedora/migrations/
-  # via omarchy_fedora_migrate (state under /var/lib/omarchy-fedora/). This
-  # mirrors upstream's omarchy-provision-user --first-install, which marks every
-  # shipped migration complete on a fresh install.
+  # Upstream migrations. A first install (no migration state yet) marks every
+  # shipped migration done, as upstream's omarchy-provision-user
+  # --first-install does: the tree it just installed is already current.
+  # Otherwise (an update, or the installer re-run on an existing machine) only
+  # the migrations Fedora skips (Arch packaging, boot tooling, hardware
+  # support; see fedora/scripts/lib/upstream-migrations.sh) are marked, and
+  # upstream's own omarchy-migrate runs the rest during `omarchy update`.
   local mig_dir="$home/.local/state/omarchy/migrations"
   if [ -d "$UPSTREAM/migrations" ]; then
-    $as_user mkdir -p "$mig_dir"
-    local m
-    for m in "$UPSTREAM/migrations"/*.sh; do
-      [ -f "$m" ] || continue
-      $as_user touch "$mig_dir/$(basename "$m")" 2>/dev/null || true
-    done
+    if [ "$UPDATE_MODE" = 1 ] || [ -d "$mig_dir" ]; then
+      # shellcheck source=lib/upstream-migrations.sh
+      . "$OMARCHY_ROOT/fedora/scripts/lib/upstream-migrations.sh"
+      local skipped
+      # shellcheck disable=SC2086 # $as_user is a command prefix
+      skipped="$(omarchy_fedora_mark_skipped_upstream_migrations "$UPSTREAM/migrations" "$mig_dir" $as_user)" \
+        || warn "could not record the upstream migrations Fedora skips"
+      [ "${skipped:-0}" = 0 ] || log "Marked $skipped Arch-only upstream migration(s) as done (skipped on Fedora)"
+    else
+      $as_user mkdir -p "$mig_dir"
+      local m
+      for m in "$UPSTREAM/migrations"/*.sh; do
+        [ -f "$m" ] || continue
+        $as_user touch "$mig_dir/$(basename "$m")" 2>/dev/null || true
+      done
+    fi
   fi
 
   # Omarchy installs its coding-agent CLIs (opencode, codex, claude, ...) and a
@@ -1958,6 +1961,18 @@ main() {
   verify_prereqs
   [ "$DRY_RUN" = 1 ] && { log "dry-run complete (no changes made)"; exit 0; }
 
+  if [ "$BOOTSTRAP_UPDATE" = 1 ]; then
+    log "== Installing the update flow only (no package changes) =="
+    install_omarchy_tree
+    install_omarchy_update_overlay
+    install_omarchy_bin
+    install_omarchy_pkg_shims
+    install_omarchy_fingerprint_shim
+    restorecon_paths
+    log "== Update flow installed =="
+    return 0
+  fi
+
   if [ "$UPDATE_MODE" = 1 ]; then
     log "== Update mode: skipping repository setup (repos persist); backfilling packages =="
     backfill_packages
@@ -1982,9 +1997,9 @@ main() {
   install_omarchy_sddm_theme
   install_omarchy_sddm_chooser
   configure_sddm_login
+  install_omarchy_update_overlay
   install_omarchy_bin
   install_omarchy_lock_pam
-  install_omarchy_update_shim
   install_omarchy_pkg_shims
   install_omarchy_fingerprint_shim
   install_omarchy_profile
@@ -1998,6 +2013,12 @@ main() {
   restorecon_paths
   regenerate_initramfs_if_needed
   validate_install
+
+  if [ "$UPDATE_MODE" = 1 ]; then
+    # omarchy update decides whether a reboot is needed (omarchy-update-restart).
+    log "== Update of the Omarchy tree complete =="
+    return 0
+  fi
 
   log "== Installation complete =="
   echo

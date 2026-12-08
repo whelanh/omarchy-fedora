@@ -1,0 +1,7 @@
+#!/bin/bash
+
+# omarchy:summary=Skipped on Fedora: the aurora graphics stack is Arch Linux ARM only
+
+# omarchy-fedora overlay: linux-aurora and mesa-aurora are Arch Linux ARM
+# packages. The port targets x86_64 Fedora, whose Mesa comes from Fedora.
+exit 0
