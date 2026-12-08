@@ -1,0 +1,9 @@
+#!/bin/bash
+
+# omarchy:summary=Swap stock Mesa and vulkan-asahi to mesa-aurora and vulkan-aurora when linux-aurora 7.3+ is installed
+# omarchy:hidden=true
+# omarchy:requires-sudo=true
+
+# omarchy-fedora overlay: linux-aurora and mesa-aurora are Arch Linux ARM
+# packages. The port targets x86_64 Fedora, whose Mesa comes from Fedora.
+exit 0

@@ -1,0 +1,31 @@
+#!/bin/bash
+
+# omarchy:summary=Prune superseded versions from the pacman package cache
+# omarchy:requires-sudo=true
+
+# omarchy-fedora overlay. Upstream prunes pacman's package cache here, before
+# the pre-update snapshot. dnf keeps no package cache by default
+# (keepcache=0), so there is nothing to prune. This step instead reports
+# orphaned snapper metadata before omarchy-snapshot creates the snapshot,
+# where snapper would otherwise just repeat "snapshot check failed".
+# Reporting only: removing metadata is left to the user.
+
+[[ $(findmnt -no FSTYPE / 2>/dev/null) == btrfs ]] || exit 0
+[[ -e /etc/snapper/configs/root ]] || exit 0
+
+# shellcheck disable=SC1091
+. "@OMARCHY_FEDORA_ROOT@/fedora/scripts/lib/snapshot.sh" || exit 0
+
+# /.snapshots is 0750 root, so detection runs as root.
+orphans=$(sudo bash -c "$(declare -f omarchy_snapshot_orphans)
+omarchy_snapshot_orphans" 2>/dev/null || true)
+[[ -n $orphans ]] || exit 0
+
+nums=$(tr '\n' ' ' <<<"$orphans" | sed 's/ $//')
+cleanup=$(sed 's#^#/.snapshots/#' <<<"$orphans" | tr '\n' ' ' | sed 's/ $//')
+echo -e "\e[33m\nsnapper has orphaned snapshot metadata: $nums" >&2
+echo "  Their btrfs subvolumes are gone, so snapper skips them and repeats" >&2
+echo "  'snapshot check failed' on every run. After confirming with" >&2
+echo "  'sudo btrfs subvolume show /.snapshots/<num>/snapshot', remove them with:" >&2
+echo -e "    sudo rm -rf $cleanup\e[0m" >&2
+exit 0

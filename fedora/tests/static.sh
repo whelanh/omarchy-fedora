@@ -26,7 +26,8 @@ t() {
 
 echo "== Shell syntax =="
 for f in fedora/scripts/bootstrap.sh fedora/scripts/install.sh \
-         fedora/scripts/update.sh fedora/scripts/uninstall.sh; do
+         fedora/scripts/update.sh fedora/scripts/update-system-pkgs.sh \
+         fedora/scripts/uninstall.sh fedora/overlay/bin/*; do
   t "bash -n $f" bash -n "$f"
 done
 for f in fedora/scripts/lib/*.sh; do
@@ -1185,8 +1186,8 @@ deps = open('fedora/scripts/lib/deps.sh').read()
 assert 'retired-replacements.conf' in deps, 'prune must read the replacement map'
 assert 'omarchy_fedora_retired_prunable' in deps, 'prune must consult the guard'
 "
-t "update.sh treats EX_TEMPFAIL as deferred, not failed" python3 -c "
-u = open('fedora/scripts/update.sh').read()
+t "update-system-pkgs.sh treats EX_TEMPFAIL as deferred, not failed" python3 -c "
+u = open('fedora/scripts/update-system-pkgs.sh').read()
 assert '75)' in u, 'migration runner must special-case exit 75'
 assert 'deferred' in u, 'deferral must be reported distinctly from failure'
 # a failed migration must still write no marker
@@ -1316,7 +1317,14 @@ assert src.count('restorecon_paths') >= 2, 'restorecon_paths must be defined and
 "
 t "tree copy skips unchanged files (no per-update reload)" python3 -c "
 src = open('fedora/scripts/install.sh').read()
-assert 'cp -au \"\$UPSTREAM\"/*' in src, 'install_omarchy_tree must use cp -au'
+assert 'cp -au --remove-destination \"\$UPSTREAM\"/*' in src, 'install_omarchy_tree must use cp -au'
+"
+# omarchy update runs install.sh from inside /usr/share/omarchy/bin/omarchy-update;
+# rewriting that file in place would corrupt the running update (bash reads
+# scripts as it goes), so changed files must be replaced, not overwritten.
+t "tree copy replaces changed files instead of rewriting them in place" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+assert src.count('cp -au --remove-destination') == 2, 'both the root and sudo copies'
 "
 
 echo "== Installer preselects the Omarchy SDDM session =="
@@ -1390,13 +1398,15 @@ t "snapshot orphan detector" bash -c '
 116
 117" ]
 '
-t "update.sh explains and reports orphan snapshot metadata" python3 -c "
-src = open('fedora/scripts/update.sh').read()
+# Upstream's omarchy-snapshot now takes the pre-update snapshot; the Fedora
+# prune step (which runs just before it) reports orphaned metadata.
+t "update reports orphan snapshot metadata before the snapshot" python3 -c "
+src = open('fedora/overlay/bin/omarchy-update-pkg-prune').read()
 assert 'lib/snapshot.sh' in src, 'must source the detector'
 assert 'omarchy_snapshot_orphans' in src, 'must call the detector'
 assert 'snapper has orphaned snapshot metadata' in src, 'must explain the finding'
 assert 'sudo rm -rf' in src, 'must print the cleanup command'
-assert 'snapshot check failed' in src, 'must filter the now-explained raw warning'
+assert 'snapshot check failed' in src, 'must name the warning it explains'
 "
 
 echo "== Installer's grub-btrfs guard works without root =="
@@ -1669,27 +1679,136 @@ echo "== Userspace update: squashed subtree + opt-in live pull =="
 # "refusing to merge unrelated histories"; it also needs the separate
 # git-subtree package. update.sh must use --squash, gate the live pull behind
 # OMARCHY_FEDORA_UPDATE_UPSTREAM=1, and check for git-subtree.
-t "update.sh pulls the subtree with --squash" python3 -c "
-src = open('fedora/scripts/update.sh').read()
+t "update-system-pkgs.sh pulls the subtree with --squash" python3 -c "
+src = open('fedora/scripts/update-system-pkgs.sh').read()
 assert 'git subtree pull --prefix upstream --squash upstream quattro' in src, 'live pull must use --squash'
 assert 'git subtree --help' in src, 'must check git-subtree availability'
 assert 'OMARCHY_FEDORA_UPDATE_UPSTREAM:-0' in src, 'live pull must be opt-in'
 "
 
-echo "== Update upgrades mise-managed tools (matches upstream) =="
-# Upstream's omarchy-update-mise runs on every 'omarchy update', overriding
-# mise's release-age cooldown (MISE_MINIMUM_RELEASE_AGE=0) so tools advance.
-# The Fedora updater must do the same, as the target user (mise toolchains are
-# per-$HOME), and best-effort so a failed tool build cannot block the update.
-t "update.sh upgrades mise tools as the target user" python3 -c "
-src = open('fedora/scripts/update.sh').read()
-assert 'omarchy_fedora_update_mise' in src, 'missing mise update helper'
-assert src.count('omarchy_fedora_update_mise') >= 2, 'helper must be defined and called'
-assert 'MISE_MINIMUM_RELEASE_AGE=0' in src, 'must override mise release-age cooldown'
-assert 'mise upgrade' in src, 'must run mise upgrade'
-assert 'runuser -u' in src, 'must drop to the target user when run as root'
-assert 'SUDO_USER' in src, 'must prefer SUDO_USER when choosing the target user'
+echo "== omarchy update is upstream's omarchy-update with a Fedora overlay =="
+t "overlay matches upstream (hashes, rewrite anchors, metadata)" python3 fedora/scripts/lib/overlay.py check
+t "overlay builds with the checkout path substituted" bash -c '
+  set -e
+  out="$(mktemp -d)"; trap "rm -rf \"$out\"" EXIT
+  python3 fedora/scripts/lib/overlay.py build --root /opt/omf --out "$out"
+  for f in omarchy-update omarchy-update-restart omarchy-update-system-pkgs omarchy-update-keyring \
+           omarchy-update-aur-pkgs omarchy-update-orphan-pkgs omarchy-update-pkg-prune; do
+    test -x "$out/$f"
+  done
+  ! grep -rq "@OMARCHY_FEDORA_ROOT@" "$out"
+  grep -q "exec bash \"/opt/omf/fedora/scripts/update-system-pkgs.sh\"" "$out/omarchy-update-system-pkgs"
+  grep -q "omarchy-fedora: generated from upstream bin/omarchy-update by" "$out/omarchy-update"
+  grep -q "rpm -qf --" "$out/omarchy-update-restart"
+  ! grep -q "pacman -Qo" "$out/omarchy-update-restart"
+  grep -q "omarchy-cmd-present pacman && pacman -Qem" "$out/omarchy-update"
+  # everything else in omarchy-update is upstream verbatim
+  test "$(diff upstream/bin/omarchy-update "$out/omarchy-update" | grep -c "^>")" -le 6
+'
+t "install.sh installs the overlay by rename, after the tree copy" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+assert 'install_omarchy_update_shim' not in src, 'the old wholesale update shim must be gone'
+fn = src[src.index('install_omarchy_update_overlay() {'):]
+fn = fn[:fn.index('\n}\n')]
+assert 'overlay.py\" build' in fn
+assert '.fedora-new' in fn and 'mv -f' in fn, 'must write next to the target and rename into place'
+main = src[src.index('main() {'):]
+assert main.index('install_omarchy_tree') < main.index('install_omarchy_update_overlay'), 'overlay must follow the tree copy'
 "
+t "update.sh hands over to upstream's omarchy-update" python3 -c "
+src = open('fedora/scripts/update.sh').read()
+assert 'omarchy-fedora: generated from upstream bin/omarchy-update' in src, 'must detect the overlay build'
+assert 'install.sh' in src and '--update' in src, 'must install the overlay on old installs'
+assert 'exec \"\$OMARCHY_UPDATE\"' in src, 'must exec upstream omarchy-update'
+assert 'SUDO_USER' in src, 'a sudo run must drop to the desktop user'
+"
+t "update-system-pkgs.sh: dnf, tree, Fedora migrations, skipped upstream migrations" python3 -c "
+src = open('fedora/scripts/update-system-pkgs.sh').read()
+order = ['omarchy_fedora_self_update \"\$@\"', 'omarchy_pkg_upgrade ||', 'INSTALL_SH\" --update', 'omarchy_fedora_migrate\n', 'omarchy_fedora_mark_skipped_upstream_migrations \"']
+pos = [src.index(x) for x in order]
+assert pos == sorted(pos), 'steps out of order'
+assert 'omarchy_pkg_upgrade || warn' in src, 'dnf upgrade stays best-effort'
+"
+t "dnf upgrade runs in its own systemd scope (as upstream's pacman does)" python3 -c "
+src = open('fedora/scripts/lib/pkg.sh').read()
+fn = src[src.index('omarchy_pkg_upgrade() {'):]
+fn = fn[:fn.index('\n}\n')]
+assert 'systemd-run --scope --quiet --collect dnf --refresh upgrade -y' in fn
+assert '! -L /run/systemd/system' in fn, 'only on a systemd-booted host'
+"
+t "util-linux-script (script(1) for the update log) is a base package" grep -qx util-linux-script fedora/packages/base.txt
+
+echo "== omarchy update fast-forwards the checkout =="
+t "auto-pull is a guarded fast-forward of clean main, with an opt-out" python3 -c "
+src = open('fedora/scripts/update-system-pkgs.sh').read()
+fn = src[src.index('omarchy_fedora_self_update() {'):]
+fn = fn[:fn.index('\n}\n')]
+assert 'pull --ff-only' in fn
+assert '\"\$branch\" != main' in fn, 'main only'
+assert 'status --porcelain --untracked-files=no' in fn, 'never with local changes'
+assert '@{upstream}' in fn, 'needs a tracked remote'
+assert 'omarchyFedora.autoPull' in fn and 'OMARCHY_FEDORA_AUTO_PULL' in fn, 'opt-outs'
+assert 'OMARCHY_FEDORA_PULLED=1' in fn and 'exec env' in fn, 'continue with the pulled script'
+"
+t "auto-pull fast-forwards a clean main and skips a dirty or diverged one" bash -c '
+  set -e
+  tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+  git init -q -b main "$tmp/remote"
+  mkdir -p "$tmp/remote/fedora/scripts"
+  echo v1 >"$tmp/remote/file"; git -C "$tmp/remote" add -A; git -C "$tmp/remote" commit -qm one
+  git clone -q "$tmp/remote" "$tmp/co"
+  echo v2 >"$tmp/remote/file"; git -C "$tmp/remote" commit -qam two
+  fn="$(sed -n "/^omarchy_fedora_self_update() {/,/^}/p" fedora/scripts/update-system-pkgs.sh)"
+  run() { OMARCHY_ROOT="$tmp/co" bash -c "heading() { :; }; log() { :; }; warn() { echo \"\$*\" >&2; }; $fn
+omarchy_fedora_self_update" 2>&1; }
+  echo local >"$tmp/co/file"
+  out="$(run)"; [[ $out == *"local changes"* ]]; [ "$(git -C "$tmp/co" log -1 --format=%s)" = one ]
+  git -C "$tmp/co" checkout -q -- file
+  out="$(OMARCHY_FEDORA_AUTO_PULL=0 run)"; [ "$(git -C "$tmp/co" log -1 --format=%s)" = one ]
+  # the pulled tree has no update-system-pkgs.sh, so the re-exec fails after the pull
+  run >/dev/null || true
+  [ "$(git -C "$tmp/co" log -1 --format=%s)" = two ]
+'
+
+echo "== Upstream migrations run on Fedora unless they are Arch-only =="
+t "migration rule: Arch-only and deferring migrations are skipped, others run, the .conf wins" bash -c '
+  set -e
+  tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
+  mkdir "$tmp/m" "$tmp/state"
+  printf "echo a\nsudo pacman -S foo\n" >"$tmp/m/100.sh"
+  printf "echo b\nomarchy-theme-refresh\n" >"$tmp/m/200.sh"
+  printf "echo c\n[[ -f /etc/x ]] || exit 75\n" >"$tmp/m/300.sh"
+  printf "echo d\nomarchy-hw-pci 1:2 || exit 0\n" >"$tmp/m/400.sh"
+  printf "echo e\nomarchy-pkg-add jq\n" >"$tmp/m/500.sh"
+  printf "500.sh run  # mapped on Fedora\n200.sh skip # test\n" >"$tmp/conf"
+  OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF="$tmp/conf"
+  . fedora/scripts/lib/upstream-migrations.sh
+  touch "$tmp/state/100.sh.keep"
+  n="$(omarchy_fedora_mark_skipped_upstream_migrations "$tmp/m" "$tmp/state")"
+  [ "$n" = 4 ]
+  for f in 100 200 300 400; do test -e "$tmp/state/$f.sh"; done
+  test ! -e "$tmp/state/500.sh"
+  [ "$(omarchy_fedora_mark_skipped_upstream_migrations "$tmp/m" "$tmp/state")" = 0 ]
+'
+t "every upstream-migrations.conf entry names an upstream migration" python3 -c "
+import os
+for line in open('fedora/mappings/upstream-migrations.conf'):
+    line = line.split('#')[0].split()
+    if not line:
+        continue
+    assert len(line) == 2 and line[1] in ('run', 'skip'), line
+    assert os.path.exists('upstream/migrations/' + line[0]), line[0]
+"
+t "first install marks every upstream migration done; later runs mark only the skipped ones" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+fn = src[src.index('configure_user() {'):]
+fn = fn[:fn.index('\n}\n')]
+blk = fn[fn.index('local mig_dir='):]
+assert 'UPDATE_MODE\" = 1' in blk and '-d \"\$mig_dir\"' in blk, 'mark all only on a first install'
+assert 'omarchy_fedora_mark_skipped_upstream_migrations' in blk
+"
+t "omarchy update no longer runs mise itself (upstream's omarchy-update-mise does)" bash -c '! grep -q \"mise up\" fedora/scripts/update-system-pkgs.sh fedora/scripts/update.sh'
 
 echo "== Agents install via mise (matches upstream) =="
 # Upstream installs its coding-agent CLIs (opencode, codex, claude, ...) through

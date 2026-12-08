@@ -354,8 +354,23 @@ omarchy_pkg_update() {
 # --- upgrade (full system upgrade) ----------------------------------------
 # --refresh as a backstop so the upgrade always resolves against current
 # metadata even if the makecache step above was skipped or failed.
+#
+# Upgrading systemd re-executes every user manager from the package
+# scriptlets, which can SIGKILL a dnf that runs inside the user session's
+# cgroup and abandon the transaction halfway. Upstream's omarchy-update-pacman
+# runs pacman in its own PID 1 scope for this reason; do the same for dnf on a
+# systemd-booted host. A system scope survives the system manager's own
+# re-exec too. Stdin and the terminal stay attached, so prompts still work.
 omarchy_pkg_upgrade() {
-  _omarchy_dnf --refresh upgrade -y
+  if [ -d /run/systemd/system ] && [ ! -L /run/systemd/system ] && command -v systemd-run >/dev/null 2>&1; then
+    if (( EUID == 0 )); then
+      systemd-run --scope --quiet --collect dnf --refresh upgrade -y
+    else
+      sudo systemd-run --scope --quiet --collect dnf --refresh upgrade -y
+    fi
+  else
+    _omarchy_dnf --refresh upgrade -y
+  fi
 }
 
 # --- enable_repo ----------------------------------------------------------

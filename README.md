@@ -70,7 +70,9 @@ fedora/
                   retired-packages.conf, retired-replacements.conf and
                   package-audit-baseline.conf
   system/         systemd, sysctl, udev, dracut configs
-  scripts/        bootstrap.sh, install.sh, update.sh, uninstall.sh, lib/
+  scripts/        bootstrap.sh, install.sh, update.sh, update-system-pkgs.sh,
+                  uninstall.sh, lib/
+  overlay/        Fedora replacements for upstream's pacman update steps
   tests/          static + VM test suites
 patches/          Fedora-specific patches against upstream (documented)
 upstream/         vendored upstream Omarchy quattro (via git subtree)
@@ -186,9 +188,14 @@ that the chooser won't appear, and `enable-session-chooser.sh` refuses to
 replace the kept display manager unless you pass `--no-keep-display-manager`.
 
 ## Update
-This repo runs a daily workflow to keep it in line with upstream Omarchy.  Users can
-run `omarchy update` from their terminal to update (it re-runs the installer after
-doing a dnf upgrade).  You may occasionally get hyprland config errors during an update -- just
+This repo runs a daily workflow to keep it in line with upstream Omarchy.  Users
+run `omarchy update` to update. It is upstream Omarchy's own update, with the same
+screens, snapshot, migrations and restart prompts; only the pacman steps are
+replaced. Its package step fast-forwards your checkout (`git pull --ff-only`),
+runs `dnf upgrade` and reinstalls the Omarchy tree. See [UPDATING.md](UPDATING.md).
+
+> **Installed before this change?** Run `git pull` in your checkout once, then
+> `omarchy update`. After that, `omarchy update` pulls by itself.  You may occasionally get hyprland config errors during an update -- just
 let the update complete and then reboot.
 
 ## Rollback

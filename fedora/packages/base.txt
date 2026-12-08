@@ -4,6 +4,9 @@
 # fedora/mappings/packages.yaml).
 
 # core
+# script(1): upstream's omarchy-update logs the whole update through it
+# (/tmp/omarchy-update.log). Fedora splits it out of util-linux.
+util-linux-script
 alsa-utils
 avahi
 bash-completion
