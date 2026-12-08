@@ -201,11 +201,22 @@ omarchy_fedora_dev_subtree_pull
 if [ ! -d "$OMARCHY_ROOT/.git" ] && ! omarchy_fedora_sync_userspace_tarball; then
   warn "userspace download failed; reinstalling the Omarchy tree this checkout already has"
 fi
+# install.sh narrates every step it takes. Upstream's update shows none of
+# that (pacman installs its tree quietly), so the full output goes to a log
+# and only the installer's warnings are shown. On a failure, the end of the log
+# is shown too.
 heading "Installing the Omarchy tree"
-bash "$INSTALL_SH" --update || {
-  warn "install.sh --update failed; the Omarchy tree may be only partly updated."
+install_log="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-fedora/install-update.log"
+mkdir -p "$(dirname "$install_log")"
+install_rc=0
+bash "$INSTALL_SH" --update >"$install_log" 2>&1 || install_rc=$?
+grep -F $'\033[1;33m[omarchy]' "$install_log" >&2 || true
+if (( install_rc != 0 )); then
+  tail -n 40 "$install_log" >&2
+  warn "install.sh --update failed; the Omarchy tree may be only partly updated. Full output: $install_log"
   exit 1
-}
+fi
+log "Done. Installer output: $install_log"
 
 # --- 4. Fedora migrations ----------------------------------------------------
 omarchy_fedora_migrate

@@ -1995,6 +1995,12 @@ main() {
   regenerate_initramfs_if_needed
   validate_install
 
+  if [ "$UPDATE_MODE" = 1 ]; then
+    # omarchy update decides whether a reboot is needed (omarchy-update-restart).
+    log "== Update of the Omarchy tree complete =="
+    return 0
+  fi
+
   log "== Installation complete =="
   echo
   printf '\033[1;32m Omarchy Quattro has been installed on Fedora.\033[0m\n'

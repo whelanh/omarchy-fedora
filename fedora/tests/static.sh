@@ -1736,6 +1736,19 @@ fn = fn[:fn.index('\n}\n')]
 assert 'systemd-run --scope --quiet --collect dnf --refresh upgrade -y' in fn
 assert '! -L /run/systemd/system' in fn, 'only on a systemd-booted host'
 "
+t "omarchy update shows only the installer's warnings, keeping its full output in a log" python3 -c "
+src = open('fedora/scripts/update-system-pkgs.sh').read()
+assert 'INSTALL_SH\" --update >\"\$install_log\" 2>&1' in src, 'installer output goes to the log'
+assert '[1;33m[omarchy]' in src, 'warnings (install.sh warn()) are still shown'
+assert 'tail -n 40' in src, 'a failure shows the end of the log'
+inst = open('fedora/scripts/install.sh').read()
+assert inst.count('[1;33m[omarchy] %s') == 1 and \"warn() { printf '\\\\033[1;33m[omarchy] %s\" in inst, 'the filter matches install.sh warn()'
+"
+t "install.sh --update does not print the fresh-install reboot banner" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+m = src[src.index('main() {'):]
+assert m.index('UPDATE_MODE\" = 1') < m.index('Please REBOOT now')
+"
 t "util-linux-script (script(1) for the update log) is a base package" grep -qx util-linux-script fedora/packages/base.txt
 
 echo "== omarchy update fast-forwards the checkout =="
