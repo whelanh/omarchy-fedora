@@ -14,7 +14,8 @@
 #   3. reinstall the Omarchy tree, CLI wiring and overlay (install.sh --update)
 #   4. run the Fedora migrations (fedora/migrations/)
 #   5. mark the upstream migrations Fedora skips as done, so the
-#      omarchy-migrate step that follows runs only the ones that apply
+#      omarchy-migrate step that follows runs only the ones that apply (and,
+#      once, unmark the ones earlier updates marked done without running)
 #
 # Everything else upstream's update does (snapshot, sudo keepalive, logging,
 # migrations, mise, service and reboot prompts) is upstream's own code.
@@ -226,6 +227,10 @@ omarchy_fedora_migrate
 # omarchy-migrate step that follows correct even if a skipped migration
 # arrived some other way.
 state="${OMARCHY_MIGRATION_STATE:-$HOME/.local/state/omarchy/migrations}"
+# Once per user: rerun the migrations the old update marked done unrun.
+caught_up="$(omarchy_fedora_upstream_migrations_catch_up "${OMARCHY_PATH:-/usr/share/omarchy}/migrations" "$state")" \
+  || warn "could not prepare the upstream migration catch-up"
+[ "${caught_up:-0}" = 0 ] || log "Catching up on $caught_up upstream migration(s) that earlier updates marked done without running."
 skipped="$(omarchy_fedora_mark_skipped_upstream_migrations "${OMARCHY_PATH:-/usr/share/omarchy}/migrations" "$state")" \
   || warn "could not record the upstream migrations Fedora skips"
 [ "${skipped:-0}" = 0 ] || log "Skipping $skipped Arch-only upstream migration(s) on Fedora."

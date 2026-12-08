@@ -90,6 +90,31 @@ and system settings. On Fedora they run through upstream's own
 Skipped migrations are marked done before `omarchy-migrate` runs. A fresh
 install marks every shipped migration done, as upstream's first install does.
 
+The rule also looks one level into what a migration calls: an upstream
+command it runs, or another migration it sources, that drives pacman or Arch
+boot tooling makes it skip too.
+
+### Catching up after the old update
+
+Before this flow, every `omarchy update` marked **all** upstream migrations
+done without running them. Migrations that reached a machine after it was
+installed therefore never ran there. Those already present at install time are
+genuinely done, because the installer laid down the tree they lead to. On each
+user's first update with this flow, the package step removes the markers of
+the late arrivals that Fedora runs, and `omarchy-migrate` runs them in order.
+That is what an Arch machine does when it catches up after a long gap. The
+install time is when the migration state directory was created. A migration's
+arrival is the upstream-sync commit that brought it into this checkout. This
+happens once per user, recorded in
+`~/.local/state/omarchy-fedora/upstream-migrations-catch-up`. To preview it:
+
+```bash
+fedora/scripts/lib/upstream-migrations.sh catch-up
+```
+
+The update's own snapshot, taken before the package step, is the way back if
+a migration misbehaves.
+
 To see how the migrations a sync brings are decided:
 
 ```bash

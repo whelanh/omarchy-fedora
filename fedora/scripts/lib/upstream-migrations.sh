@@ -48,11 +48,48 @@ omarchy_fedora_upstream_migration_decision() {
       run|skip) printf '%s\n' "$decision"; return 0 ;;
     esac
   fi
-  if grep -qE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$file"; then
+  if grep -qE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$file" \
+     || [ -n "$(omarchy_fedora_upstream_migration_indirect "$file")" ]; then
     echo skip
   else
     echo run
   fi
+}
+
+# Hard Arch tokens, for the commands and migrations a migration calls. Looser
+# than the rule above on purpose: a called command that merely checks hardware
+# or goes through the omarchy-pkg-* helpers (dnf shims on Fedora) is fine.
+OMARCHY_FEDORA_ARCH_COMMAND_RE='pacman|paccache|makepkg|\byay\b|\bparu\b|arch-chroot|mkinitcpio|limine|sbctl|bootctl'
+
+# Commands whose upstream text mentions pacman but that are fine on Fedora:
+# the Fedora overlay replaces them, install.sh shims them, or (omarchy-migrate)
+# the mention is a wait on pacman's lock file that is never there.
+_omarchy_fedora_command_is_fedora_safe() {
+  case "$1" in
+    omarchy-migrate|omarchy-pkg-*|omarchy-setup-security-fingerprint) return 0 ;;
+  esac
+  [ -e "$_UPSTREAM_MIG_LIB_DIR/../../overlay/bin/$1" ]
+}
+
+# Prints what a migration calls that drives Arch tooling, one level deep:
+# upstream omarchy-* commands it runs and other migrations it sources. Empty
+# when nothing does. Looks the commands up next to the migrations directory
+# (upstream/bin, or /usr/share/omarchy/bin on an installed system).
+omarchy_fedora_upstream_migration_indirect() {
+  local file="$1" bin cmd other found=""
+  bin="$(cd "$(dirname "$file")/../bin" 2>/dev/null && pwd)"
+  for cmd in $(grep -v '^[[:space:]]*#' "$file" | grep -oE '\bomarchy-[a-z0-9-]+' | sort -u); do
+    [ -n "$bin" ] && [ -f "$bin/$cmd" ] || continue
+    _omarchy_fedora_command_is_fedora_safe "$cmd" && continue
+    if grep -v '^[[:space:]]*#' "$bin/$cmd" | grep -qE "$OMARCHY_FEDORA_ARCH_COMMAND_RE"; then
+      found+="$cmd "
+    fi
+  done
+  for other in $(grep -oE 'migrations/[0-9]+\.sh' "$file" | sort -u); do
+    other="$(dirname "$file")/${other#migrations/}"
+    [ -f "$other" ] && grep -qE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$other" && found+="$(basename "$other") "
+  done
+  printf '%s' "${found% }"
 }
 
 # Marks every pending migration Fedora skips as done.
@@ -76,6 +113,103 @@ omarchy_fedora_mark_skipped_upstream_migrations() {
   echo "$marked"
 }
 
+# --- One-time catch-up --------------------------------------------------------
+# Before upstream migrations ran on Fedora, every update marked all of them
+# done without running them. A migration that reached a machine after it was
+# installed therefore never ran there (those present at install time are
+# genuinely done: the installer laid down the tree they lead to). The first
+# update with this flow removes the markers of those migrations that Fedora
+# runs, so upstream's omarchy-migrate runs them, oldest first, as it would on
+# an Arch machine catching up after a long gap. It happens once per user,
+# recorded in $OMARCHY_FEDORA_CATCHUP_MARKER.
+OMARCHY_FEDORA_CATCHUP_MARKER="${OMARCHY_FEDORA_CATCHUP_MARKER:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-fedora/upstream-migrations-catch-up}"
+
+# When this user's Omarchy was installed (epoch seconds): the creation time of
+# the upstream migration state directory, which the installer creates. Falls
+# back to the oldest Fedora migration marker. Prints nothing if unknown.
+omarchy_fedora_install_time() {
+  local state="$1" t
+  t="$(stat -c %W "$state" 2>/dev/null || echo 0)"
+  if [ "${t:-0}" -gt 0 ] 2>/dev/null; then
+    echo "$t"
+    return 0
+  fi
+  t="$(find /var/lib/omarchy-fedora/migrations -maxdepth 1 -type f -printf '%T@\n' 2>/dev/null | sort -n | head -1)"
+  [ -n "$t" ] && echo "${t%.*}"
+}
+
+# When each upstream migration arrived in this checkout: the time of the
+# commit that added it to upstream/ (the sync that brought it). Without git
+# history, the migration's own timestamp (its file name). Prints
+# "<name> <epoch>" per migration.
+omarchy_fedora_migration_arrivals() {
+  local mdir="$1" root="$_UPSTREAM_MIG_LIB_DIR/../../.."
+  {
+    # upstream/ is a squashed subtree: files enter it in the sync merge
+    # commits, so diff each first-parent commit against its first parent.
+    if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
+      git -C "$root" log --first-parent -m --diff-filter=A --format='@%ct' --name-only -- upstream/migrations 2>/dev/null \
+        | awk '/^@/ { t = substr($0, 2); next } /\.sh$/ { n = $0; sub(/.*\//, "", n); print n, t }'
+    fi
+    local f
+    for f in "$mdir"/*.sh; do
+      [ -f "$f" ] && printf '%s %s\n' "$(basename "$f")" "$(basename "$f" .sh)"
+    done
+  } | awk '!seen[$1]++'
+}
+
+# Lists the migrations the catch-up would rerun: Fedora runs them, they are
+# marked done, and they arrived after <since>.
+omarchy_fedora_catch_up_candidates() {
+  local mdir="$1" state="$2" since="$3" name when
+  while read -r name when; do
+    [ -n "$name" ] && [ "$when" -gt "$since" ] 2>/dev/null || continue
+    [ -e "$state/$name" ] && [ -f "$mdir/$name" ] || continue
+    [ "$(omarchy_fedora_upstream_migration_decision "$mdir/$name")" = run ] || continue
+    printf '%s\n' "$name"
+  done < <(omarchy_fedora_migration_arrivals "$mdir") | sort
+}
+
+# The catch-up. Prints how many markers it removed (0 when already done, or
+# when the install time is unknown).
+omarchy_fedora_upstream_migrations_catch_up() {
+  local mdir="$1" state="$2" since name count=0
+  [ -e "$OMARCHY_FEDORA_CATCHUP_MARKER" ] && { echo 0; return 0; }
+  [ -d "$state" ] && [ -d "$mdir" ] || { echo 0; return 0; }
+  since="$(omarchy_fedora_install_time "$state")"
+  if [ -n "$since" ]; then
+    while read -r name; do
+      [ -n "$name" ] || continue
+      rm -f "$state/$name" && count=$((count + 1))
+    done < <(omarchy_fedora_catch_up_candidates "$mdir" "$state" "$since")
+  fi
+  mkdir -p "$(dirname "$OMARCHY_FEDORA_CATCHUP_MARKER")"
+  printf 'install-time=%s rerun=%s date=%s\n' "${since:-unknown}" "$count" "$(date -Is)" >"$OMARCHY_FEDORA_CATCHUP_MARKER"
+  echo "$count"
+}
+
+# Run directly:
+#   upstream-migrations.sh report [files...]   each migration's decision and why
+#   upstream-migrations.sh catch-up            what the one-time catch-up would
+#                                              rerun for this user (changes nothing)
+if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = catch-up ]; then
+  _mdir="${OMARCHY_PATH:-/usr/share/omarchy}/migrations"
+  _state="${OMARCHY_MIGRATION_STATE:-$HOME/.local/state/omarchy/migrations}"
+  if [ -e "$OMARCHY_FEDORA_CATCHUP_MARKER" ]; then
+    echo "The catch-up already ran: $(cat "$OMARCHY_FEDORA_CATCHUP_MARKER")"
+    exit 0
+  fi
+  _since="$(omarchy_fedora_install_time "$_state")"
+  [ -n "$_since" ] || { echo "Could not tell when this install was made; the catch-up would rerun nothing."; exit 0; }
+  echo "Installed: $(date -d "@$_since" '+%Y-%m-%d %H:%M')"
+  mapfile -t _names < <(omarchy_fedora_catch_up_candidates "$_mdir" "$_state" "$_since")
+  echo "The next 'omarchy update' will run ${#_names[@]} upstream migration(s) that were marked done without running:"
+  for _n in "${_names[@]}"; do
+    printf '  %s  %s\n' "$_n" "$(grep -m1 '^echo' "$_mdir/$_n" | cut -c6- | tr -d '"')"
+  done
+  exit 0
+fi
+
 # Run directly: report each migration's decision and the reason.
 #   upstream-migrations.sh report [files...]   (default: every upstream migration)
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = report ]; then
@@ -87,7 +221,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = report ]; then
     [ -f "$_f" ] || continue
     _d="$(omarchy_fedora_upstream_migration_decision "$_f")"
     _why="$(awk -v n="$(basename "$_f")" '$1 == n { sub(/^[^#]*#? ?/, ""); print; exit }' "$OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF" 2>/dev/null)"
-    [ -n "$_why" ] || _why="$(grep -oE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$_f" | sort -u | tr '\n' ' ')"
+    [ -n "$_why" ] || _why="$(grep -oE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$_f" | sort -u | tr '\n' ' ')$(omarchy_fedora_upstream_migration_indirect "$_f" | sed 's/^./calls &/')"
     printf '%-6s %s  %s  [%s]\n' "$_d" "$(basename "$_f")" "$(grep -m1 '^echo' "$_f" | cut -c6- | tr -d '"')" "${_why% }"
   done
 fi

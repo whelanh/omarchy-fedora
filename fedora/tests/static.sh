@@ -1804,6 +1804,53 @@ t "migration rule: Arch-only and deferring migrations are skipped, others run, t
   test ! -e "$tmp/state/500.sh"
   [ "$(omarchy_fedora_mark_skipped_upstream_migrations "$tmp/m" "$tmp/state")" = 0 ]
 '
+t "migration rule follows called commands and sourced migrations one level" bash -c '
+  set -e
+  tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
+  mkdir "$tmp/migrations" "$tmp/bin"
+  printf "#!/bin/bash\nsudo pacman -S --needed rtkit\n" >"$tmp/bin/omarchy-fixer"
+  printf "#!/bin/bash\n# pacman only in a comment\necho hi\n" >"$tmp/bin/omarchy-fine"
+  printf "#!/bin/bash\nwait_for_pacman_transaction\n" >"$tmp/bin/omarchy-migrate"
+  printf "echo a\nomarchy-fixer\n" >"$tmp/migrations/1.sh"
+  printf "echo b\nomarchy-fine\nomarchy-migrate\n" >"$tmp/migrations/2.sh"
+  printf "echo c\nomarchy-pkg-add x\n" >"$tmp/migrations/3.sh"
+  printf "echo d\nsource \"\$OMARCHY_PATH/migrations/3.sh\"\n" >"$tmp/migrations/4.sh"
+  OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF=/dev/null
+  . fedora/scripts/lib/upstream-migrations.sh
+  [ "$(omarchy_fedora_upstream_migration_decision "$tmp/migrations/1.sh")" = skip ]
+  [ "$(omarchy_fedora_upstream_migration_decision "$tmp/migrations/2.sh")" = run ]
+  [ "$(omarchy_fedora_upstream_migration_decision "$tmp/migrations/4.sh")" = skip ]
+'
+t "catch-up reruns, once, the runnable migrations that arrived after the install" bash -c '
+  set -e
+  tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
+  mkdir "$tmp/m" "$tmp/state"
+  printf "echo old\n" >"$tmp/m/1000.sh"          # in the tree at install time
+  printf "echo new\n" >"$tmp/m/3000.sh"          # arrived later: rerun
+  printf "echo arch\npacman -S x\n" >"$tmp/m/3001.sh"   # arrived later but Arch-only
+  printf "echo pending\n" >"$tmp/m/3002.sh"      # not marked: omarchy-migrate runs it anyway
+  touch "$tmp/state/1000.sh" "$tmp/state/3000.sh" "$tmp/state/3001.sh"
+  export OMARCHY_FEDORA_CATCHUP_MARKER="$tmp/marker" OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF=/dev/null
+  . fedora/scripts/lib/upstream-migrations.sh
+  omarchy_fedora_install_time() { echo 2000; }
+  omarchy_fedora_migration_arrivals() { for f in "$1"/*.sh; do echo "$(basename "$f") $(basename "$f" .sh)"; done; }
+  [ "$(omarchy_fedora_upstream_migrations_catch_up "$tmp/m" "$tmp/state")" = 1 ]
+  test -e "$tmp/state/1000.sh"; test ! -e "$tmp/state/3000.sh"; test -e "$tmp/state/3001.sh"
+  test -e "$tmp/marker"
+  touch "$tmp/state/3000.sh"
+  [ "$(omarchy_fedora_upstream_migrations_catch_up "$tmp/m" "$tmp/state")" = 0 ]
+  test -e "$tmp/state/3000.sh"
+'
+t "migration arrivals come from the subtree sync merges" bash -c '
+  . fedora/scripts/lib/upstream-migrations.sh
+  grep -q "log --first-parent -m --diff-filter=A" fedora/scripts/lib/upstream-migrations.sh
+  n=$(omarchy_fedora_migration_arrivals upstream/migrations | wc -l)
+  [ "$n" -ge "$(ls upstream/migrations/*.sh | wc -l)" ]
+'
+t "update-system-pkgs.sh runs the catch-up before marking skipped migrations" python3 -c "
+src = open('fedora/scripts/update-system-pkgs.sh').read()
+assert src.index('omarchy_fedora_upstream_migrations_catch_up') < src.index('omarchy_fedora_mark_skipped_upstream_migrations \"')
+"
 t "every upstream-migrations.conf entry names an upstream migration" python3 -c "
 import os
 for line in open('fedora/mappings/upstream-migrations.conf'):
