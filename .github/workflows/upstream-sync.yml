@@ -84,17 +84,7 @@ jobs:
         run: |
           {
             echo 'body<<NOTES_EOF'
-            echo '### Overlay check'
-            echo
-            if out=$(python3 fedora/scripts/lib/overlay.py check 2>&1); then
-              echo 'Every script the Fedora overlay replaces is unchanged upstream.'
-            else
-              echo 'Upstream changed a script the Fedora overlay replaces. Review it per `fedora/overlay/README.md`:'
-              echo
-              echo '```'
-              echo "$out"
-              echo '```'
-            fi
+            python3 fedora/scripts/lib/overlay.py report --base "$BASE"
             echo
             echo '### New upstream migrations'
             echo

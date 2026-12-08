@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# omarchy:summary=Warn on Apple Silicon Macs still configured with legacy omarchy-mac repositories
-# omarchy:hidden=true
-
 # omarchy-fedora overlay: the legacy omarchy-mac pacman repositories cannot be
 # configured on Fedora, so there is nothing to warn about.
 exit 0

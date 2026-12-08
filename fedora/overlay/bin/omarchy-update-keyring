@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# omarchy:summary=Ensure the Omarchy, Arch and (on aarch64) Arch Linux ARM keyring packages are installed and populated
-# omarchy:requires-sudo=true
-
 # omarchy-fedora overlay: Fedora has no pacman keyring. dnf imports each
 # repository's GPG key when the repo is enabled and checks it on every
 # transaction, so there is nothing to refresh before the package step.

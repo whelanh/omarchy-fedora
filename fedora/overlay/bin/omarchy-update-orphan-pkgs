@@ -1,10 +1,5 @@
 #!/bin/bash
 
-# omarchy:summary=Review and optionally remove orphaned system packages after updates
-# omarchy:args=[-y]
-# omarchy:examples=omarchy update orphan-pkgs | omarchy update orphan-pkgs -y
-# omarchy:requires-sudo=true
-
 # omarchy-fedora overlay: upstream offers to remove pacman's orphans. dnf's
 # equivalent, autoremove, also selects packages the Fedora installer pulled in
 # as dependencies but that the desktop relies on, so the port never offers it

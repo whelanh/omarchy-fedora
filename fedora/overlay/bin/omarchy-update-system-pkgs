@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# omarchy:summary=Update system packages with pacman
-# omarchy:requires-sudo=true
-
 # omarchy-fedora overlay. Upstream's step upgrades every package, which also
 # delivers the new Omarchy tree that the migrations after it are written
 # against. The Fedora step does the same with dnf and this port's checkout:

@@ -12,25 +12,38 @@ There are two kinds of replacement:
 | Kind | Where | Used for |
 |---|---|---|
 | Whole-file override | `bin/<name>` | Steps that are pacman/Arch-only end to end: keyring, AUR, orphans, cache prune, Apple Silicon graphics, the mkinitcpio log check, and the package step itself |
-| Targeted rewrite | `rewrites.py` | Scripts that are distro-neutral except for a line or two: `omarchy-update` (AUR check, support link) and `omarchy-update-restart` (kernel ownership via `rpm -qf`) |
+| Targeted rewrite | `rewrites.py` | Scripts that are distro-neutral except for a pacman call or two: `omarchy-update` (AUR check, `script` guard, support link) and `omarchy-update-restart` (kernel ownership via `rpm -qf`) |
 
 `@OMARCHY_FEDORA_ROOT@` in an override is replaced with the checkout's path.
+An override holds only the Fedora body: its `# omarchy:` metadata (summary,
+args, `requires-sudo`) is copied from upstream's current file when it is
+built, so it never falls behind.
 
 ## Keeping it in step with upstream
 
-`upstream.sha256` records the upstream file each whole-file override replaces.
-`fedora/scripts/lib/overlay.py check` (part of `fedora/tests/static.sh`, so of
-the nightly upstream-sync job) fails when:
+Nothing has to be done by hand when upstream edits a script the overlay
+replaces:
 
-- upstream changed a file that has a whole-file override (review the change,
-  carry anything relevant into the override, then refresh the hash), or
-- a rewrite's `old` text no longer occurs exactly once in upstream's file.
+- Overrides copy upstream's metadata at build time, and their bodies are the
+  Fedora behaviour, which upstream's edits to the pacman version do not change.
+- Rewrites match the Arch command itself (`pacman -Qo`, `pacman -Qem`, the
+  Discord link), not the line around it, so they keep applying when upstream
+  reshapes the code. Replayed against all 20 upstream versions of these
+  scripts since September 2026, none needed a hand edit. A rule with nothing
+  left to match is simply done.
 
-After reviewing, refresh the recorded hashes with:
+`fedora/scripts/lib/overlay.py check` (in `fedora/tests/static.sh`, so in
+every sync) fails only when a decision is needed:
 
-```bash
-python3 fedora/scripts/lib/overlay.py hashes --write
-```
+- a rewritten script still calls pacman after every rule ran: upstream added
+  a new kind of call, so add a rule to `rewrites.py`;
+- a step that upstream's `omarchy-update` runs calls pacman and has no
+  override: upstream added a step, so add `bin/<step>`;
+- upstream deleted a script that has an override: delete the override.
+
+The upstream-sync PR includes `overlay.py report`: the result of the check,
+any steps upstream's update gained (and whether they call pacman), and, for
+information only, upstream's diffs to the scripts the overlay replaces.
 
 ## The package step
 

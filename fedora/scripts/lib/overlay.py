@@ -2,18 +2,32 @@
 """Build and check the Fedora overlay for upstream bin/ (see fedora/overlay/README.md).
 
   overlay.py build --root PATH --out DIR   write every overlay file into DIR
-  overlay.py check                         verify the overlay against upstream/
-  overlay.py hashes [--write]              print (or record) upstream hashes
+  overlay.py check                         fail if the overlay needs a human
+  overlay.py report --base REV             markdown for the upstream-sync PR
 
-build is lenient: a rewrite whose anchor is gone is reported on stderr and its
-file is left out, so the installer keeps upstream's copy. It exits 1 if
-anything was left out. check is strict and is what CI runs.
+Nothing here needs updating by hand when upstream edits a script the overlay
+replaces:
+
+- Whole-file overrides (fedora/overlay/bin) carry only the Fedora body. Their
+  `# omarchy:` metadata (summary, args, requires-sudo, ...) is copied from
+  upstream's current file at build time, so it always matches upstream.
+- Rewrites (fedora/overlay/rewrites.py) match the Arch command itself, so they
+  survive upstream reshaping the code around it; a rule with nothing left to
+  match is simply done.
+
+check fails only for what needs a decision: a pacman-family call left in a
+rewritten script after every rule ran (upstream added a new kind of call), a
+step of upstream's omarchy-update that calls pacman and has no override
+(upstream added a step), or an override whose upstream script is gone. build is lenient: a rewritten
+script that still calls pacman is reported on stderr and left out, so the
+installer keeps upstream's copy; it exits 1 if anything was left out.
 """
 
 import argparse
-import hashlib
 import importlib.util
 import os
+import re
+import subprocess
 import sys
 
 sys.dont_write_bytecode = True  # keep the checkout clean (rewrites.py is imported)
@@ -22,9 +36,15 @@ REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 UPSTREAM_BIN = os.path.join(REPO, "upstream", "bin")
 OVERLAY = os.path.join(REPO, "fedora", "overlay")
 OVERLAY_BIN = os.path.join(OVERLAY, "bin")
-HASHES = os.path.join(OVERLAY, "upstream.sha256")
 PLACEHOLDER = "@OMARCHY_FEDORA_ROOT@"
 MARKER = "# omarchy-fedora: generated from upstream bin/{name} by fedora/scripts/lib/overlay.py; do not edit.\n"
+METADATA = re.compile(r"^# omarchy:")
+# A call into pacman's family. Guarded calls (`omarchy-cmd-present pacman &&`)
+# are fine: they never run on Fedora.
+# The command itself, not a path (/var/lib/pacman/local, /etc/pacman.d) or a
+# name that contains it (pacman_conf, wait_for_pacman_transaction).
+ARCH_CALL = re.compile(r"(?<![/\w.-])(pacman(-key|-conf)?|paccache|makepkg|yay|paru)(?![/\w.-])")
+GUARDED = re.compile(r"omarchy-cmd-present pacman &&")
 
 
 def load_rewrites():
@@ -38,52 +58,48 @@ def overrides():
     return sorted(n for n in os.listdir(OVERLAY_BIN) if not n.startswith("."))
 
 
-def sha256(path):
-    with open(path, "rb") as f:
-        return hashlib.sha256(f.read()).hexdigest()
+def read(path):
+    with open(path) as f:
+        return f.read()
 
 
-def read_hashes():
-    recorded = {}
-    if os.path.exists(HASHES):
-        for line in open(HASHES):
-            line = line.strip()
-            if line and not line.startswith("#"):
-                digest, name = line.split(None, 1)
-                recorded[os.path.basename(name)] = digest
-    return recorded
+def with_upstream_metadata(body, upstream):
+    """The override body with its metadata replaced by upstream's, after the shebang."""
+    meta = [l for l in upstream.splitlines(keepends=True) if METADATA.match(l)]
+    lines = [l for l in body.splitlines(keepends=True) if not METADATA.match(l)]
+    shebang, rest = (lines[:1], lines[1:]) if lines and lines[0].startswith("#!") else ([], lines)
+    if meta:
+        while rest and not rest[0].strip():
+            rest = rest[1:]
+        rest = ["\n"] + meta + ["\n"] + rest
+    return "".join(shebang + rest)
 
 
-def rewrite(name, rules):
-    """Return (text, errors) for upstream bin/<name> with its rules applied."""
-    text = open(os.path.join(UPSTREAM_BIN, name)).read()
-    errors = []
-    for old, new, _why in rules:
-        count = text.count(old)
-        if count != 1:
-            errors.append("%s: rewrite anchor occurs %d times (expected 1): %r" % (name, count, old))
+def arch_calls(text):
+    """(line number, line) for each unguarded pacman-family call outside comments."""
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("#") or GUARDED.search(line):
             continue
-        text = text.replace(old, new)
+        if ARCH_CALL.search(line):
+            out.append((i, line.strip()))
+    return out
+
+
+def rewrite(name, rules, text=None):
+    """Return (text, applied, leftovers) for upstream bin/<name>.
+
+    applied: [(why, matches)] per rule. leftovers: arch_calls() after the rules.
+    """
+    if text is None:
+        text = read(os.path.join(UPSTREAM_BIN, name))
+    applied = []
+    for pattern, new, why in rules:
+        text, n = re.subn(pattern, lambda _m, new=new: new, text)
+        applied.append((why, n))
     if not text.endswith("\n"):
         text += "\n"
-    return text + "\n" + MARKER.format(name=name), errors
-
-
-def cmd_build(args):
-    os.makedirs(args.out, exist_ok=True)
-    failed = False
-    for name in overrides():
-        text = open(os.path.join(OVERLAY_BIN, name)).read().replace(PLACEHOLDER, args.root)
-        write(os.path.join(args.out, name), text)
-    for name, rules in load_rewrites().items():
-        text, errors = rewrite(name, rules)
-        if errors:
-            failed = True
-            for e in errors:
-                print("overlay: %s; keeping upstream's %s" % (e, name), file=sys.stderr)
-            continue
-        write(os.path.join(args.out, name), text)
-    return 1 if failed else 0
+    return text + "\n" + MARKER.format(name=name), applied, arch_calls(text)
 
 
 def write(path, text):
@@ -92,50 +108,120 @@ def write(path, text):
     os.chmod(path, 0o755)
 
 
-def cmd_check(_args):
-    problems = []
-    recorded = read_hashes()
-    rewrites = load_rewrites()
+def cmd_build(args):
+    os.makedirs(args.out, exist_ok=True)
+    failed = False
     for name in overrides():
         src = os.path.join(UPSTREAM_BIN, name)
-        body = open(os.path.join(OVERLAY_BIN, name)).read()
-        if not os.access(os.path.join(OVERLAY_BIN, name), os.X_OK):
-            problems.append("%s: override is not executable" % name)
         if not os.path.exists(src):
-            problems.append("%s: upstream removed bin/%s; drop the override" % (name, name))
+            print("overlay: upstream no longer has bin/%s; not installing its override" % name, file=sys.stderr)
             continue
+        body = read(os.path.join(OVERLAY_BIN, name)).replace(PLACEHOLDER, args.root)
+        write(os.path.join(args.out, name), with_upstream_metadata(body, read(src)))
+    for name, rules in load_rewrites().items():
+        if not os.path.exists(os.path.join(UPSTREAM_BIN, name)):
+            continue
+        text, _applied, leftovers = rewrite(name, rules)
+        if leftovers:
+            failed = True
+            for n, line in leftovers:
+                print("overlay: %s:%d still calls pacman after the rewrites (%s); keeping upstream's %s"
+                      % (name, n, line, name), file=sys.stderr)
+            continue
+        write(os.path.join(args.out, name), text)
+    return 1 if failed else 0
+
+
+def problems():
+    out = []
+    rewrites = load_rewrites()
+    for name in overrides():
+        path = os.path.join(OVERLAY_BIN, name)
+        if not os.access(path, os.X_OK):
+            out.append("%s: override is not executable" % name)
+        if not os.path.exists(os.path.join(UPSTREAM_BIN, name)):
+            out.append("%s: upstream removed bin/%s; delete fedora/overlay/bin/%s" % (name, name, name))
         if name in rewrites:
-            problems.append("%s: both overridden and rewritten" % name)
-        if recorded.get(name) is None:
-            problems.append("%s: no upstream hash recorded in fedora/overlay/upstream.sha256" % name)
-        elif recorded[name] != sha256(src):
-            problems.append("%s: upstream changed bin/%s since the override was reviewed; "
-                            "port the change if needed, then run 'overlay.py hashes --write'" % (name, name))
-        for line in open(src):
-            if line.startswith("# omarchy:") and line not in body:
-                problems.append("%s: override lacks upstream's metadata line %r" % (name, line.strip()))
-    for name in recorded:
-        if name not in overrides():
-            problems.append("%s: stale hash entry (no override)" % name)
+            out.append("%s: both overridden and rewritten" % name)
+        if any(METADATA.match(l) for l in read(path).splitlines()):
+            out.append("%s: override carries its own '# omarchy:' metadata; it is copied from upstream" % name)
+    # Every step upstream's update runs must be pacman-free on Fedora: either
+    # it never calls pacman, or the overlay replaces it.
+    covered = set(overrides()) | set(rewrites)
+    for step in sorted(update_steps(read(os.path.join(UPSTREAM_BIN, "omarchy-update"))) - covered):
+        path = os.path.join(UPSTREAM_BIN, step)
+        if os.path.isfile(path):
+            for n, line in arch_calls(read(path))[:1]:
+                out.append("%s:%d calls pacman, and upstream's omarchy-update runs it: %s  "
+                           "(add an override in fedora/overlay/bin)" % (step, n, line))
     for name, rules in rewrites.items():
         if not os.path.exists(os.path.join(UPSTREAM_BIN, name)):
-            problems.append("%s: upstream removed bin/%s; drop its rewrites" % (name, name))
+            out.append("%s: upstream removed bin/%s; drop its rewrites" % (name, name))
             continue
-        problems.extend(rewrite(name, rules)[1])
-    for p in problems:
+        for n, line in rewrite(name, rules)[2]:
+            out.append("%s:%d still calls pacman after the rewrites: %s  "
+                       "(add a rule to fedora/overlay/rewrites.py)" % (name, n, line))
+    return out
+
+
+def cmd_check(_args):
+    found = problems()
+    for p in found:
         print("overlay: " + p, file=sys.stderr)
-    return 1 if problems else 0
+    return 1 if found else 0
 
 
-def cmd_hashes(args):
-    lines = ["# sha256 of each upstream bin/ file a fedora/overlay/bin override replaces.",
-             "# Refresh only after reviewing the upstream change: overlay.py hashes --write"]
-    lines += ["%s  upstream/bin/%s" % (sha256(os.path.join(UPSTREAM_BIN, n)), n) for n in overrides()]
-    out = "\n".join(lines) + "\n"
-    if args.write:
-        open(HASHES, "w").write(out)
+def git(*args):
+    return subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True).stdout
+
+
+def update_steps(text):
+    """The omarchy-* commands a version of upstream's omarchy-update runs."""
+    code = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+    return set(re.findall(r"\bomarchy-[a-z0-9-]+", code))
+
+
+def cmd_report(args):
+    base = args.base
+    out = ["### Fedora overlay", ""]
+    found = problems()
+    if found:
+        out += ["**Needs a decision** (`overlay.py check` fails):", ""]
+        out += ["- " + p for p in found] + [""]
     else:
-        sys.stdout.write(out)
+        out += ["Builds cleanly: every pacman step of upstream's update is covered.", ""]
+
+    # Upstream steps omarchy-update gained since the last sync, and whether
+    # they drive pacman. Such a step runs on Fedora unless it is overridden.
+    old = git("show", "%s:upstream/bin/omarchy-update" % base)
+    new_steps = sorted(update_steps(read(os.path.join(UPSTREAM_BIN, "omarchy-update"))) - update_steps(old)) if old else []
+    if new_steps:
+        out += ["**New steps in upstream's omarchy-update:**", ""]
+        for step in new_steps:
+            path = os.path.join(UPSTREAM_BIN, step)
+            calls = arch_calls(read(path)) if os.path.exists(path) else []
+            if step in overrides():
+                note = "overridden on Fedora"
+            elif calls:
+                note = "**calls pacman; add an override in fedora/overlay/bin** (line %d: `%s`)" % calls[0]
+            else:
+                note = "no pacman calls; runs as upstream's"
+            out.append("- `%s`: %s" % (step, note))
+        out.append("")
+
+    # For information: upstream edits to scripts the overlay replaces. Nothing
+    # to do; the overlay already follows them (see the module docstring).
+    changed = [n for n in overrides() + sorted(load_rewrites())
+               if subprocess.run(["git", "-C", REPO, "diff", "--quiet", base, "HEAD", "--",
+                                  "upstream/bin/" + n]).returncode == 1]
+    if changed:
+        out += ["Upstream changed scripts the overlay replaces (for information; "
+                "the overlay follows them automatically):", ""]
+        for n in changed:
+            diff = git("diff", base, "HEAD", "--", "upstream/bin/" + n)
+            out += ["<details><summary><code>%s</code></summary>" % n, "", "```diff", diff.rstrip(), "```", "", "</details>"]
+        out.append("")
+    print("\n".join(out))
     return 0
 
 
@@ -146,10 +232,10 @@ def main():
     b.add_argument("--root", required=True, help="checkout path substituted for %s" % PLACEHOLDER)
     b.add_argument("--out", required=True)
     sub.add_parser("check")
-    h = sub.add_parser("hashes")
-    h.add_argument("--write", action="store_true")
+    r = sub.add_parser("report")
+    r.add_argument("--base", required=True, help="the commit the sync started from")
     args = p.parse_args()
-    return {"build": cmd_build, "check": cmd_check, "hashes": cmd_hashes}[args.cmd](args)
+    return {"build": cmd_build, "check": cmd_check, "report": cmd_report}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# omarchy:summary=Prune superseded versions from the pacman package cache
-# omarchy:requires-sudo=true
-
 # omarchy-fedora overlay. Upstream prunes pacman's package cache here, before
 # the pre-update snapshot. dnf keeps no package cache by default
 # (keepcache=0), so there is nothing to prune. This step instead reports

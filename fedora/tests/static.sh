@@ -1687,7 +1687,48 @@ assert 'OMARCHY_FEDORA_UPDATE_UPSTREAM:-0' in src, 'live pull must be opt-in'
 "
 
 echo "== omarchy update is upstream's omarchy-update with a Fedora overlay =="
-t "overlay matches upstream (hashes, rewrite anchors, metadata)" python3 fedora/scripts/lib/overlay.py check
+t "overlay covers every pacman step of upstream's update" python3 fedora/scripts/lib/overlay.py check
+t "overlay overrides take their metadata from upstream" bash -c '
+  set -e
+  out="$(mktemp -d)"; trap "rm -rf \"$out\"" EXIT
+  python3 fedora/scripts/lib/overlay.py build --root /opt/omf --out "$out"
+  for f in fedora/overlay/bin/*; do
+    n="$(basename "$f")"
+    ! grep -q "^# omarchy:" "$f"
+    diff <(grep "^# omarchy:" "upstream/bin/$n") <(grep "^# omarchy:" "$out/$n")
+    head -1 "$out/$n" | grep -q "^#!"
+  done
+'
+t "overlay rewrites follow the command, not the line around it" python3 -B -c "
+import sys
+sys.path.insert(0, 'fedora/scripts/lib')
+import overlay
+R = overlay.load_rewrites()
+# upstream reshaped the kernel check into a loop (it did, in October)
+old = 'for kernel in \"\$m\"/*/modules.builtin; do\n  if [[ -f \$kernel ]] && pacman -Qo \"\$kernel\" &>/dev/null; then\n'
+text, applied, left = overlay.rewrite('omarchy-update-restart', R['omarchy-update-restart'], old)
+assert 'rpm -qf \"\$kernel\"' in text and not left, text
+# a rule with nothing left to match is done, not an error
+text, applied, left = overlay.rewrite('omarchy-update', R['omarchy-update'], 'echo hi\n')
+assert not left and all(n == 0 for _w, n in applied)
+# a new kind of pacman call is what needs a human
+text, applied, left = overlay.rewrite('omarchy-update', R['omarchy-update'], 'sudo pacman -Syu\n')
+assert len(left) == 1, left
+# paths and names that contain pacman are not calls
+assert not overlay.arch_calls('for r in /var/lib/pacman/local/*; do\npacman_conf=/etc/pacman.conf\nwait_for_pacman_transaction\n')
+"
+t "overlay check fails when upstream's update gains a step that calls pacman" bash -c '
+  set -e
+  tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
+  mkdir -p "$tmp/upstream"
+  cp -r fedora "$tmp/"; cp -r upstream/bin "$tmp/upstream/"
+  printf "#!/bin/bash\nsudo pacman -Syu foo\n" >"$tmp/upstream/bin/omarchy-update-newstep"
+  sed -i "s/^  omarchy-update-keyring\$/  omarchy-update-keyring\n  omarchy-update-newstep/" "$tmp/upstream/bin/omarchy-update"
+  grep -q omarchy-update-newstep "$tmp/upstream/bin/omarchy-update"
+  ! python3 "$tmp/fedora/scripts/lib/overlay.py" check 2>"$tmp/err"
+  grep -q "omarchy-update-newstep" "$tmp/err"
+'
+t "the sync PR carries the overlay report" grep -q "overlay.py report --base" .github/workflows/upstream-sync.yml
 t "overlay builds with the checkout path substituted" bash -c '
   set -e
   out="$(mktemp -d)"; trap "rm -rf \"$out\"" EXIT
@@ -1701,7 +1742,7 @@ t "overlay builds with the checkout path substituted" bash -c '
   grep -q "omarchy-fedora: generated from upstream bin/omarchy-update by" "$out/omarchy-update"
   grep -q "rpm -qf --" "$out/omarchy-update-restart"
   ! grep -q "pacman -Qo" "$out/omarchy-update-restart"
-  grep -q "omarchy-cmd-present pacman && pacman -Qem" "$out/omarchy-update"
+  grep -q "{ omarchy-cmd-present pacman && pacman -Qem; }" "$out/omarchy-update"
   # everything else in omarchy-update is upstream verbatim
   test "$(diff upstream/bin/omarchy-update "$out/omarchy-update" | grep -c "^>")" -le 6
 '

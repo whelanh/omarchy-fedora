@@ -146,12 +146,13 @@ the pull must use `--squash` as well; a plain `git subtree pull` fails with
 
 - Upstream changes are classified per `UPSTREAM.md`.
 - The `upstream-sync` GitHub workflow runs daily and opens a draft PR with the
-  static test result, the overlay check and the decision for each new upstream
-  migration.
+  static test result, the overlay report and the decision for each new
+  upstream migration.
 - When upstream adds/removes a package, update `fedora/mappings/packages.yaml`
   and re-run `fedora/tests/static.sh`.
-- When upstream changes a script the overlay replaces, `overlay.py check`
-  fails. Review the change, then follow `fedora/overlay/README.md`.
+- The overlay follows upstream's edits to the scripts it replaces by itself.
+  `overlay.py check` fails only when upstream adds a new pacman call or a new
+  pacman step to its update; `fedora/overlay/README.md` says what to add.
 
 ## Agent and toolchain CLIs
 
