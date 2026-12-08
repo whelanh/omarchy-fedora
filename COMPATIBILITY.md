@@ -218,13 +218,13 @@ open as `file://` web apps.
 | cliamp | v2.5.0 | Go/CGO, repacked release binary |
 | disktree-bin | v0.11.0 | Rust/GPUI disk-usage treemap; repacked release, Provides disktree |
 | fantasi | v0.3.4 | Qt6/CMake local image model app |
-| gliff | v0.4.3 | Hyprland remote desktop over SSH; Rust, crates vendored |
+| gliff | v0.5.0 | Hyprland remote desktop over SSH; Rust, crates vendored |
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-boot-secure | v1.1.5 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
 | omarchy-folio | v0.8.6 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
 | omarchy-hyprland-titlebars | v0.7.4 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
-| omarchy-local-ai | v0.24.0 | noarch local-model engine + recipe catalog |
+| omarchy-local-ai | v0.25.0 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.3.1 | native Wayland screensaver (ttfx branding) |
 | omarchy-splashd | v0.1.2 | C/DRM+FreeType boot splash and LUKS unlock daemon (packaged; dracut wiring pending) |
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |

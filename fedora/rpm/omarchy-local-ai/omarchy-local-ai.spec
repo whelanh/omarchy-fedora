@@ -11,7 +11,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-local-ai
-Version:        0.24.0
+Version:        0.25.0
 Release:        1%{?dist}
 Summary:        Run open models locally for Omarchy's coding agents
 
@@ -71,6 +71,9 @@ ln -s ../share/%{name}/omarchy-local-ai %{buildroot}%{_bindir}/omarchy-local-ai
 %{_datadir}/%{name}
 
 %changelog
+* Tue Dec 8 2026 whelanh <brickhousedevelopers@gmail.com> - 0.25.0-1
+- Automatic update to upstream v0.25.0
+
 * Mon Dec 7 2026 whelanh <brickhousedevelopers@gmail.com> - 0.24.0-1
 - Automatic update to upstream v0.24.0
 
