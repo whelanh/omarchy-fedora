@@ -499,8 +499,14 @@ omarchy_pkg_install_tui() {
   # Is this ok [y/N]". With stderr discarded and fzf owning the terminal, that
   # prompt is invisible, so dnf blocks and the picker sits at 0/0. Declining
   # skips only that repo; every other repo still lists.
-  local pkg_names
-  pkg_names="$(dnf -q --assumeno repoquery --qf '%{name}\n' </dev/null 2>/dev/null | sort -u | fzf "${fzf_args[@]}")"
+  # Keep dnf's stderr instead of discarding it, and show it once fzf has
+  # released the terminal. With skip_if_unavailable=false a declined key aborts
+  # the whole listing, and without this the picker would just look empty.
+  local pkg_names dnf_err
+  dnf_err="$(mktemp)"
+  pkg_names="$(dnf -q --assumeno repoquery --qf '%{name}\n' </dev/null 2>"$dnf_err" | sort -u | fzf "${fzf_args[@]}")"
+  [[ -s $dnf_err ]] && cat "$dnf_err" >&2
+  rm -f "$dnf_err"
 
   if [[ -n $pkg_names ]]; then
     local -a pkgs

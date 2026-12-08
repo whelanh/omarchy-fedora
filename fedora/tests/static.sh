@@ -164,6 +164,14 @@ t "package picker lists without letting dnf prompt" bash -c '
   echo y | omarchy_pkg_install_tui
   [[ $(cat "$TMPDIR_PICK/installed") == "install -y pkg-a" ]]
 '
+# If dnf fails to load a repo, the picker must say why instead of looking empty.
+t "package picker surfaces dnf listing errors" bash -c '
+  . fedora/scripts/lib/pkg.sh
+  dnf() { echo "Failed to download metadata for repository trk" >&2; return 1; }
+  fzf() { cat >/dev/null; }
+  _omarchy_dnf() { :; }
+  [[ "$(omarchy_pkg_install_tui 2>&1)" == *"repository trk"* ]]
+'
 # Upstream's bin/omarchy-agent-local installs its container packages on demand
 # behind a hardcoded 'pkexec /usr/bin/pacman', which does not exist here. The
 # NVIDIA toolkit cannot be installed from Fedora, so it must not be counted as
