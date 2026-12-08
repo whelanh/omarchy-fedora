@@ -8,9 +8,10 @@
 Nothing here needs updating by hand when upstream edits a script the overlay
 replaces:
 
-- Whole-file overrides (fedora/overlay/bin) carry only the Fedora body. Their
-  `# omarchy:` metadata (summary, args, requires-sudo, ...) is copied from
-  upstream's current file at build time, so it always matches upstream.
+- Whole-file overrides (fedora/overlay/bin) carry the Fedora body and, at most,
+  a Fedora `# omarchy:summary=`. The rest of their metadata (args,
+  requires-sudo, hidden, ...) is copied from upstream's current file at build
+  time, so it always matches upstream.
 - Rewrites (fedora/overlay/rewrites.py) match the Arch command itself, so they
   survive upstream reshaping the code around it; a rule with nothing left to
   match is simply done.
@@ -36,6 +37,9 @@ REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 UPSTREAM_BIN = os.path.join(REPO, "upstream", "bin")
 OVERLAY = os.path.join(REPO, "fedora", "overlay")
 OVERLAY_BIN = os.path.join(OVERLAY, "bin")
+# Fedora-only commands the overlay adds (no upstream counterpart), used by
+# the rewrites. Installed next to the overlay with their own metadata.
+OVERLAY_HELPERS = os.path.join(OVERLAY, "helpers")
 PLACEHOLDER = "@OMARCHY_FEDORA_ROOT@"
 MARKER = "# omarchy-fedora: generated from upstream bin/{name} by fedora/scripts/lib/overlay.py; do not edit.\n"
 METADATA = re.compile(r"^# omarchy:")
@@ -58,14 +62,36 @@ def overrides():
     return sorted(n for n in os.listdir(OVERLAY_BIN) if not n.startswith("."))
 
 
+def helpers():
+    if not os.path.isdir(OVERLAY_HELPERS):
+        return []
+    return sorted(n for n in os.listdir(OVERLAY_HELPERS) if not n.startswith("."))
+
+
 def read(path):
     with open(path) as f:
         return f.read()
 
 
+def metadata(text):
+    """{key: line} for a script's '# omarchy:key=value' lines, in order."""
+    out = {}
+    for line in text.splitlines(keepends=True):
+        if METADATA.match(line):
+            out[line[len("# omarchy:"):].split("=", 1)[0].strip()] = line if line.endswith("\n") else line + "\n"
+    return out
+
+
 def with_upstream_metadata(body, upstream):
-    """The override body with its metadata replaced by upstream's, after the shebang."""
-    meta = [l for l in upstream.splitlines(keepends=True) if METADATA.match(l)]
+    """The override with upstream's metadata, after the shebang.
+
+    A key the override sets itself (normally only `summary`, to describe what
+    the Fedora command does) wins; every other key comes from upstream.
+    """
+    own = metadata(body)
+    merged = dict(metadata(upstream))
+    merged.update(own)
+    meta = list(merged.values())
     lines = [l for l in body.splitlines(keepends=True) if not METADATA.match(l)]
     shebang, rest = (lines[:1], lines[1:]) if lines and lines[0].startswith("#!") else ([], lines)
     if meta:
@@ -118,6 +144,8 @@ def cmd_build(args):
             continue
         body = read(os.path.join(OVERLAY_BIN, name)).replace(PLACEHOLDER, args.root)
         write(os.path.join(args.out, name), with_upstream_metadata(body, read(src)))
+    for name in helpers():
+        write(os.path.join(args.out, name), read(os.path.join(OVERLAY_HELPERS, name)).replace(PLACEHOLDER, args.root))
     for name, rules in load_rewrites().items():
         if not os.path.exists(os.path.join(UPSTREAM_BIN, name)):
             continue
@@ -143,8 +171,10 @@ def problems():
             out.append("%s: upstream removed bin/%s; delete fedora/overlay/bin/%s" % (name, name, name))
         if name in rewrites:
             out.append("%s: both overridden and rewritten" % name)
-        if any(METADATA.match(l) for l in read(path).splitlines()):
-            out.append("%s: override carries its own '# omarchy:' metadata; it is copied from upstream" % name)
+        extra = set(metadata(read(path))) - {"summary"}
+        if extra:
+            out.append("%s: override sets '# omarchy:' %s; only summary may differ from upstream"
+                       % (name, ", ".join(sorted(extra))))
     # Every step upstream's update runs must be pacman-free on Fedora: either
     # it never calls pacman, or the overlay replaces it.
     covered = set(overrides()) | set(rewrites)
@@ -154,6 +184,11 @@ def problems():
             for n, line in arch_calls(read(path))[:1]:
                 out.append("%s:%d calls pacman, and upstream's omarchy-update runs it: %s  "
                            "(add an override in fedora/overlay/bin)" % (step, n, line))
+    for name in helpers():
+        if not os.access(os.path.join(OVERLAY_HELPERS, name), os.X_OK):
+            out.append("%s: helper is not executable" % name)
+        if os.path.exists(os.path.join(UPSTREAM_BIN, name)):
+            out.append("%s: upstream now ships bin/%s; rename the helper or make it an override" % (name, name))
     for name, rules in rewrites.items():
         if not os.path.exists(os.path.join(UPSTREAM_BIN, name)):
             out.append("%s: upstream removed bin/%s; drop its rewrites" % (name, name))

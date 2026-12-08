@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# omarchy:summary=Skipped on Fedora: there is no AUR
+
 # omarchy-fedora overlay: Fedora has no AUR. Packages Omarchy takes from the
 # AUR come from Fedora, RPM Fusion or the whelanh/omarchy COPR, and the
 # package step's dnf upgrade already updated them.

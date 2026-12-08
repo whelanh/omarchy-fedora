@@ -1688,16 +1688,21 @@ assert 'OMARCHY_FEDORA_UPDATE_UPSTREAM:-0' in src, 'live pull must be opt-in'
 
 echo "== omarchy update is upstream's omarchy-update with a Fedora overlay =="
 t "overlay covers every pacman step of upstream's update" python3 fedora/scripts/lib/overlay.py check
-t "overlay overrides take their metadata from upstream" bash -c '
+t "overlay overrides take their metadata from upstream (a Fedora summary aside)" bash -c '
   set -e
   out="$(mktemp -d)"; trap "rm -rf \"$out\"" EXIT
   python3 fedora/scripts/lib/overlay.py build --root /opt/omf --out "$out"
   for f in fedora/overlay/bin/*; do
     n="$(basename "$f")"
-    ! grep -q "^# omarchy:" "$f"
-    diff <(grep "^# omarchy:" "upstream/bin/$n") <(grep "^# omarchy:" "$out/$n")
+    rc=0; grep "^# omarchy:" "$f" | grep -qv "^# omarchy:summary=" || rc=$?
+    [ "$rc" = 1 ] || { echo "$n: override sets metadata other than summary"; exit 1; }
+    diff <(grep "^# omarchy:" "upstream/bin/$n" | grep -v "^# omarchy:summary=") \
+         <(grep "^# omarchy:" "$out/$n" | grep -v "^# omarchy:summary=")
+    [ "$(grep -c "^# omarchy:summary=" "$out/$n")" = 1 ]
     head -1 "$out/$n" | grep -q "^#!"
   done
+  grep -q "^# omarchy:summary=Skipped on Fedora" "$out/omarchy-update-orphan-pkgs"
+  grep -q "^# omarchy:summary=Report orphaned snapper" "$out/omarchy-update-pkg-prune"
 '
 t "overlay rewrites follow the command, not the line around it" python3 -B -c "
 import sys
@@ -1707,7 +1712,7 @@ R = overlay.load_rewrites()
 # upstream reshaped the kernel check into a loop (it did, in October)
 old = 'for kernel in \"\$m\"/*/modules.builtin; do\n  if [[ -f \$kernel ]] && pacman -Qo \"\$kernel\" &>/dev/null; then\n'
 text, applied, left = overlay.rewrite('omarchy-update-restart', R['omarchy-update-restart'], old)
-assert 'rpm -qf \"\$kernel\"' in text and not left, text
+assert 'omarchy-fedora-kernel-current \"\$kernel\"' in text and not left, text
 # a rule with nothing left to match is done, not an error
 text, applied, left = overlay.rewrite('omarchy-update', R['omarchy-update'], 'echo hi\n')
 assert not left and all(n == 0 for _w, n in applied)
@@ -1725,7 +1730,7 @@ t "overlay check fails when upstream's update gains a step that calls pacman" ba
   printf "#!/bin/bash\nsudo pacman -Syu foo\n" >"$tmp/upstream/bin/omarchy-update-newstep"
   sed -i "s/^  omarchy-update-keyring\$/  omarchy-update-keyring\n  omarchy-update-newstep/" "$tmp/upstream/bin/omarchy-update"
   grep -q omarchy-update-newstep "$tmp/upstream/bin/omarchy-update"
-  ! python3 "$tmp/fedora/scripts/lib/overlay.py" check 2>"$tmp/err"
+  if python3 "$tmp/fedora/scripts/lib/overlay.py" check 2>"$tmp/err"; then exit 1; fi
   grep -q "omarchy-update-newstep" "$tmp/err"
 '
 t "the sync PR carries the overlay report" grep -q "overlay.py report --base" .github/workflows/upstream-sync.yml
@@ -1737,11 +1742,14 @@ t "overlay builds with the checkout path substituted" bash -c '
            omarchy-update-aur-pkgs omarchy-update-orphan-pkgs omarchy-update-pkg-prune; do
     test -x "$out/$f"
   done
-  ! grep -rq "@OMARCHY_FEDORA_ROOT@" "$out"
+  rc=0; grep -rq "@OMARCHY_FEDORA_ROOT@" "$out" || rc=$?
+  [ "$rc" = 1 ] || { echo "unresolved checkout token (or grep error: $rc)"; exit 1; }
   grep -q "exec bash \"/opt/omf/fedora/scripts/update-system-pkgs.sh\"" "$out/omarchy-update-system-pkgs"
   grep -q "omarchy-fedora: generated from upstream bin/omarchy-update by" "$out/omarchy-update"
-  grep -q "rpm -qf --" "$out/omarchy-update-restart"
-  ! grep -q "pacman -Qo" "$out/omarchy-update-restart"
+  grep -q "omarchy-fedora-kernel-current -- " "$out/omarchy-update-restart"
+  test -x "$out/omarchy-fedora-kernel-current"
+  rc=0; grep -q "pacman -Qo" "$out/omarchy-update-restart" || rc=$?
+  [ "$rc" = 1 ] || { echo "pacman ownership check left in (or grep error: $rc)"; exit 1; }
   grep -q "{ omarchy-cmd-present pacman && pacman -Qem; }" "$out/omarchy-update"
   # everything else in omarchy-update is upstream verbatim
   test "$(diff upstream/bin/omarchy-update "$out/omarchy-update" | grep -c "^>")" -le 6
@@ -1759,9 +1767,27 @@ assert main.index('install_omarchy_tree') < main.index('install_omarchy_update_o
 t "update.sh hands over to upstream's omarchy-update" python3 -c "
 src = open('fedora/scripts/update.sh').read()
 assert 'omarchy-fedora: generated from upstream bin/omarchy-update' in src, 'must detect the overlay build'
-assert 'install.sh' in src and '--update' in src, 'must install the overlay on old installs'
+assert 'install.sh' in src and '--bootstrap-update' in src, 'must install the overlay on old installs'
+assert '\"--update\"' not in src and ' --update\n' not in src, 'never the full update before the snapshot'
 assert 'exec \"\$OMARCHY_UPDATE\"' in src, 'must exec upstream omarchy-update'
 assert 'SUDO_USER' in src, 'a sudo run must drop to the desktop user'
+# the installed flow must run this checkout's package step
+assert 'update-system-pkgs.sh' in src and 'omarchy-update-system-pkgs' in src, 'must check the checkout binding'
+"
+# The bootstrap runs before upstream's confirmation and snapshot, so it may
+# only install files: anything that installs or removes packages would land
+# outside the rollback point.
+t "install.sh --bootstrap-update installs files only, no packages" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+main = src[src.index('main() {'):]
+blk = main[main.index('if [ \"\$BOOTSTRAP_UPDATE\" = 1 ]; then'):]
+blk = blk[:blk.index('  fi\n')]
+for step in ('install_omarchy_tree', 'install_omarchy_update_overlay', 'install_omarchy_bin', 'install_omarchy_pkg_shims'):
+    assert step in blk, step
+for bad in ('backfill_packages', 'install_packages', 'install_repos', 'prune', 'dnf', 'configure_user'):
+    assert bad not in blk, bad
+assert 'return 0' in blk
+assert main.index('BOOTSTRAP_UPDATE\" = 1') < main.index('backfill_packages'), 'bootstrap returns before any package step'
 "
 t "update-system-pkgs.sh: dnf, tree, Fedora migrations, skipped upstream migrations" python3 -c "
 src = open('fedora/scripts/update-system-pkgs.sh').read()
@@ -1882,6 +1908,40 @@ t "catch-up reruns, once, the runnable migrations that arrived after the install
   [ "$(omarchy_fedora_upstream_migrations_catch_up "$tmp/m" "$tmp/state")" = 0 ]
   test -e "$tmp/state/3000.sh"
 '
+t "catch-up without a known install time records nothing, so it can run later" bash -c '
+  set -e
+  tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
+  mkdir "$tmp/m" "$tmp/state"; printf "echo new\n" >"$tmp/m/3000.sh"; touch "$tmp/state/3000.sh"
+  export OMARCHY_FEDORA_CATCHUP_MARKER="$tmp/marker" OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF=/dev/null
+  . fedora/scripts/lib/upstream-migrations.sh
+  stat() { echo 0; }      # a filesystem without birth times
+  rc=0; n="$(omarchy_fedora_upstream_migrations_catch_up "$tmp/m" "$tmp/state")" || rc=$?
+  [ "$rc" = 2 ] && [ "$n" = 0 ]; test ! -e "$tmp/marker"; test -e "$tmp/state/3000.sh"
+  omarchy_fedora_migration_arrivals() { echo "3000.sh 3000"; }
+  OMARCHY_FEDORA_INSTALL_TIME=2000
+  [ "$(omarchy_fedora_upstream_migrations_catch_up "$tmp/m" "$tmp/state")" = 1 ]
+  test -e "$tmp/marker"; test ! -e "$tmp/state/3000.sh"
+  [ "$(OMARCHY_FEDORA_INSTALL_TIME=1970-01-01T00:33:20Z omarchy_fedora_install_time x)" = 2000 ]
+'
+t "a migration written before the install but synced after it is caught up (git arrival)" bash -c '
+  set -e
+  tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+  mkdir -p "$tmp/fedora/scripts/lib" "$tmp/fedora/mappings" "$tmp/upstream/migrations"
+  cp fedora/scripts/lib/upstream-migrations.sh "$tmp/fedora/scripts/lib/"
+  : >"$tmp/fedora/mappings/upstream-migrations.conf"
+  git -C "$tmp" init -q -b main
+  printf "echo old\n" >"$tmp/upstream/migrations/1790000000.sh"
+  git -C "$tmp" add -A; GIT_COMMITTER_DATE="1790000500 +0000" git -C "$tmp" commit -qm install-era
+  # written before the install (at ...2000), but synced in after it
+  printf "echo late\n" >"$tmp/upstream/migrations/1790001900.sh"
+  git -C "$tmp" add -A; GIT_COMMITTER_DATE="1790003000 +0000" git -C "$tmp" commit -qm sync
+  mkdir "$tmp/state"; touch "$tmp/state/1790000000.sh" "$tmp/state/1790001900.sh"
+  export OMARCHY_FEDORA_CATCHUP_MARKER="$tmp/marker"
+  . "$tmp/fedora/scripts/lib/upstream-migrations.sh"
+  [ "$(omarchy_fedora_migration_arrivals "$tmp/upstream/migrations" | awk "\$1==\"1790001900.sh\"{print \$2}")" = 1790003000 ]
+  [ "$(omarchy_fedora_catch_up_candidates "$tmp/upstream/migrations" "$tmp/state" 1790002000)" = 1790001900.sh ]
+'
 t "migration arrivals come from the subtree sync merges" bash -c '
   . fedora/scripts/lib/upstream-migrations.sh
   grep -q "log --first-parent -m --diff-filter=A" fedora/scripts/lib/upstream-migrations.sh
@@ -1909,7 +1969,10 @@ blk = fn[fn.index('local mig_dir='):]
 assert 'UPDATE_MODE\" = 1' in blk and '-d \"\$mig_dir\"' in blk, 'mark all only on a first install'
 assert 'omarchy_fedora_mark_skipped_upstream_migrations' in blk
 "
-t "omarchy update no longer runs mise itself (upstream's omarchy-update-mise does)" bash -c '! grep -q \"mise up\" fedora/scripts/update-system-pkgs.sh fedora/scripts/update.sh'
+t "omarchy update no longer runs mise itself (upstream's omarchy-update-mise does)" bash -c '
+  rc=0; grep -Fq "mise up" fedora/scripts/update-system-pkgs.sh fedora/scripts/update.sh || rc=$?
+  [ "$rc" = 1 ]
+'
 
 echo "== Agents install via mise (matches upstream) =="
 # Upstream installs its coding-agent CLIs (opencode, codex, claude, ...) through

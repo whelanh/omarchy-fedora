@@ -1,0 +1,27 @@
+#!/bin/bash
+
+# omarchy:summary=Succeed when the given kernel modules file belongs to the newest installed kernel
+# omarchy:args=[--] <path to /usr/lib/modules/<version>/modules.builtin>
+# omarchy:hidden=true
+
+# omarchy-fedora overlay helper, standing in for `pacman -Qo` in upstream's
+# omarchy-update-restart. On Arch a kernel upgrade replaces the running kernel
+# in place, so pacman stops owning the running kernel's modules.builtin, and
+# that is how upstream notices a kernel update. dnf keeps older kernels
+# installed, so the running kernel's files stay owned by an RPM after an
+# upgrade. This answers upstream's real question instead: is the running
+# kernel still the newest one installed? It fails (so upstream offers a
+# reboot) when it is not, or when nothing owns the file.
+
+[[ ${1:-} == -- ]] && shift
+file=${1:?usage: omarchy-fedora-kernel-current [--] <modules.builtin>}
+running=$(basename "$(dirname "$file")")
+
+# The package that owns this kernel (kernel-core, kernel-rt-core, ...).
+pkg=$(rpm -qf --qf '%{NAME}\n' -- "$file" 2>/dev/null | head -1) || exit 1
+[[ -n $pkg ]] || exit 1
+
+# The most recently installed build of that package, as `uname -r` spells it.
+newest=$(rpm -q --qf '%{INSTALLTIME} %{VERSION}-%{RELEASE}.%{ARCH}\n' "$pkg" 2>/dev/null \
+  | sort -n | tail -1 | cut -d' ' -f2)
+[[ -n $newest && $newest == "$running" ]]

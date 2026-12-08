@@ -228,8 +228,13 @@ omarchy_fedora_migrate
 # arrived some other way.
 state="${OMARCHY_MIGRATION_STATE:-$HOME/.local/state/omarchy/migrations}"
 # Once per user: rerun the migrations the old update marked done unrun.
-caught_up="$(omarchy_fedora_upstream_migrations_catch_up "${OMARCHY_PATH:-/usr/share/omarchy}/migrations" "$state")" \
-  || warn "could not prepare the upstream migration catch-up"
+catch_up_rc=0
+caught_up="$(omarchy_fedora_upstream_migrations_catch_up "${OMARCHY_PATH:-/usr/share/omarchy}/migrations" "$state")" || catch_up_rc=$?
+case "$catch_up_rc" in
+  0) ;;
+  2) warn "Could not tell when this install was made, so upstream migrations that earlier updates skipped were not caught up. Run 'OMARCHY_FEDORA_INSTALL_TIME=YYYY-MM-DD omarchy update' with your install date to do it." ;;
+  *) warn "could not prepare the upstream migration catch-up" ;;
+esac
 [ "${caught_up:-0}" = 0 ] || log "Catching up on $caught_up upstream migration(s) that earlier updates marked done without running."
 skipped="$(omarchy_fedora_mark_skipped_upstream_migrations "${OMARCHY_PATH:-/usr/share/omarchy}/migrations" "$state")" \
   || warn "could not record the upstream migrations Fedora skips"

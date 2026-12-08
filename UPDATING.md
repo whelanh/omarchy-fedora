@@ -21,7 +21,7 @@ Fedora overlay in [`fedora/overlay/`](fedora/overlay/README.md):
 | `omarchy-migrate` | upstream's, unchanged; Arch-only migrations are marked done first |
 | `omarchy-update-orphan-pkgs` | nothing to do (no automatic `dnf autoremove`) |
 | `omarchy-update-aur-pkgs` | nothing to do (no AUR) |
-| `omarchy-update-restart` | upstream's, with the kernel check asking `rpm -qf` |
+| `omarchy-update-restart` | upstream's, with the kernel check asking whether the running kernel is the newest installed (dnf keeps old kernels) |
 | everything else | upstream's, unchanged |
 
 The package step, `fedora/scripts/update-system-pkgs.sh`, does what

@@ -124,18 +124,25 @@ omarchy_fedora_mark_skipped_upstream_migrations() {
 # recorded in $OMARCHY_FEDORA_CATCHUP_MARKER.
 OMARCHY_FEDORA_CATCHUP_MARKER="${OMARCHY_FEDORA_CATCHUP_MARKER:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-fedora/upstream-migrations-catch-up}"
 
-# When this user's Omarchy was installed (epoch seconds): the creation time of
-# the upstream migration state directory, which the installer creates. Falls
-# back to the oldest Fedora migration marker. Prints nothing if unknown.
+# When this user's Omarchy was installed (epoch seconds): the creation (birth)
+# time of the upstream migration state directory, which the installer creates.
+# OMARCHY_FEDORA_INSTALL_TIME (epoch seconds, or a date `date -d` reads)
+# overrides it. Prints nothing when neither is known: no other record is old
+# enough to trust (Fedora migration markers, for one, can be written by the
+# very update that runs the catch-up).
 omarchy_fedora_install_time() {
   local state="$1" t
+  if [ -n "${OMARCHY_FEDORA_INSTALL_TIME:-}" ]; then
+    case "$OMARCHY_FEDORA_INSTALL_TIME" in
+      *[!0-9]*) date -d "$OMARCHY_FEDORA_INSTALL_TIME" +%s 2>/dev/null ;;
+      *) echo "$OMARCHY_FEDORA_INSTALL_TIME" ;;
+    esac
+    return 0
+  fi
   t="$(stat -c %W "$state" 2>/dev/null || echo 0)"
   if [ "${t:-0}" -gt 0 ] 2>/dev/null; then
     echo "$t"
-    return 0
   fi
-  t="$(find /var/lib/omarchy-fedora/migrations -maxdepth 1 -type f -printf '%T@\n' 2>/dev/null | sort -n | head -1)"
-  [ -n "$t" ] && echo "${t%.*}"
 }
 
 # When each upstream migration arrived in this checkout: the time of the
@@ -170,21 +177,21 @@ omarchy_fedora_catch_up_candidates() {
   done < <(omarchy_fedora_migration_arrivals "$mdir") | sort
 }
 
-# The catch-up. Prints how many markers it removed (0 when already done, or
-# when the install time is unknown).
+# The catch-up. Prints how many markers it removed (0 when already done).
+# Returns 2 without recording anything when the install time is unknown, so a
+# later update (with OMARCHY_FEDORA_INSTALL_TIME set) can still do it.
 omarchy_fedora_upstream_migrations_catch_up() {
   local mdir="$1" state="$2" since name count=0
   [ -e "$OMARCHY_FEDORA_CATCHUP_MARKER" ] && { echo 0; return 0; }
   [ -d "$state" ] && [ -d "$mdir" ] || { echo 0; return 0; }
   since="$(omarchy_fedora_install_time "$state")"
-  if [ -n "$since" ]; then
-    while read -r name; do
-      [ -n "$name" ] || continue
-      rm -f "$state/$name" && count=$((count + 1))
-    done < <(omarchy_fedora_catch_up_candidates "$mdir" "$state" "$since")
-  fi
+  [ -n "$since" ] || { echo 0; return 2; }
+  while read -r name; do
+    [ -n "$name" ] || continue
+    rm -f "$state/$name" && count=$((count + 1))
+  done < <(omarchy_fedora_catch_up_candidates "$mdir" "$state" "$since")
   mkdir -p "$(dirname "$OMARCHY_FEDORA_CATCHUP_MARKER")"
-  printf 'install-time=%s rerun=%s date=%s\n' "${since:-unknown}" "$count" "$(date -Is)" >"$OMARCHY_FEDORA_CATCHUP_MARKER"
+  printf 'install-time=%s rerun=%s date=%s\n' "$since" "$count" "$(date -Is)" >"$OMARCHY_FEDORA_CATCHUP_MARKER"
   echo "$count"
 }
 
@@ -200,7 +207,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = catch-up ]; then
     exit 0
   fi
   _since="$(omarchy_fedora_install_time "$_state")"
-  [ -n "$_since" ] || { echo "Could not tell when this install was made; the catch-up would rerun nothing."; exit 0; }
+  [ -n "$_since" ] || { echo "Could not tell when this install was made (the filesystem does not record creation times). Rerun with OMARCHY_FEDORA_INSTALL_TIME=YYYY-MM-DD."; exit 0; }
   echo "Installed: $(date -d "@$_since" '+%Y-%m-%d %H:%M')"
   mapfile -t _names < <(omarchy_fedora_catch_up_candidates "$_mdir" "$_state" "$_since")
   echo "The next 'omarchy update' will run ${#_names[@]} upstream migration(s) that were marked done without running:"

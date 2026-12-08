@@ -42,10 +42,12 @@ REWRITES = {
     "omarchy-update-restart": [
         (
             r"\bpacman -Qo\b",
-            "rpm -qf",
-            "Ask rpm which package owns the running kernel's modules. Without "
-            "pacman the check always failed, so every update asked to reboot "
-            "for a kernel update.",
+            "omarchy-fedora-kernel-current",
+            "Upstream asks pacman whether the running kernel's modules are "
+            "still owned; an Arch kernel upgrade replaces the kernel in place, "
+            "so they are not. dnf keeps old kernels, so that test never fires "
+            "on Fedora. The helper (fedora/overlay/helpers) instead succeeds "
+            "only while the running kernel is the newest one installed.",
         ),
     ],
 }

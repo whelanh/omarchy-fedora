@@ -36,6 +36,12 @@ TARGET_USER=""
 NVIDIA=0
 INSTALL_FIRSTPARTY=1
 UPDATE_MODE=0
+# --bootstrap-update: install only the files `omarchy update` runs on (the
+# Omarchy tree, the update overlay, CLI wiring and shims). No packages change:
+# fedora/scripts/update.sh uses it to hand an older install over to upstream's
+# omarchy-update, which then takes its snapshot before the package step does
+# the full `install.sh --update`.
+BOOTSTRAP_UPDATE=0
 SESSION_CHOOSER=0
 SESSION_CHOOSER_EXPLICIT=0
 KEEP_DISPLAY_MANAGER=0
@@ -59,6 +65,7 @@ for arg in "$@"; do
     --dry-run)       DRY_RUN=1 ;;
     --no-firstparty) INSTALL_FIRSTPARTY=0 ;;
     --update)        UPDATE_MODE=1 ;;
+    --bootstrap-update) UPDATE_MODE=1; BOOTSTRAP_UPDATE=1 ;;
     --user)          TARGET_USER="__NEXT__" ;;
     --nvidia)        NVIDIA=1 ;;
     --with-session-chooser)    SESSION_CHOOSER=1; SESSION_CHOOSER_EXPLICIT=1 ;;
@@ -1954,6 +1961,18 @@ main() {
   verify_prereqs
   [ "$DRY_RUN" = 1 ] && { log "dry-run complete (no changes made)"; exit 0; }
 
+  if [ "$BOOTSTRAP_UPDATE" = 1 ]; then
+    log "== Installing the update flow only (no package changes) =="
+    install_omarchy_tree
+    install_omarchy_update_overlay
+    install_omarchy_bin
+    install_omarchy_pkg_shims
+    install_omarchy_fingerprint_shim
+    restorecon_paths
+    log "== Update flow installed =="
+    return 0
+  fi
+
   if [ "$UPDATE_MODE" = 1 ]; then
     log "== Update mode: skipping repository setup (repos persist); backfilling packages =="
     backfill_packages
@@ -1978,9 +1997,9 @@ main() {
   install_omarchy_sddm_theme
   install_omarchy_sddm_chooser
   configure_sddm_login
+  install_omarchy_update_overlay
   install_omarchy_bin
   install_omarchy_lock_pam
-  install_omarchy_update_overlay
   install_omarchy_pkg_shims
   install_omarchy_fingerprint_shim
   install_omarchy_profile

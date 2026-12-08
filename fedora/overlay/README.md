@@ -2,30 +2,35 @@
 
 `omarchy update` on Fedora runs **upstream's own `bin/omarchy-update`**: its
 screens, logging, sudo keepalive, snapshot, migrations, mise step and restart
-prompt. Only the steps that drive pacman are replaced. The vendored
-`upstream/` tree is never edited. `install.sh` (and so every `omarchy update`)
-generates the replacements and installs them into `/usr/share/omarchy/bin`
-after copying the tree.
+prompt. Only the steps that drive pacman are replaced. Building the overlay
+reads the vendored `upstream/` tree and never edits it: `install.sh` (and so
+every `omarchy update`) generates the replacements in a staging directory and
+installs them into `/usr/share/omarchy/bin` after copying the tree. (The
+update's package step can still refresh `upstream/` itself: a git checkout
+fast-forwards, and an archive install downloads upstream's tarball.)
 
 There are two kinds of replacement:
 
 | Kind | Where | Used for |
 |---|---|---|
 | Whole-file override | `bin/<name>` | Steps that are pacman/Arch-only end to end: keyring, AUR, orphans, cache prune, Apple Silicon graphics, the mkinitcpio log check, and the package step itself |
-| Targeted rewrite | `rewrites.py` | Scripts that are distro-neutral except for a pacman call or two: `omarchy-update` (AUR check, `script` guard, support link) and `omarchy-update-restart` (kernel ownership via `rpm -qf`) |
+| Targeted rewrite | `rewrites.py` | Scripts that are distro-neutral except for a pacman call or two: `omarchy-update` (AUR check, `script` guard, support link) and `omarchy-update-restart` (the kernel check, via `helpers/omarchy-fedora-kernel-current`) |
+| Helper | `helpers/<name>` | Fedora-only commands the rewrites call, installed alongside: `omarchy-fedora-kernel-current` succeeds while the running kernel is the newest one installed (dnf keeps old kernels, so upstream's "pacman no longer owns the running kernel" test never fires on Fedora) |
 
 `@OMARCHY_FEDORA_ROOT@` in an override is replaced with the checkout's path.
-An override holds only the Fedora body: its `# omarchy:` metadata (summary,
-args, `requires-sudo`) is copied from upstream's current file when it is
-built, so it never falls behind.
+An override holds the Fedora body and a Fedora `# omarchy:summary=` saying
+what the command does on Fedora (that is what `omarchy ... --help` shows).
+The rest of its metadata (args, `requires-sudo`, `hidden`) is copied from
+upstream's current file when it is built, so it never falls behind.
 
 ## Keeping it in step with upstream
 
 Nothing has to be done by hand when upstream edits a script the overlay
 replaces:
 
-- Overrides copy upstream's metadata at build time, and their bodies are the
-  Fedora behaviour, which upstream's edits to the pacman version do not change.
+- Overrides copy upstream's metadata (apart from their own summary) at build
+  time, and their bodies are the Fedora behaviour, which upstream's edits to
+  the pacman version do not change.
 - Rewrites match the Arch command itself (`pacman -Qo`, `pacman -Qem`, the
   Discord link), not the line around it, so they keep applying when upstream
   reshapes the code. Replayed against all 20 upstream versions of these

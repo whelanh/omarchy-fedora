@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# omarchy:summary=Skipped on Fedora: dnf verifies repository keys itself
+
 # omarchy-fedora overlay: Fedora has no pacman keyring. dnf imports each
 # repository's GPG key when the repo is enabled and checks it on every
 # transaction, so there is nothing to refresh before the package step.

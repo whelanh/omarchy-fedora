@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# omarchy:summary=Skipped on Fedora: dracut reports initramfs failures in the dnf output
+
 # omarchy-fedora overlay: upstream looks for a failed mkinitcpio run in the
 # update log. Fedora builds the initramfs with dracut from kernel-install
 # during the dnf transaction, which reports its own failures there.

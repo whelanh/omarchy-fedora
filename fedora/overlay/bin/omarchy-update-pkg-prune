@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# omarchy:summary=Report orphaned snapper snapshot metadata before the pre-update snapshot (Fedora keeps no package cache to prune)
+
 # omarchy-fedora overlay. Upstream prunes pacman's package cache here, before
 # the pre-update snapshot. dnf keeps no package cache by default
 # (keepcache=0), so there is nothing to prune. This step instead reports
