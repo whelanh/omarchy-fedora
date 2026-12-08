@@ -150,6 +150,28 @@ t "shim passes through unmapped names" bash -c '
   . fedora/scripts/lib/pkg.sh
   [[ "$(_omarchy_pkg_resolve tailscale)" == "fedora|tailscale||||" ]]
 '
+# A repo whose signing key is not imported yet (e.g. Tailscale's) makes dnf
+# ask "Is this ok [y/N]". The picker hides dnf's stderr and fzf owns the
+# terminal, so dnf must never read the terminal: otherwise it blocks on an
+# invisible prompt and the picker sits at 0/0. The stub fails if dnf is not
+# told --assumeno or if it can read the "y" piped into the picker.
+t "package picker lists without letting dnf prompt" bash -c '
+  . fedora/scripts/lib/pkg.sh
+  dnf() { [[ " $* " == *" --assumeno "* ]] || return 1; read -r -t 1 _ && return 1; echo pkg-a; }
+  fzf() { head -n1; }
+  _omarchy_dnf() { echo "$*" > "$TMPDIR_PICK/installed"; }
+  export TMPDIR_PICK=$(mktemp -d)
+  echo y | omarchy_pkg_install_tui
+  [[ $(cat "$TMPDIR_PICK/installed") == "install -y pkg-a" ]]
+'
+# If dnf fails to load a repo, the picker must say why instead of looking empty.
+t "package picker surfaces dnf listing errors" bash -c '
+  . fedora/scripts/lib/pkg.sh
+  dnf() { echo "Failed to download metadata for repository trk" >&2; return 1; }
+  fzf() { cat >/dev/null; }
+  _omarchy_dnf() { :; }
+  [[ "$(omarchy_pkg_install_tui 2>&1)" == *"repository trk"* ]]
+'
 # Upstream's bin/omarchy-agent-local installs its container packages on demand
 # behind a hardcoded 'pkexec /usr/bin/pacman', which does not exist here. The
 # NVIDIA toolkit cannot be installed from Fedora, so it must not be counted as

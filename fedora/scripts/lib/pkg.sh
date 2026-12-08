@@ -484,7 +484,7 @@ omarchy_pkg_drop() {
 omarchy_pkg_install_tui() {
   local fzf_args=(
     --multi
-    --preview 'dnf info {1}'
+    --preview 'dnf -q --assumeno info {1} </dev/null'
     --preview-label='alt-p: toggle description, alt-j/k: scroll, tab: multi-select'
     --preview-label-pos='bottom'
     --preview-window 'down:65%:wrap'
@@ -494,8 +494,19 @@ omarchy_pkg_install_tui() {
     --color 'pointer:green,marker:green'
   )
 
-  local pkg_names
-  pkg_names="$(dnf repoquery --qf '%{name}\n' 2>/dev/null | sort -u | fzf "${fzf_args[@]}")"
+  # Run the listing non-interactively. A repo whose signing key is not yet
+  # imported (e.g. Tailscale's) makes dnf stop at "Importing OpenPGP key ...
+  # Is this ok [y/N]". With stderr discarded and fzf owning the terminal, that
+  # prompt is invisible, so dnf blocks and the picker sits at 0/0. Declining
+  # skips only that repo; every other repo still lists.
+  # Keep dnf's stderr instead of discarding it, and show it once fzf has
+  # released the terminal. With skip_if_unavailable=false a declined key aborts
+  # the whole listing, and without this the picker would just look empty.
+  local pkg_names dnf_err
+  dnf_err="$(mktemp)"
+  pkg_names="$(dnf -q --assumeno repoquery --qf '%{name}\n' </dev/null 2>"$dnf_err" | sort -u | fzf "${fzf_args[@]}")"
+  [[ -s $dnf_err ]] && cat "$dnf_err" >&2
+  rm -f "$dnf_err"
 
   if [[ -n $pkg_names ]]; then
     local -a pkgs
