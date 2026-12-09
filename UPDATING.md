@@ -126,6 +126,24 @@ before merging, and add a `run` line for a skipped migration that works on
 Fedora. A `run` decision only reaches machines that have not marked the
 migration done yet, so make it in the sync PR.
 
+The report labels a migration **review** when the default rule skips it only
+because it uses the `omarchy-pkg-*` helpers or checks the hardware. Those often
+work on Fedora: the helpers are dnf shims, mapped through
+`fedora/mappings/menu-packages.conf`. Give each one a `run` or `skip` line.
+Before choosing `run`, check two traps (from omedora's rebase notes):
+
+- a **tool swap** (`omarchy-pkg-add new && omarchy-pkg-drop old`) where Fedora
+  cannot install the new tool: the shim skips the unavailable package with a
+  warning, and the drop then removes the old tool, leaving neither;
+- a **hardware branch**: the tests cannot exercise it (their machine fails the
+  check), so read what it changes. PAM, NVIDIA and boot changes rarely carry
+  over from Arch.
+
+`fedora/tests/upstream-migrations-runtime.sh` (part of `static.sh`) runs every
+`run` migration in a sandbox, with a temporary home, the Fedora package shims,
+and stubs for sudo, systemctl and dnf. It fails if one reaches pacman, the AUR
+helpers, mkinitcpio or Limine.
+
 ## Development sync
 
 The live upstream pull is opt-in. With `OMARCHY_FEDORA_UPDATE_UPSTREAM=1` in a

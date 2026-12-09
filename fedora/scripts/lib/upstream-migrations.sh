@@ -228,7 +228,16 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = report ]; then
     [ -f "$_f" ] || continue
     _d="$(omarchy_fedora_upstream_migration_decision "$_f")"
     _why="$(awk -v n="$(basename "$_f")" '$1 == n { sub(/^[^#]*#? ?/, ""); print; exit }' "$OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF" 2>/dev/null)"
-    [ -n "$_why" ] || _why="$(grep -oE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$_f" | sort -u | tr '\n' ' ')$(omarchy_fedora_upstream_migration_indirect "$_f" | sed 's/^./calls &/')"
+    if [ -z "$_why" ]; then
+      _why="$(grep -oE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$_f" | sort -u | tr '\n' ' ')$(omarchy_fedora_upstream_migration_indirect "$_f" | sed 's/^./calls &/')"
+      # Skipped by the default rule only because it goes through the
+      # omarchy-pkg-* helpers (dnf shims on Fedora) or checks the hardware:
+      # it may well work here, so a person decides (a .conf line) instead of
+      # the skip passing unnoticed. The decision itself stays "skip".
+      if [ "$_d" = skip ] && [ -z "$(printf '%s\n' $_why | grep -vxE 'omarchy-pkg-|omarchy-hw-')" ]; then
+        _d=review
+      fi
+    fi
     printf '%-6s %s  %s  [%s]\n' "$_d" "$(basename "$_f")" "$(grep -m1 '^echo' "$_f" | cut -c6- | tr -d '"')" "${_why% }"
   done
 fi
