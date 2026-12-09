@@ -1,10 +1,11 @@
 # Audit: upstream `etc/` on Fedora
 
-Status: **steps 1 and 2 implemented** (9 December 2026), audited against
+Status: **steps 1 to 4 implemented** (9 December 2026), audited against
 upstream `quattro` as of the upstream-sync PR #123.
 `fedora/mappings/upstream-etc.conf` records each verdict below, and
 `install_upstream_etc` installs the "install" files on install and on every
-`omarchy update`. Steps 3 to 5 (Adapt, migrations, Splash) are still open.
+`omarchy update`. The Adapt rows below say how each was resolved. Only the
+journald cap is still held back, and step 5 (Splash) is open.
 
 ## Background
 
@@ -137,19 +138,19 @@ and `session.slice` exist; flatpak is installed)
   grant is harmless, but the helper needs a Fedora override. That is a
   separate gap
 
-### Adapt (9)
+### Adapt (9): how each was resolved
 
-| File | Problem on Fedora | Adaptation |
+| File | Problem on Fedora | Resolution |
 |---|---|---|
-| `cups/cups-files.conf` | `User 209` / `Group 209` is Arch's cups UID; Fedora runs filters as `lp` (4). Copied as is, printing breaks | Apply only the `SystemGroup cups-browsed sys root` change to Fedora's file |
-| `cups/cups-browsed.conf` | Fine alone. It is one set with the three below | Apply together with them |
-| `systemd/system/cups-browsed.service.d/10-omarchy.conf` | Runs cups-browsed as a non-root user, which needs `SystemGroup` above | Apply with the set |
-| `sysusers.d/omarchy-cups-browsed.conf` | Creates that user | Apply with the set, then run `systemd-sysusers` |
-| `systemd/system/ufw.service` | Full override with `ExecStart=/usr/lib/ufw/ufw-init`; Fedora's is `/usr/libexec/ufw/ufw-init`. Copied as is, ufw breaks | Rewrite the path. Also decide the firewall: the port installs ufw (`base.txt`) but firewalld is the enabled firewall and ufw is disabled, unlike upstream |
-| `modprobe.d/omarchy-usb-autosuspend.conf` | `usbcore` is built into Fedora's kernel (`CONFIG_USB=y`), so a modprobe option never applies | `usbcore.autosuspend=-1` on the kernel command line through grubby, where the port already manages kernel arguments |
-| `systemd/logind.conf.d/10-ignore-power-button.conf` | `HandlePowerKey=ignore` assumes Omarchy handles the key. Upstream's desktop does, but the port's SDDM login screen does not, so the power button does nothing there. That was seen on a real machine (9 December), with the login screen not appearing | A power-key binding in the SDDM greeter's Hyprland config (`fedora/sddm/hyprland.lua`), then install the drop-in |
-| `systemd/journald.conf.d/10-omarchy.conf` | `SystemMaxUse=100M`: on its first boot journald vacuumed the older logs, which removed the evidence needed to diagnose a login-screen failure on the same machine | Revisit once the port has a reason to cap the journal; a cap large enough to keep several boots |
-| `NetworkManager/dispatcher.d/90-omarchy-resync-time` | Restarts systemd-timesyncd; Fedora uses chrony, which ships its own NetworkManager dispatcher (`20-chrony-onoffline`) | Nothing to add; counted here because the intent (resync after resume) is already met |
+| `cups/cups-files.conf` | `User 209` / `Group 209` is Arch's cups UID; Fedora runs filters as `lp` (4). Copied as is, printing breaks **Skip.** Upstream no longer installs cups-browsed (it left the base packages, and migration 1788009111 removes it); Fedora ships it disabled, which is the same end state. Running it unprivileged would also need an SELinux label for `/var/cache/cups-browsed` (`var_t`, not writable by the cups domain) |
+| `cups/cups-browsed.conf` | Fine alone. It is one set with the three below **Skip**, with the set |
+| `systemd/system/cups-browsed.service.d/10-omarchy.conf` | Runs cups-browsed as a non-root user, which needs `SystemGroup` above **Skip**, with the set |
+| `sysusers.d/omarchy-cups-browsed.conf` | Creates that user **Skip**, with the set |
+| `systemd/system/ufw.service` | Full override with `ExecStart=/usr/lib/ufw/ufw-init`; Fedora's is `/usr/libexec/ufw/ufw-init`. Copied as is, ufw breaks **Skip.** The port keeps Fedora's firewalld (decided 9 December), which is the enabled firewall; ufw is installed but disabled |
+| `modprobe.d/omarchy-usb-autosuspend.conf` | `usbcore` is built into Fedora's kernel (`CONFIG_USB=y`), so a modprobe option never applies **Install as written.** The file is just as inert on upstream's kernel, where usbcore is built in too (upstream says so in `install/hardware/samsung/galaxy-book4-edge-14.sh`). Upstream sets `usbcore.autosuspend=-1` on the command line only for that board, so a global kernel argument would go beyond upstream |
+| `systemd/logind.conf.d/10-ignore-power-button.conf` | `HandlePowerKey=ignore` assumes Omarchy handles the key. Upstream's desktop does, but the port's SDDM login screen does not, so the power button does nothing there. That was seen on a real machine (9 December), with the login screen not appearing **Install.** `fedora/sddm/hyprland.lua` now binds `XF86PowerOff` to `systemctl poweroff` (polkit allows it for the active greeter session), and the desktop binds it to the power menu as upstream does. Upstream's own greetd greeter has no such binding |
+| `systemd/journald.conf.d/10-omarchy.conf` | `SystemMaxUse=100M`: on its first boot journald vacuumed the older logs, which removed the evidence needed to diagnose a login-screen failure on the same machine **Still held back** (`adapt`). Revisit with a cap large enough to keep several boots |
+| `NetworkManager/dispatcher.d/90-omarchy-resync-time` | Restarts systemd-timesyncd; Fedora uses chrony, which ships its own NetworkManager dispatcher (`20-chrony-onoffline`) **Skip**: nothing to add |
 
 ### Splash (13): decide with the boot-splash work
 
@@ -198,18 +199,19 @@ dispatcher must not be copied as written either; they are counted under Adapt.
 2. **Retire the port's own copies** (`fedora/system/sysctl/*`, the hand-copied
    sudoers, `install_udev`'s upstream loop) in favour of step 1, which fixes
    the sysctl drift.
-3. **Adapt** the cups set, the ufw path (after deciding ufw versus firewalld)
-   and the USB autosuspend kernel argument, as separate small changes.
-4. **Revisit the migrations.** Once the files are in place, re-run
-   `upstream-migrations.sh report` and add `run` lines for the skipped ones
-   whose only blocker was an `etc/` file. Machines that already marked them
-   done get the file from step 1 but not the migration's one-off actions,
-   such as reloading a service. Fold those actions into step 1 instead (it
-   already reloads what it installs).
+3. **Adapt**: done, see the Adapt table. Only the journald cap is left.
+4. **Migrations**: no `run` lines needed. Every machine has already marked
+   the migrations that only waited on an `etc/` file as done: existing installs
+   mark skipped migrations done on each update, and a fresh install marks every
+   shipped one. A `run` line would change nothing. Their effect arrives through
+   step 1 instead, which installs the files and reloads sysctl, tmpfiles, udev
+   and units itself. A future migration of this kind shows up in the sync PR's
+   report and gets a `run` line there, as `1796630073.sh` did.
 5. **Splash** stays with the boot-splash decision.
 
 Risks: logind, oomd and slice drop-ins change system behaviour on every
-machine at its next update. (The power-button and journald drop-ins are held
-back under Adapt after the first real-machine test.) That is the point
+machine at its next update. The power button now opens the power menu on
+the desktop and powers off at the login screen, as before; only a text console
+ignores it. That is the point
 of the exercise, but the release note should list them. Each `omarchy update`
 takes a snapshot first, so a bad drop-in can be rolled back.

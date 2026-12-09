@@ -1424,9 +1424,9 @@ t "Arch-only and Fedora-breaking etc/ files are not installed" bash -c '
   . fedora/scripts/lib/upstream-etc.sh
   for f in mkinitcpio.conf.d/omarchy_hooks.conf limine-entry-tool.d/omarchy-defaults.conf \
            nsswitch.conf cups/cups-files.conf systemd/system/ufw.service \
-           modprobe.d/omarchy-usb-autosuspend.conf systemd/system/plymouth-poweroff.service \
+           systemd/system/plymouth-poweroff.service \
            NetworkManager/dispatcher.d/90-omarchy-resync-time pam.d/omarchy-login \
-           systemd/logind.conf.d/10-ignore-power-button.conf systemd/journald.conf.d/10-omarchy.conf; do
+           systemd/journald.conf.d/10-omarchy.conf; do
     v=$(omarchy_fedora_upstream_etc_verdict "$f")
     [ "$v" != install ] || { echo "$f must not be installed as written"; exit 1; }
   done
@@ -1436,6 +1436,15 @@ t "Arch-only and Fedora-breaking etc/ files are not installed" bash -c '
     v=$(omarchy_fedora_upstream_etc_verdict "$f")
     [ "$v" = install ] || { echo "$f should be installed, is $v"; exit 1; }
   done
+'
+# logind ignores the power key once upstream's drop-in is in; the desktop binds
+# it to the power menu, and the SDDM greeter must bind it too, or the power
+# button does nothing at the login screen (seen on a real machine).
+t "the power key works at the login screen when logind ignores it" bash -c '
+  . fedora/scripts/lib/upstream-etc.sh
+  [ "$(omarchy_fedora_upstream_etc_verdict systemd/logind.conf.d/10-ignore-power-button.conf)" = install ] || exit 0
+  grep -qE "^hl\.bind\(\"XF86PowerOff\", hl\.dsp\.exec_cmd\(\"systemctl poweroff\"\), \{ locked = true \}\)" fedora/sddm/hyprland.lua
+  grep -q "XF86PowerOff" upstream/default/hypr/bindings/utilities.lua
 '
 t "upstream etc/ installs with package modes, is idempotent, and drops removed files" bash -c '
   set -e
