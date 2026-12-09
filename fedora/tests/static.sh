@@ -1425,7 +1425,8 @@ t "Arch-only and Fedora-breaking etc/ files are not installed" bash -c '
   for f in mkinitcpio.conf.d/omarchy_hooks.conf limine-entry-tool.d/omarchy-defaults.conf \
            nsswitch.conf cups/cups-files.conf systemd/system/ufw.service \
            modprobe.d/omarchy-usb-autosuspend.conf systemd/system/plymouth-poweroff.service \
-           NetworkManager/dispatcher.d/90-omarchy-resync-time pam.d/omarchy-login; do
+           NetworkManager/dispatcher.d/90-omarchy-resync-time pam.d/omarchy-login \
+           systemd/logind.conf.d/10-ignore-power-button.conf systemd/journald.conf.d/10-omarchy.conf; do
     v=$(omarchy_fedora_upstream_etc_verdict "$f")
     [ "$v" != install ] || { echo "$f must not be installed as written"; exit 1; }
   done

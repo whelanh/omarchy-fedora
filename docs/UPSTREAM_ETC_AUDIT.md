@@ -40,8 +40,8 @@ Findings that change behaviour today:
 |---|---:|---|
 | Installed | 9 | Already reaches Fedora (5 of them by PR #124) |
 | Drifted | 1 | The port ships its own version, which differs from upstream's |
-| Apply | 68 | Works on Fedora as written: copy it as `omarchy-settings` does |
-| Adapt | 7 | Wanted, but a path, UID or mechanism differs on Fedora |
+| Apply | 66 | Works on Fedora as written: copy it as `omarchy-settings` does |
+| Adapt | 9 | Wanted, but a path, UID or mechanism differs on Fedora |
 | Splash | 13 | Shutdown- and boot-splash plumbing: decide with the splash work |
 | Skip | 14 | Arch-only (mkinitcpio, Limine, pacman), or Fedora has its own mechanism |
 | **Total** | **112** | |
@@ -64,7 +64,7 @@ Findings that change behaviour today:
 |---|---|---|
 | `sysctl.d/99-omarchy-sysctl.conf` | Port: swappiness 150, vfs_cache_pressure 50, page-cluster 0, mtu_probing. Upstream: swappiness 1, page-cluster 0, BBR+fq, watermark boost 0 and scale 125, dirty bytes 64M/256M, mtu_probing | Install upstream's file and drop the port's copy. Fedora also runs swap on zram, which upstream's values are tuned for. `CONFIG_TCP_CONG_BBR=m` autoloads |
 
-### Apply as written (68)
+### Apply as written (66)
 
 Each was checked against Fedora 45: the unit, binary or path it refers to
 exists here, or the file is inert without its hardware or package.
@@ -82,9 +82,8 @@ exists here, or the file is inert without its hardware or package.
   installed
 
 **systemd managers** (systemd-oomd and systemd-resolved are enabled on Fedora)
-- `systemd/journald.conf.d/10-omarchy.conf`
-- `systemd/logind.conf.d/10-ignore-power-button.conf`,
-  `20-inhibit-delay.conf`, `30-lid-external-power.conf`
+- `systemd/logind.conf.d/20-inhibit-delay.conf`,
+  `30-lid-external-power.conf`
 - `systemd/oomd.conf.d/10-omarchy.conf`
 - `systemd/resolved.conf.d/10-disable-multicast.conf`, `20-docker-dns.conf`
 - `systemd/system.conf.d/` (3), `systemd/user.conf.d/` (2)
@@ -138,7 +137,7 @@ and `session.slice` exist; flatpak is installed)
   grant is harmless, but the helper needs a Fedora override. That is a
   separate gap
 
-### Adapt (7)
+### Adapt (9)
 
 | File | Problem on Fedora | Adaptation |
 |---|---|---|
@@ -148,6 +147,8 @@ and `session.slice` exist; flatpak is installed)
 | `sysusers.d/omarchy-cups-browsed.conf` | Creates that user | Apply with the set, then run `systemd-sysusers` |
 | `systemd/system/ufw.service` | Full override with `ExecStart=/usr/lib/ufw/ufw-init`; Fedora's is `/usr/libexec/ufw/ufw-init`. Copied as is, ufw breaks | Rewrite the path. Also decide the firewall: the port installs ufw (`base.txt`) but firewalld is the enabled firewall and ufw is disabled, unlike upstream |
 | `modprobe.d/omarchy-usb-autosuspend.conf` | `usbcore` is built into Fedora's kernel (`CONFIG_USB=y`), so a modprobe option never applies | `usbcore.autosuspend=-1` on the kernel command line through grubby, where the port already manages kernel arguments |
+| `systemd/logind.conf.d/10-ignore-power-button.conf` | `HandlePowerKey=ignore` assumes Omarchy handles the key. Upstream's desktop does, but the port's SDDM login screen does not, so the power button does nothing there. That was seen on a real machine (9 December), with the login screen not appearing | A power-key binding in the SDDM greeter's Hyprland config (`fedora/sddm/hyprland.lua`), then install the drop-in |
+| `systemd/journald.conf.d/10-omarchy.conf` | `SystemMaxUse=100M`: on its first boot journald vacuumed the older logs, which removed the evidence needed to diagnose a login-screen failure on the same machine | Revisit once the port has a reason to cap the journal; a cap large enough to keep several boots |
 | `NetworkManager/dispatcher.d/90-omarchy-resync-time` | Restarts systemd-timesyncd; Fedora uses chrony, which ships its own NetworkManager dispatcher (`20-chrony-onoffline`) | Nothing to add; counted here because the intent (resync after resume) is already met |
 
 ### Splash (13): decide with the boot-splash work
@@ -207,8 +208,8 @@ dispatcher must not be copied as written either; they are counted under Adapt.
    already reloads what it installs).
 5. **Splash** stays with the boot-splash decision.
 
-Risks: logind, journald, oomd and slice drop-ins change system behaviour on
-every machine at its next update (for example, the power button stops
-powering off and Hyprland handles it instead, as on Arch). That is the point
+Risks: logind, oomd and slice drop-ins change system behaviour on every
+machine at its next update. (The power-button and journald drop-ins are held
+back under Adapt after the first real-machine test.) That is the point
 of the exercise, but the release note should list them. Each `omarchy update`
 takes a snapshot first, so a bad drop-in can be rolled back.
