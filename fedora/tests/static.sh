@@ -1740,6 +1740,24 @@ t "overlay overrides take their metadata from upstream (a Fedora summary aside)"
   grep -q "^# omarchy:summary=Skipped on Fedora" "$out/omarchy-update-orphan-pkgs"
   grep -q "^# omarchy:summary=Report orphaned snapper" "$out/omarchy-update-pkg-prune"
 '
+# Fedora has no locale.gen: the language menu's locale comes from a
+# glibc-langpack-<language> package, which the override installs only when the
+# locale is missing, and only for a code from the registries.
+t "omarchy-locale-generate installs the language's glibc langpack on Fedora" bash -c '
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  printf "#!/bin/bash\ncat %s/have\n" "$d" > "$d/list"
+  printf "#!/bin/bash\necho \"\$*\" >> %s/log\n[[ \$* == glibc-langpack-de ]] && echo de_DE.utf8 >> %s/have\nexit 0\n" "$d" "$d" > "$d/dnf"
+  chmod +x "$d/list" "$d/dnf"; echo en_US.utf8 > "$d/have"; : > "$d/log"
+  export OMARCHY_LOCALE_REGISTRY=upstream/default/i18n/locales.json OMARCHY_REGION_REGISTRY=upstream/default/i18n/regions.json \
+         OMARCHY_FEDORA_LOCALE_LIST=$d/list OMARCHY_FEDORA_LOCALE_DNF=$d/dnf
+  g=fedora/overlay/bin/omarchy-locale-generate
+  $g en && [ ! -s "$d/log" ] || exit 1
+  $g de && [ "$(cat "$d/log")" = glibc-langpack-de ] || exit 1
+  ! $g fr 2>/dev/null && ! $g "de;x" 2>/dev/null && ! $g zz 2>/dev/null || exit 1
+  [ "$(wc -l < "$d/log")" = 2 ]
+  # every registry locale has a langpack name of this shape
+  jq -er "[.[].locale | test(\"^[a-z]{2,3}_[A-Z]{2}\\\\.UTF-8$\")] | all" upstream/default/i18n/locales.json upstream/default/i18n/regions.json >/dev/null
+'
 t "overlay rewrites follow the command, not the line around it" python3 -B -c "
 import sys
 sys.path.insert(0, 'fedora/scripts/lib')
