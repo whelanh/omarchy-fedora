@@ -98,6 +98,21 @@ jobs:
             else
               echo 'None.'
             fi
+            echo
+            echo '### New upstream etc/ files (omarchy-settings)'
+            echo
+            mapfile -t etc_new < <(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'upstream/etc/' | sed 's|^upstream/etc/||')
+            if (( ${#etc_new[@]} )); then
+              echo 'Each needs a verdict in `fedora/mappings/upstream-etc.conf` (`unlisted` fails the static tests; a directory line may already cover it):'
+              echo
+              echo '```'
+              for f in "${etc_new[@]}"; do
+                printf '%-8s %s\n' "$(bash -c '. fedora/scripts/lib/upstream-etc.sh; omarchy_fedora_upstream_etc_verdict "$1"' _ "$f")" "$f"
+              done
+              echo '```'
+            else
+              echo 'None.'
+            fi
             echo 'NOTES_EOF'
           } >> "$GITHUB_OUTPUT"
 

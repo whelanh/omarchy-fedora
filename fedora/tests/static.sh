@@ -1093,19 +1093,6 @@ for line in ('%{_bindir}/ssh-tpm-agent\n',
 assert '%systemd_user_post' not in spec, 'omarchy-security-ssh-agent enables the socket per user, on TPM computers only'
 assert '%{url}/releases/download/v%{version}/' in spec, 'must follow the upstream release tag'
 "
-# On Arch, upstream's etc/udev/rules.d arrive with omarchy-settings; the port
-# copies them from the tree. ssh-tpm-agent needs 71-omarchy-tpm-uaccess.rules
-# to open /dev/tpmrm0 (owned by tss), and upstream's migration waits for it.
-t "install_udev installs upstream's udev rules and the port's" bash -c '
-  set -e
-  fn=$(sed -n "/^install_udev() {/,/^}/p" fedora/scripts/install.sh)
-  grep -qF "\$UPSTREAM/etc/udev/rules.d" <<<"$fn"
-  grep -qF "\$OMARCHY_ROOT/fedora/system/udev" <<<"$fn"
-  grep -qF "rm -f /etc/udev/rules.d/*-omarchy-*.rules" fedora/scripts/uninstall.sh
-  for f in upstream/etc/udev/rules.d/*.rules fedora/system/udev/*.rules; do
-    case "${f##*/}" in *-omarchy-*.rules) ;; *) echo "uninstall misses $f"; exit 1 ;; esac
-  done
-'
 t "ssh-tpm-agent resolves from the COPR" bash -c '
   python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx ssh-tpm-agent
 '
@@ -1415,6 +1402,61 @@ assert 'btrfs-assistant install failed (snapshots still work via snapper)' in sr
     'a GUI failure must not abort the snapshot setup'
 "
 t "mapped: btrfs-assistant" python3 fedora/scripts/lib/resolve.py --package btrfs-assistant
+
+echo "== Upstream's etc/ (omarchy-settings) is installed, minus reviewed exceptions =="
+# Arch installs upstream/etc whole through omarchy-settings; install.sh does the
+# same for every file fedora/mappings/upstream-etc.conf marks "install"
+# (docs/UPSTREAM_ETC_AUDIT.md). A file upstream adds must get a verdict in the
+# upstream-sync PR, the way a new base package needs a mapping.
+t "every upstream etc/ file has a verdict, and every verdict a file" \
+  bash fedora/scripts/lib/upstream-etc.sh check
+t "install.sh installs upstream's etc/ on install and on update" bash -c '
+  set -e
+  main=$(sed -n "/^main() {/,/^}/p" fedora/scripts/install.sh)
+  grep -qx "  install_upstream_etc" <<<"$main"
+  fn=$(sed -n "/^install_upstream_etc() {/,/^}/p" fedora/scripts/install.sh)
+  grep -qF "omarchy_fedora_upstream_etc_install \"\$UPSTREAM/etc\"" <<<"$fn"
+  ! grep -qE "^(install_sysctl|install_omarchy_sudoers|install_omarchy_profile)\(\)" fedora/scripts/install.sh
+  ! [ -e fedora/system/sysctl ]
+  grep -qF "/var/lib/omarchy-fedora/upstream-etc.list" fedora/scripts/uninstall.sh
+'
+t "Arch-only and Fedora-breaking etc/ files are not installed" bash -c '
+  . fedora/scripts/lib/upstream-etc.sh
+  for f in mkinitcpio.conf.d/omarchy_hooks.conf limine-entry-tool.d/omarchy-defaults.conf \
+           nsswitch.conf cups/cups-files.conf systemd/system/ufw.service \
+           modprobe.d/omarchy-usb-autosuspend.conf systemd/system/plymouth-poweroff.service \
+           NetworkManager/dispatcher.d/90-omarchy-resync-time pam.d/omarchy-login; do
+    v=$(omarchy_fedora_upstream_etc_verdict "$f")
+    [ "$v" != install ] || { echo "$f must not be installed as written"; exit 1; }
+  done
+  for f in xkb/rules/evdev xkb/symbols/omarchy sysctl.d/99-omarchy-sysctl.conf \
+           udev/rules.d/71-omarchy-accel-uaccess.rules sudoers.d/omarchy-theme-browser \
+           profile.d/omarchy.sh systemd/user/app-models.slice; do
+    v=$(omarchy_fedora_upstream_etc_verdict "$f")
+    [ "$v" = install ] || { echo "$f should be installed, is $v"; exit 1; }
+  done
+'
+t "upstream etc/ installs with package modes, is idempotent, and drops removed files" bash -c '
+  set -e
+  root=$(mktemp -d); trap "rm -rf \"\$root\"" EXIT
+  src=$(mktemp -d); trap "rm -rf \"\$root\" \"\$src\"" EXIT
+  cp -a upstream/etc/. "$src/"
+  export OMARCHY_FEDORA_ETC_ROOT="$root"
+  . fedora/scripts/lib/upstream-etc.sh
+  omarchy_fedora_upstream_etc_install "$src" >/dev/null
+  [ -f "$root/etc/xkb/symbols/omarchy" ]
+  [ -f "$root/etc/sysctl.d/99-omarchy-desktop.conf" ]
+  [ ! -e "$root/etc/nsswitch.conf" ] && [ ! -e "$root/etc/mkinitcpio.conf.d" ]
+  [ "$(stat -c %a "$root/etc/NetworkManager/dispatcher.d/90-omarchy-wifi-powersave")" = 755 ]
+  if command -v visudo >/dev/null 2>&1; then
+    [ "$(stat -c %a "$root/etc/sudoers.d/omarchy-sudo-timeout")" = 440 ]
+  fi
+  [ -z "$(omarchy_fedora_upstream_etc_install "$src")" ]
+  rm "$src/sysctl.d/99-omarchy-nmi-watchdog.conf"
+  out=$(omarchy_fedora_upstream_etc_install "$src")
+  grep -qF "removed /etc/sysctl.d/99-omarchy-nmi-watchdog.conf" <<<"$out"
+  [ ! -e "$root/etc/sysctl.d/99-omarchy-nmi-watchdog.conf" ]
+'
 
 echo "== Updater detects orphaned snapper metadata =="
 # A subvolume removed without its info.xml leaves snapper logging

@@ -341,22 +341,24 @@ _systemctl_daemon_reload() {
   if (( EUID == 0 )); then systemctl daemon-reload; else sudo systemctl daemon-reload; fi
 }
 
-install_sysctl() {
-  local src="$OMARCHY_ROOT/fedora/system/sysctl"
-  [ -d "$src" ] && cp_system_files "$src" /etc/sysctl.d/
+# The port's own udev rules. Upstream's (etc/udev/rules.d) arrive with the
+# rest of its etc/ tree in install_upstream_etc.
+install_udev() {
+  local src="$OMARCHY_ROOT/fedora/system/udev"
+  [ -d "$src" ] && cp_system_files "$src" /etc/udev/rules.d/
+  _reload_udev
 }
 
-# Upstream's own rules (etc/udev/rules.d: TPM and NPU uaccess, the kyber I/O
-# scheduler, NVMe APST latency, Wi-Fi power save on AC/battery) reach Arch
-# through the omarchy-settings package; here they are copied from the tree, as
-# that package would, followed by the port's own. Upstream migrations wait for
-# some of them (71-omarchy-tpm-uaccess.rules gates the ssh-tpm-agent one).
-install_udev() {
-  local src
-  for src in "$UPSTREAM/etc/udev/rules.d" "$OMARCHY_ROOT/fedora/system/udev"; do
-    [ -d "$src" ] && cp_system_files "$src" /etc/udev/rules.d/
-  done
-  _reload_udev
+# Upstream's etc/ tree, which Arch installs whole through the omarchy-settings
+# package: sysctl/tmpfiles/systemd/udev drop-ins, sudoers grants, NetworkManager,
+# PipeWire and XKB config. Every file fedora/mappings/upstream-etc.conf marks
+# "install"; a file a previous run installed that upstream dropped is removed.
+# See fedora/scripts/lib/upstream-etc.sh and docs/UPSTREAM_ETC_AUDIT.md.
+install_upstream_etc() {
+  log "== Installing upstream's etc/ (omarchy-settings) =="
+  # shellcheck source=lib/upstream-etc.sh
+  . "$OMARCHY_ROOT/fedora/scripts/lib/upstream-etc.sh"
+  omarchy_fedora_upstream_etc_install "$UPSTREAM/etc"
 }
 
 install_dracut() {
@@ -1049,34 +1051,6 @@ install_omarchy_lock_pam() {
   fi
 }
 
-# Set OMARCHY_PATH for login shells by sourcing the upstream env-bootstrap from
-# /etc/profile.d (system-wide), mirroring upstream's /etc/profile.d/omarchy.sh.
-install_omarchy_profile() {
-  [ "$COPY_OMARCHY" = 1 ] || return 0
-  local bootstrap=/usr/share/omarchy/default/bash/env-bootstrap
-  [ -f "$bootstrap" ] || { warn "no env-bootstrap at $bootstrap; skipping profile wiring"; return 0; }
-
-  log "== Installing /etc/profile.d/omarchy.sh =="
-  local live_dest=/etc/profile.d/omarchy.sh
-  if (( EUID == 0 )); then
-    cat > "$live_dest" <<EOF
-# Omarchy Quattro (Fedora) - shell environment. Sources the upstream
-# env-bootstrap which defines OMARCHY_PATH and PATH adjustments.
-if [ -f "$bootstrap" ]; then
-  . "$bootstrap"
-fi
-EOF
-  else
-    sudo tee "$live_dest" >/dev/null <<EOF
-# Omarchy Quattro (Fedora) - shell environment. Sources the upstream
-# env-bootstrap which defines OMARCHY_PATH and PATH adjustments.
-if [ -f "$bootstrap" ]; then
-  . "$bootstrap"
-fi
-EOF
-  fi
-}
-
 # Fedora's uwsm (nett00n/hyprland COPR) ships only the `uwsm app` subcommand,
 # not the legacy `uwsm-app` entry point that Omarchy's scripts (o.launch,
 # omarchy-launch-terminal, AppLibrary, webapps/tuis) all call. Install a
@@ -1392,31 +1366,6 @@ install_omarchy_version() {
     printf '%s\n' "$ver" > /usr/share/omarchy/version
   else
     printf '%s\n' "$ver" | sudo tee /usr/share/omarchy/version >/dev/null
-  fi
-}
-
-# Upstream Omarchy grants the browser-accent helper passwordless sudo via
-# /etc/sudoers.d/omarchy-theme-browser; without it every theme switch stalls on
-# a password prompt. Ship the rule from the installed tree when present.
-install_omarchy_sudoers() {  [ "$COPY_OMARCHY" = 1 ] || return 0
-
-  local sudoers_src=/usr/share/omarchy/etc/sudoers.d/omarchy-theme-browser
-  [ -f "$sudoers_src" ] || { warn "no sudoers rule shipped at $sudoers_src"; return 0; }
-  command -v visudo >/dev/null 2>&1 || { warn "visudo not found; skipping sudoers rule"; return 0; }
-
-  visudo -c -f "$sudoers_src" >/dev/null 2>&1 || { warn "skipping invalid sudoers source $sudoers_src"; return 0; }
-
-  local sudoers_dest=/etc/sudoers.d/omarchy-theme-browser
-  if [ -f "$sudoers_dest" ] && ! visudo -c -f "$sudoers_dest" >/dev/null 2>&1; then
-    warn "skipping bad existing $sudoers_dest; fix it manually"
-    return 0
-  fi
-
-  log "== Installing $sudoers_dest =="
-  if (( EUID == 0 )); then
-    install -Dm 0440 -o root -g root "$sudoers_src" "$sudoers_dest"
-  else
-    sudo install -Dm 0440 -o root -g root "$sudoers_src" "$sudoers_dest"
   fi
 }
 
@@ -1988,8 +1937,8 @@ main() {
     install_packages
   fi
   install_systemd_units
-  install_sysctl
   install_udev
+  install_upstream_etc
   install_dracut
   install_omarchy_kms_drivers
   enable_services
@@ -2009,10 +1958,8 @@ main() {
   install_omarchy_lock_pam
   install_omarchy_pkg_shims
   install_omarchy_fingerprint_shim
-  install_omarchy_profile
   install_uwsm_app_shim
   install_omarchy_chromium_compat
-  install_omarchy_sudoers
   install_omarchy_fonts
   install_omarchy_plymouth_theme
   install_omarchy_version
