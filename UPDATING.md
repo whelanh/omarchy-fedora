@@ -80,12 +80,18 @@ and system settings. On Fedora they run through upstream's own
   that decision wins;
 - **otherwise skipped** when it drives pacman or the AUR (including the
   `omarchy-pkg-*` helpers), Arch boot tooling (mkinitcpio, Limine, Plymouth,
-  systemd-boot), or hardware support, or when it can defer with `exit 75`.
+  systemd-boot), or hardware support scripts that install drivers or change
+  boot settings (`install/hardware`, `omarchy-boot-*`), or when it can defer
+  with `exit 75`.
   Upstream's `omarchy-migrate` stops at a deferral, and most deferring
   migrations wait for files from the `omarchy-settings` package that Fedora
   does not install yet. One that waits forever would hold back every later
   migration;
-- **otherwise run.**
+- **otherwise run.** That includes hardware fixes that only check the
+  machine (`omarchy-hw-*`) and change config: nothing in them drives Arch
+  tooling, and on other hardware they do nothing. One that fails on Fedora
+  stops the update like any failed migration; add a `skip` line for it, and
+  the update's snapshot is the way back.
 
 Skipped migrations are marked done before `omarchy-migrate` runs. A fresh
 install marks every shipped migration done, as upstream's first install does.
@@ -127,17 +133,18 @@ Fedora. A `run` decision only reaches machines that have not marked the
 migration done yet, so make it in the sync PR.
 
 The report labels a migration **review** when the default rule skips it only
-because it uses the `omarchy-pkg-*` helpers or checks the hardware. Those often
-work on Fedora: the helpers are dnf shims, mapped through
-`fedora/mappings/menu-packages.conf`. Give each one a `run` or `skip` line.
-Before choosing `run`, check two traps (from omedora's rebase notes):
+because it uses the `omarchy-pkg-*` helpers. Those often work on Fedora: the
+helpers are dnf shims, mapped through `fedora/mappings/menu-packages.conf`.
+Give each one a line in the sync PR:
 
-- a **tool swap** (`omarchy-pkg-add new && omarchy-pkg-drop old`) where Fedora
-  cannot install the new tool: the shim skips the unavailable package with a
-  warning, and the drop then removes the old tool, leaving neither;
-- a **hardware branch**: the tests cannot exercise it (their machine fails the
-  check), so read what it changes. PAM, NVIDIA and boot changes rarely carry
-  over from Arch.
+- **run** when every package it adds installs on Fedora (a Fedora name, a
+  mapping, or our COPR);
+- **skip** when a package it adds does not, or when the base manifest and a
+  Fedora migration already deliver the change. Say which in the reason.
+  Watch for a **tool swap** (`omarchy-pkg-add new && omarchy-pkg-drop old`,
+  from omedora's rebase notes): if Fedora cannot install the new tool, the
+  shim skips it with a warning and the drop then removes the old one, leaving
+  neither. That failure is silent, so it is decided here, not found later.
 
 `fedora/tests/upstream-migrations-runtime.sh` (part of `static.sh`) runs every
 `run` migration in a sandbox, with a temporary home, the Fedora package shims,

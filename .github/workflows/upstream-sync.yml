@@ -90,7 +90,7 @@ jobs:
             echo
             mapfile -t new < <(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'upstream/migrations/*.sh')
             if (( ${#new[@]} )); then
-              echo 'How Fedora decides each one (`skip` is marked done; add a `run` line to `fedora/mappings/upstream-migrations.conf` for one that works on Fedora). **`review`** is skipped too, but only because it installs packages (`omarchy-pkg-*`, dnf shims here) or checks the hardware: read it and add a `run` or `skip` line before merging:'
+              echo 'How Fedora decides each one (`skip` is marked done; add a `run` line to `fedora/mappings/upstream-migrations.conf` for one that works on Fedora). **`review`** is skipped too, but only because it installs packages (`omarchy-pkg-*`, dnf shims here): add a `run` line if every package it adds installs on Fedora, otherwise `skip` with the reason (see UPDATING.md):'
               echo
               echo '```'
               bash fedora/scripts/lib/upstream-migrations.sh report "${new[@]}"

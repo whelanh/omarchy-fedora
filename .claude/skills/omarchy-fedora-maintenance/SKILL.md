@@ -121,11 +121,15 @@ it `skip`, with a reason. Machines mark skipped migrations as done, so turning
 a skip into a `run` later changes nothing on them. Deliver the effect through
 `install.sh` instead.
 
-The report's **review** label means the default rule skipped it only for
-`omarchy-pkg-*` or `omarchy-hw-*`: decide it in the sync PR, checking the
-tool-swap and hardware-branch traps described in `UPDATING.md`. Do not make
-hardware migrations run by default. The sandbox cannot reach their hardware
-branch, and the owner's laptop is a hybrid NVIDIA machine.
+Hardware fixes that only check the machine (`omarchy-hw-*`) run by default
+(decided 10 December 2026). The owner's view: run them, and add a `skip` line
+if one fails. Read them rather than judging by the title: the NVIDIA and
+fingerprint-PAM ones that looked risky turned out to be no-ops or identical
+on Fedora (the port uses upstream's fingerprint PAM setup unchanged). The
+report's **review** label means the default rule skipped a migration only for
+`omarchy-pkg-*`: decide it in the sync PR by the rule in `UPDATING.md`. It
+does not stay pending: an unanswered review is marked done as a skip at the
+next update.
 `fedora/tests/upstream-migrations-runtime.sh` runs every `run` migration in a
 sandbox and fails on any call to an Arch tool. Run it with `-v` and the files
 you are about to mark `run`.
