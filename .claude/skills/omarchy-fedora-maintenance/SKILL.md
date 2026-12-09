@@ -10,6 +10,38 @@ procedures. Steps marked **(Phase 2)** change once the Channels design in
 `docs/CHANNELS_DESIGN.md` ships and the port is installed from an RPM instead
 of the checkout: revise them then.
 
+## Check omedora first
+
+`~/Downloads/omedora` (github.com/AndrewGaspar/omedora) is a Fedora port of
+Omarchy 4 that works well, and it has usually met an upstream change before
+this port does. Before designing a Fedora answer, see how it handled the
+same thing (`git -C ~/Downloads/omedora pull` first; cite `path:line`).
+
+The philosophies differ, so translate rather than copy:
+
+| | omedora | this port |
+|---|---|---|
+| Upstream | fork, rebased onto pinned releases | `upstream/` vendored unedited, synced nightly |
+| Fedora changes | edits upstream files in place (dispatch at the top of `bin/` scripts, gates inside migrations) | shims outside `upstream/`: `fedora/overlay`, `fedora/mappings`, `install.sh` |
+| Delivery | RPMs (`omedora-settings.spec`) | checkout plus `install.sh` (RPM channels are Phase 2) |
+
+Where to look (paths inside the clone; its own docs live in an `omedora/`
+folder, e.g. `~/Downloads/omedora/omedora/rebase-workflow.md`). Not to be
+confused with omadora (elpritchos), a curated Fedora setup that does not aim to
+reproduce Omarchy faithfully, and is not a reference for this port:
+
+- `omedora/rebase-workflow.md`: its checklist for each upstream change type
+  (new package, `etc/` drop-in, migration, tool swap), the most reusable part.
+- `omedora/architecture.md`, `omedora/update-and-upgrade.md`,
+  `omedora/packages.md` (package tiers: Fedora, RPM Fusion, COPR, Flathub).
+- `omedora/testing.md` and `test/`, such as `test/migration-gating-test.sh`,
+  which `fedora/tests/upstream-migrations-runtime.sh` is adapted from.
+- `bin/fedora/`: Fedora versions of upstream commands (package helpers,
+  `locale-generate`, `setup-lock`, `update-system-pkgs`).
+- `omedora/packaging/copr` and the specs: how it packages for COPR.
+- `omedora/CHANGELOG.md`: grep it for an upstream migration or feature
+  name to find how it was handled.
+
 ## How a change reaches the machine (Phase 2)
 
 `omarchy update` runs upstream's `bin/omarchy-update`, whose package step is

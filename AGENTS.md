@@ -5,7 +5,15 @@
 Projects that solved a similar problem, worth reading on GitHub (`gh`) before
 writing code; cite what you rely on:
 
-- `elpritchos/omadora`: Omarchy ported to Fedora, the nearest reference.
+- `AndrewGaspar/omedora` (clone at `~/Downloads/omedora`): the **first place
+  to look**. A Fedora port of Omarchy 4 that works well, and the source of
+  much of this port's update flow and the coming Channels design. It is a
+  direct fork: a patch stack rebased onto pinned upstream releases, editing
+  upstream files in place (Fedora dispatch at the top of `bin/` scripts,
+  gates inside migrations). This port instead vendors upstream unedited,
+  syncs nightly and shims from `fedora/`. So borrow its solutions and
+  findings, and translate the mechanism. See the maintenance skill for where
+  to look.
 - `olafkfreund/nixarchy`: Omarchy vendored for NixOS, with the same "vendor
   upstream, shim the distro parts" design.
 - `basecamp/omakub`: the Ubuntu sibling of Omarchy.
