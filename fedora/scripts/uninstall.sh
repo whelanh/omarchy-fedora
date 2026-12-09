@@ -53,7 +53,8 @@ rm -f /etc/dracut.conf.d/60-omarchy-kms.conf
 if command -v dracut >/dev/null 2>&1; then
   dracut --regenerate-all --force >/dev/null 2>&1 || true
 fi
-rm -f /etc/udev/rules.d/99-omarchy-framework16-qmk-hid.rules
+# The port's rule and upstream's (all named *-omarchy-*.rules).
+rm -f /etc/udev/rules.d/*-omarchy-*.rules
 systemctl daemon-reload >/dev/null 2>&1 || true
 
 log "Removing Fedora packages installed for Omarchy (desktop + applications)..."

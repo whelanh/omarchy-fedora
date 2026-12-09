@@ -265,9 +265,9 @@ install_repos() {
   # omapresent, omaview, omarchy-folio, omarchy-hyprland-titlebars,
   # omarchy-local-ai, omarchy-screensaver, omarchy-splashd, omarchy-themes-intros,
   # omarchy-themes-loops, omawrite, omasnap, owe, owe-lockfeed, plain,
-  # playwright-cli, qtengine, signed, superwhisper-bin, try, ttfx) live in the
-  # whelanh/omarchy COPR (see fedora/rpm/copr/README.md) and are installed by
-  # default. cards and checkmate
+  # playwright-cli, qtengine, signed, ssh-tpm-agent, superwhisper-bin, try,
+  # ttfx) live in the whelanh/omarchy COPR (see fedora/rpm/copr/README.md) and
+  # are installed by default. cards and checkmate
   # are retired (upstream replaced them with games inside Game Vibes, 64c0b627c),
   # and omarchy-emacs, openai-codex-desktop and
   # voxtype-bin are published there too, but installed
@@ -346,9 +346,16 @@ install_sysctl() {
   [ -d "$src" ] && cp_system_files "$src" /etc/sysctl.d/
 }
 
+# Upstream's own rules (etc/udev/rules.d: TPM and NPU uaccess, the kyber I/O
+# scheduler, NVMe APST latency, Wi-Fi power save on AC/battery) reach Arch
+# through the omarchy-settings package; here they are copied from the tree, as
+# that package would, followed by the port's own. Upstream migrations wait for
+# some of them (71-omarchy-tpm-uaccess.rules gates the ssh-tpm-agent one).
 install_udev() {
-  local src="$OMARCHY_ROOT/fedora/system/udev"
-  [ -d "$src" ] && cp_system_files "$src" /etc/udev/rules.d/
+  local src
+  for src in "$UPSTREAM/etc/udev/rules.d" "$OMARCHY_ROOT/fedora/system/udev"; do
+    [ -d "$src" ] && cp_system_files "$src" /etc/udev/rules.d/
+  done
   _reload_udev
 }
 
@@ -656,7 +663,7 @@ install_omarchy_tree() {
     sudo chown -R root:root "$dest"
   fi
   log "Omarchy tree installed to $dest"
-  log "NOTE: the 38 first-party packages (aether, cliamp, disktree-bin," \
+  log "NOTE: the 39 first-party packages (aether, cliamp, disktree-bin," \
        "fantasi, flowtunes, gliff, herdr, hype, hyprland-preview-share-picker," \
        "maplemono-nf-cn-basic, monologue, omacalc, omacut, omapresent, omaview," \
        "omarchy-boot-secure, omarchy-folio," \
@@ -667,7 +674,7 @@ install_omarchy_tree() {
        "omawrite, omasnap, owe, owe-lockfeed, omarchy-pi-coding-agent, plain," \
        "playwright-cli, qtengine," \
        "signed," \
-       "superwhisper-bin, try, ttfx) are packaged" \
+       "ssh-tpm-agent, superwhisper-bin, try, ttfx) are packaged" \
        "under fedora/rpm and installed from the whelanh/omarchy COPR (see" \
        "fedora/rpm/copr/README.md). cards and checkmate are retired: upstream" \
        "moved those games into Game Vibes as web pages (64c0b627c), so their" \

@@ -376,6 +376,16 @@ packages:
       only), so packaged here rather than enabling the celestelove/caelestia
       COPR, which has no rawhide chroot. Private Qt6 API: rebuild when Fedora
       bumps the Qt6 minor. Container-built OK.
+  ssh-tpm-agent:
+    repo: https://github.com/Foxboron/ssh-tpm-agent
+    language: go
+    build: repack-release (upstream ships static CGO-free linux-amd64 binaries; man pages + systemd units from the source tarball)
+    binary: ssh-tpm-agent
+    license: MIT
+    deps: [openssh-clients]
+    status: verified
+    version: 0.9.0
+    note: SSH agent for TPM-sealed keys (Foxboron, Arch extra). Upstream Omarchy added it to omarchy-base.packages for omarchy-security-ssh-agent/-ssh-key; Fedora does not package it. Repacks the release binaries (ssh-tpm-agent, -add, -keygen, -hostkeys), builds the man pages with asciidoctor and renders the user/system units as Arch's make install does. No unit is enabled or preset; omarchy-security-ssh-agent enables the user socket on computers with a TPM. Container-built OK.
   tobi-try:
     repo: https://github.com/tobi/try
     language: ruby

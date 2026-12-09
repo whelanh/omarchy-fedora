@@ -357,7 +357,7 @@ omarchy_fedora_install_applications() {
   omarchy_fedora_install_list "$PACKAGES_DIR/applications.txt" || return 1
 }
 
-# Install the 38 default first-party Omarchy packages from the whelanh/omarchy
+# Install the 39 default first-party Omarchy packages from the whelanh/omarchy
 # COPR (aether, cliamp, disktree-bin, fantasi, flowtunes, gliff, herdr, hype,
 # hyprland-preview-share-picker, maplemono-nf-cn-basic, monologue, omacalc,
 # omacut, omapresent,
@@ -367,7 +367,7 @@ omarchy_fedora_install_applications() {
 # omarchy-themes-loops,
 # omarchy-tiny-background, omarchy-tiny-launcher, omarchy-tiny-status, omawrite,
 # omasnap, owe, owe-lockfeed, omarchy-pi-coding-agent, plain, playwright-cli,
-# signed, superwhisper-bin, try, ttfx).
+# signed, ssh-tpm-agent, superwhisper-bin, try, ttfx).
 # cards and checkmate are retired: in 64c0b627c upstream replaced those desktop
 # apps with games inside Game Vibes and dropped them from omarchy-base.packages,
 # so their RPMs are gone and retired-packages.conf prunes them.

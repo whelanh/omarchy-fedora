@@ -117,7 +117,7 @@ definition, as Google ships no `.repo`), swap `chromium` for
 only for machines without Chrome.
 
 ### First-party Omarchy binaries (FIRST_PARTY, COPR `whelanh/omarchy`)
-41 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
+42 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
 `flowtunes`, `gliff`, `herdr`, `hype`, `hyprland-preview-share-picker`,
 `maplemono-nf-cn-basic`, `monologue`, `omacalc`, `omacut`, `omapresent`,
 `omaview`, `omarchy-boot-secure`, `omarchy-emacs`,
@@ -127,11 +127,11 @@ only for machines without Chrome.
 `omarchy-tiny-background`, `omarchy-tiny-launcher`, `omarchy-tiny-status`,
 `omawrite`, `omasnap`, `openai-codex-desktop`, `owe`, `owe-lockfeed`,
 `omarchy-pi-coding-agent`, `plain`, `playwright-cli`,
-`qtengine`, `signed`, `superwhisper-bin`, `tobi-try → try`, `ttfx`,
+`qtengine`, `signed`, `ssh-tpm-agent`, `superwhisper-bin`, `tobi-try → try`, `ttfx`,
 `voxtype-bin`) are
 source-built or repacked as Fedora RPMs. Specs live in `fedora/rpm/` (one SPEC
 per package) with a `manifest.yaml` (repo, build system, license, status) and
-publish tooling in `fedora/rpm/copr/`. 38 of them are installed by the default
+publish tooling in `fedora/rpm/copr/`. 39 of them are installed by the default
 first-party set; `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are
 published for on-demand install from Omarchy's Install menu. Five former
 packages are now **retired**: `elsewhen` (`status: retired`; upstream moved it
@@ -251,6 +251,7 @@ open as `file://` web apps.
 | playwright-cli | v0.1.25 | Microsoft @playwright/cli; npm deps vendored, HELD on npm alpha pins |
 | qtengine | v0.2.4 | Qt6 platform theme (replaces `gtk3`); AUR-only, first-party |
 | signed | v0.3.2 | Qt6/CMake PDF signing app |
+| ssh-tpm-agent | v0.9.0 | Go TPM-backed SSH agent (Foxboron), repacked release binaries; not in Fedora |
 | superwhisper-bin | v1.4.1 | proprietary Superwhisper dictation; vendor Minisign repack |
 | try (tobi-try) | v1.10.1 | Ruby gem |
 | ttfx | v0.5.1 | pure Rust/cargo |

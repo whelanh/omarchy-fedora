@@ -112,7 +112,7 @@ The installer is **idempotent** — running it again is safe.
 > omarchy-local-ai, omarchy-screensaver, omarchy-splashd, omarchy-themes-intros,
 > omarchy-themes-loops, omarchy-tiny-background, omarchy-tiny-launcher,
 > omarchy-tiny-status, omawrite, omasnap, owe, owe-lockfeed,
-> omarchy-pi-coding-agent, plain, playwright-cli, qtengine, signed, superwhisper-bin, try, ttfx) are built as Fedora RPMs
+> omarchy-pi-coding-agent, plain, playwright-cli, qtengine, signed, ssh-tpm-agent, superwhisper-bin, try, ttfx) are built as Fedora RPMs
 > and installed from the `whelanh/omarchy` COPR by the installer (see
 > `fedora/rpm/copr/README.md`). Pass `--no-firstparty` to skip.
 > `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are published there

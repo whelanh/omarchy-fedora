@@ -85,6 +85,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | plain | omacom/plain | Qt6 / CMake | MIT | verified |
 | playwright-cli | microsoft/playwright-cli | noarch-repack (npm + vendored deps) | Apache-2.0 | verified |
 | qtengine | kossLAN/qtengine | cmake (Qt6 only) | BSD-2-Clause | verified |
+| ssh-tpm-agent | Foxboron/ssh-tpm-agent | repack-release (Go, static) | MIT | verified |
 | superwhisper-bin | superultrainc/… | vendor-repack (Minisign) | LicenseRef-proprietary AND MIT | verified |
 | tobi-try | tobi/try | Ruby gem | MIT | verified |
 | ttfx | omacom/ttfx | cargo | MIT | verified |
