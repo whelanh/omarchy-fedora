@@ -14,7 +14,7 @@ writing code; cite what you rely on:
   syncs nightly and shims from `fedora/`. So borrow its solutions and
   findings, and translate the mechanism. See the maintenance skill for where
   to look.
-- `elpritchos/omadora`: an earlier Omarchy port to Fedora.
+- `elpritchos/omadora`: another Omarchy port to Fedora.
 - `olafkfreund/nixarchy`: Omarchy vendored for NixOS, with the same "vendor
   upstream, shim the distro parts" design.
 - `basecamp/omakub`: the Ubuntu sibling of Omarchy.
