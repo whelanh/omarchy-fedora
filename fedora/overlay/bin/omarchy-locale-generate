@@ -1,0 +1,63 @@
+#!/bin/bash
+
+# omarchy:summary=Install the glibc langpack for an Omarchy language or region
+
+# omarchy-fedora overlay: upstream enables the locale in /etc/locale.gen and
+# compiles it with localedef. Fedora has no locale.gen: each language's
+# compiled locales ship in a glibc-langpack-<language> package (and all of them
+# in glibc-all-langpacks), so generating a locale means installing that
+# package. Every language in upstream's registries has one.
+#
+# Like upstream's, this runs as root through the passwordless rule in
+# etc/sudoers.d/omarchy-locale-generate, which names each registry code as the
+# whole argument, and the code only selects a locale from the packaged
+# registries: nothing the caller passes reaches dnf except a validated
+# language name.
+
+set -euo pipefail
+
+if (( EUID == 0 )); then
+  export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin
+  cd /
+fi
+
+# Root reads only the packaged registries; the overrides are for unprivileged
+# tests (same convention as upstream's omarchy-locale-generate).
+registry=/usr/share/omarchy/default/i18n/locales.json
+regions=/usr/share/omarchy/default/i18n/regions.json
+dnf=(dnf -y -q install)
+locales=(locale -a)
+if (( EUID != 0 )); then
+  [[ -z ${OMARCHY_FEDORA_LOCALE_LIST:-} ]] || locales=("$OMARCHY_FEDORA_LOCALE_LIST")
+  registry=${OMARCHY_LOCALE_REGISTRY:-$registry}
+  regions=${OMARCHY_REGION_REGISTRY:-$regions}
+  [[ -z ${OMARCHY_FEDORA_LOCALE_DNF:-} ]] || dnf=("$OMARCHY_FEDORA_LOCALE_DNF")
+fi
+
+code=${1:-}
+if (( $# != 1 )) || [[ ! $code =~ ^[a-z]{2,3}(-[A-Za-z]{2})?$ ]]; then
+  echo "Usage: omarchy-locale-generate <code>" >&2
+  exit 1
+fi
+
+[[ -e $regions ]] || regions=/dev/null
+locale=$(jq -nr --arg code "$code" --slurpfile languages "$registry" --slurpfile regions "$regions" \
+  '($languages[0] + ($regions[0] // {}))[$code].locale // empty')
+if [[ ! $locale =~ ^([a-z]{2,3})_[A-Z]{2}\.UTF-8$ ]]; then
+  echo "Unknown language or region code: $code" >&2
+  exit 1
+fi
+language=${BASH_REMATCH[1]}
+base=${locale%.UTF-8}
+
+available() {
+  "${locales[@]}" 2>/dev/null | grep -Fx "$base.utf8" >/dev/null
+}
+
+if ! available; then
+  "${dnf[@]}" "glibc-langpack-$language" >&2 || true
+fi
+if ! available; then
+  echo "Could not generate $locale (installing glibc-langpack-$language did not provide it)" >&2
+  exit 1
+fi
