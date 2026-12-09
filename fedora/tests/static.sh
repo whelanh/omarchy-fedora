@@ -598,6 +598,13 @@ t "auto-update.sh repairs and resubmits Release: lagging the changelog" bash -c 
   grep -q "spec_release.fix_text" fedora/rpm/copr/auto-update.sh
 '
 
+t "screensaver branding is upstream's logo.txt, and the old omadora wordmark is replaced" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+body = src[src.index('# Seed Omarchy branding'):src.index('# Upstream migrations. A first install')]
+assert 'logo=/usr/share/omarchy/logo.txt' in body
+assert 'omarchy-ascii omadora |' not in body and 'omarchy-ascii omadora >' not in body
+assert '_branding_is_old_wordmark' in body
+"
 echo "== omarchy-screensaver binary path =="
 # Omarchy's bin/omarchy-launch-screensaver execs the literal path
 # /usr/lib/omarchy-screensaver/omarchy-screensaver. Arch has no libexec split, so

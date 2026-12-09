@@ -1854,33 +1854,34 @@ configure_user() {
   # nothing ever creates ~/.config/omarchy/branding/ here. Left unseeded,
   # the screensaver's `ttfx -i ~/.config/omarchy/branding/screensaver.txt`
   # has no file to read and fails with "error reading input file" the first
-  # time it fires. Use "omadora" (this fork's own wordmark) for the
-  # screensaver instead of upstream's "Omarchy" text; the About screen keeps
-  # the stock icon. Only fills in files the user doesn't already have, same
-  # -n semantics as the config seed above, and reseeds /etc/skel for future
-  # users.
+  # time it fires. The screensaver gets upstream's logo.txt, as upstream's
+  # own reset (bin/omarchy-branding-screensaver) and upgrade do; the About
+  # screen gets icon.txt. Only fills in files the user doesn't already have,
+  # same -n semantics as the config seed above, and reseeds /etc/skel for
+  # future users. A screensaver this installer once generated with
+  # `omarchy-ascii omadora` (an old wordmark) is replaced with the logo; one
+  # the user changed is left alone.
+  local logo=/usr/share/omarchy/logo.txt icon=/usr/share/omarchy/icon.txt
+  local old_wordmark=""
+  command -v omarchy-ascii >/dev/null 2>&1 && old_wordmark="$(omarchy-ascii omadora 2>/dev/null)"
+  _branding_is_old_wordmark() {
+    [ -n "$old_wordmark" ] && [ -f "$1" ] && [ "$(cat "$1")" = "$old_wordmark" ]
+  }
   local branding_dir="$home/.config/omarchy/branding"
   $as_user mkdir -p "$branding_dir"
-  if [ ! -e "$branding_dir/screensaver.txt" ] && command -v omarchy-ascii >/dev/null 2>&1; then
-    omarchy-ascii omadora | $as_user tee "$branding_dir/screensaver.txt" >/dev/null
+  if [ -f "$logo" ] && { [ ! -e "$branding_dir/screensaver.txt" ] || _branding_is_old_wordmark "$branding_dir/screensaver.txt"; }; then
+    $as_user tee "$branding_dir/screensaver.txt" >/dev/null < "$logo"
   fi
-  if [ ! -e "$branding_dir/about.txt" ] && [ -f /usr/share/omarchy/icon.txt ]; then
-    $as_user tee "$branding_dir/about.txt" >/dev/null < /usr/share/omarchy/icon.txt
+  if [ ! -e "$branding_dir/about.txt" ] && [ -f "$icon" ]; then
+    $as_user tee "$branding_dir/about.txt" >/dev/null < "$icon"
   fi
-  local skel_branding=/etc/skel/.config/omarchy/branding
-  if (( EUID == 0 )); then
-    mkdir -p "$skel_branding"
-    if [ ! -e "$skel_branding/screensaver.txt" ] && command -v omarchy-ascii >/dev/null 2>&1; then
-      omarchy-ascii omadora > "$skel_branding/screensaver.txt"
-    fi
-    [ -e "$skel_branding/about.txt" ] || cp "/usr/share/omarchy/icon.txt" "$skel_branding/about.txt" 2>/dev/null || true
-  else
-    sudo mkdir -p "$skel_branding"
-    if [ ! -e "$skel_branding/screensaver.txt" ] && command -v omarchy-ascii >/dev/null 2>&1; then
-      omarchy-ascii omadora | sudo tee "$skel_branding/screensaver.txt" >/dev/null
-    fi
-    [ -e "$skel_branding/about.txt" ] || sudo cp "/usr/share/omarchy/icon.txt" "$skel_branding/about.txt" 2>/dev/null || true
+  local skel_branding=/etc/skel/.config/omarchy/branding sudo_cmd=()
+  (( EUID == 0 )) || sudo_cmd=(sudo)
+  "${sudo_cmd[@]}" mkdir -p "$skel_branding"
+  if [ -f "$logo" ] && { [ ! -e "$skel_branding/screensaver.txt" ] || _branding_is_old_wordmark "$skel_branding/screensaver.txt"; }; then
+    "${sudo_cmd[@]}" cp "$logo" "$skel_branding/screensaver.txt"
   fi
+  [ -e "$skel_branding/about.txt" ] || "${sudo_cmd[@]}" cp "$icon" "$skel_branding/about.txt" 2>/dev/null || true
 
   # Upstream migrations. A first install (no migration state yet) marks every
   # shipped migration done, as upstream's omarchy-provision-user
