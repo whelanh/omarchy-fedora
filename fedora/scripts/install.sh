@@ -346,9 +346,16 @@ install_sysctl() {
   [ -d "$src" ] && cp_system_files "$src" /etc/sysctl.d/
 }
 
+# Upstream's own rules (etc/udev/rules.d: TPM and NPU uaccess, the kyber I/O
+# scheduler, NVMe APST latency, Wi-Fi power save on AC/battery) reach Arch
+# through the omarchy-settings package; here they are copied from the tree, as
+# that package would, followed by the port's own. Upstream migrations wait for
+# some of them (71-omarchy-tpm-uaccess.rules gates the ssh-tpm-agent one).
 install_udev() {
-  local src="$OMARCHY_ROOT/fedora/system/udev"
-  [ -d "$src" ] && cp_system_files "$src" /etc/udev/rules.d/
+  local src
+  for src in "$UPSTREAM/etc/udev/rules.d" "$OMARCHY_ROOT/fedora/system/udev"; do
+    [ -d "$src" ] && cp_system_files "$src" /etc/udev/rules.d/
+  done
   _reload_udev
 }
 

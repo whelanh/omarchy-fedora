@@ -1093,6 +1093,19 @@ for line in ('%{_bindir}/ssh-tpm-agent\n',
 assert '%systemd_user_post' not in spec, 'omarchy-security-ssh-agent enables the socket per user, on TPM computers only'
 assert '%{url}/releases/download/v%{version}/' in spec, 'must follow the upstream release tag'
 "
+# On Arch, upstream's etc/udev/rules.d arrive with omarchy-settings; the port
+# copies them from the tree. ssh-tpm-agent needs 71-omarchy-tpm-uaccess.rules
+# to open /dev/tpmrm0 (owned by tss), and upstream's migration waits for it.
+t "install_udev installs upstream's udev rules and the port's" bash -c '
+  set -e
+  fn=$(sed -n "/^install_udev() {/,/^}/p" fedora/scripts/install.sh)
+  grep -qF "\$UPSTREAM/etc/udev/rules.d" <<<"$fn"
+  grep -qF "\$OMARCHY_ROOT/fedora/system/udev" <<<"$fn"
+  grep -qF "rm -f /etc/udev/rules.d/*-omarchy-*.rules" fedora/scripts/uninstall.sh
+  for f in upstream/etc/udev/rules.d/*.rules fedora/system/udev/*.rules; do
+    case "${f##*/}" in *-omarchy-*.rules) ;; *) echo "uninstall misses $f"; exit 1 ;; esac
+  done
+'
 t "ssh-tpm-agent resolves from the COPR" bash -c '
   python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx ssh-tpm-agent
 '
