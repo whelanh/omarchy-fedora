@@ -25,7 +25,9 @@ The philosophies differ, so translate rather than copy:
 | Fedora changes | edits upstream files in place (dispatch at the top of `bin/` scripts, gates inside migrations) | shims outside `upstream/`: `fedora/overlay`, `fedora/mappings`, `install.sh` |
 | Delivery | RPMs (`omedora-settings.spec`) | checkout plus `install.sh` (RPM channels are Phase 2) |
 
-Where to look:
+Where to look (paths inside the clone; its own docs live in an `omedora/`
+folder, e.g. `~/Downloads/omedora/omedora/rebase-workflow.md`). Do not confuse
+it with omadora (elpritchos), a different, smaller project:
 
 - `omedora/rebase-workflow.md`: its checklist for each upstream change type
   (new package, `etc/` drop-in, migration, tool swap), the most reusable part.
