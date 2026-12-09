@@ -177,6 +177,7 @@ repositories:
       - playwright-cli
       - qtengine
       - signed
+      - ssh-tpm-agent
       - superwhisper-bin
       - try
       - ttfx

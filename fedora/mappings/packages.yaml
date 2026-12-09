@@ -233,6 +233,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/signed/signed.spec
     note: Omarchy PDF signing app; Qt6/CMake, XDG desktop portal + qpdf. Upstream lists it in omarchy-base.packages, so it is in the default first-party set.
+  ssh-tpm-agent:
+    package: ssh-tpm-agent
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/ssh-tpm-agent/ssh-tpm-agent.spec
+    note: SSH agent for TPM-sealed keys, which omarchy-security-ssh-agent makes the session agent on computers with a TPM. Not packaged by Fedora (no dist-git, Rawhide included), so the COPR repacks the upstream release binaries. Upstream lists it in omarchy-base.packages, so it is in the default first-party set.
   superwhisper-bin:
     package: superwhisper-bin
     source: copr
