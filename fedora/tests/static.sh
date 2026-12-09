@@ -1906,7 +1906,7 @@ omarchy_fedora_self_update" 2>&1; }
 '
 
 echo "== Upstream migrations run on Fedora unless they are Arch-only =="
-t "migration rule: Arch-only and deferring migrations are skipped, others run, the .conf wins" bash -c '
+t "migration rule: Arch-only and deferring migrations are skipped, others (hardware checks too) run, the .conf wins" bash -c '
   set -e
   tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
   mkdir "$tmp/m" "$tmp/state"
@@ -1920,9 +1920,9 @@ t "migration rule: Arch-only and deferring migrations are skipped, others run, t
   . fedora/scripts/lib/upstream-migrations.sh
   touch "$tmp/state/100.sh.keep"
   n="$(omarchy_fedora_mark_skipped_upstream_migrations "$tmp/m" "$tmp/state")"
-  [ "$n" = 4 ]
-  for f in 100 200 300 400; do test -e "$tmp/state/$f.sh"; done
-  test ! -e "$tmp/state/500.sh"
+  [ "$n" = 3 ]
+  for f in 100 200 300; do test -e "$tmp/state/$f.sh"; done
+  test ! -e "$tmp/state/400.sh" && test ! -e "$tmp/state/500.sh"
   [ "$(omarchy_fedora_mark_skipped_upstream_migrations "$tmp/m" "$tmp/state")" = 0 ]
 '
 # The rule above is a text search; this executes every "run" migration in a
@@ -1936,14 +1936,14 @@ t "the migration sandbox catches a migration that calls pacman" bash -c '
   out=$(bash fedora/tests/upstream-migrations-runtime.sh "$d/1.sh") && exit 1
   grep -q "ARCH pacman -Q foo" <<<"$out" && grep -q "ARCH sudo pacman -S --noconfirm foo" <<<"$out"
 '
-t "migration report flags package- and hardware-only skips for review" bash -c '
+t "migration report flags package-only skips for review; hardware checks run" bash -c '
   d=$(mktemp -d); trap "rm -rf $d" EXIT; mkdir "$d/migrations" "$d/bin"
   printf "echo Pkg\nomarchy-pkg-add qrencode\n" > "$d/migrations/1.sh"
   printf "echo Hw\nomarchy-hw-asus && touch x\n" > "$d/migrations/2.sh"
   printf "echo Arch\nomarchy-pkg-add foo\nsudo pacman -S foo\n" > "$d/migrations/3.sh"
   printf "echo Plain\ntouch x\n" > "$d/migrations/4.sh"
   out=$(OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF=/dev/null bash fedora/scripts/lib/upstream-migrations.sh report "$d"/migrations/*.sh)
-  [ "$(awk "{print \$1}" <<<"$out" | paste -sd" ")" = "review review skip run" ] || { echo "$out"; exit 1; }
+  [ "$(awk "{print \$1}" <<<"$out" | paste -sd" ")" = "review run skip run" ] || { echo "$out"; exit 1; }
   . fedora/scripts/lib/upstream-migrations.sh
   [ "$(omarchy_fedora_upstream_migration_decision "$d/migrations/1.sh")" = skip ]
 '
