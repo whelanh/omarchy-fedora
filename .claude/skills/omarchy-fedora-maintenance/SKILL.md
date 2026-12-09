@@ -113,13 +113,22 @@ choosing `install`, check:
 
 ## Upstream migrations
 
-`bash fedora/scripts/lib/upstream-migrations.sh report` lists each with its decision. Mark a
-migration `run` only if every command it calls works on Fedora: it must not
-call pacman, and any file or package it waits for must already be installed
-(exit 75 defers it until the next update). Otherwise mark it `skip`, with a
-reason. Machines mark skipped migrations as done, so turning a skip into a
-`run` later changes nothing on them. Deliver the effect through `install.sh`
-instead.
+`bash fedora/scripts/lib/upstream-migrations.sh report` lists each with its
+decision. Mark a migration `run` only if every command it calls works on
+Fedora: it must not call pacman, and any file or package it waits for must
+already be installed (exit 75 defers it until the next update). Otherwise mark
+it `skip`, with a reason. Machines mark skipped migrations as done, so turning
+a skip into a `run` later changes nothing on them. Deliver the effect through
+`install.sh` instead.
+
+The report's **review** label means the default rule skipped it only for
+`omarchy-pkg-*` or `omarchy-hw-*`: decide it in the sync PR, checking the
+tool-swap and hardware-branch traps described in `UPDATING.md`. Do not make
+hardware migrations run by default. The sandbox cannot reach their hardware
+branch, and the owner's laptop is a hybrid NVIDIA machine.
+`fedora/tests/upstream-migrations-runtime.sh` runs every `run` migration in a
+sandbox and fails on any call to an Arch tool. Run it with `-v` and the files
+you are about to mark `run`.
 
 ## Testing
 
