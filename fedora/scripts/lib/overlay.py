@@ -135,6 +135,12 @@ def write(path, text):
 
 
 def cmd_build(args):
+    # The tree being packaged: upstream/ by default, upstream-stable/ for the
+    # Stable RPM. Overrides take its metadata and rewrites its bodies, so the
+    # overlay always matches the tree it is installed into.
+    global UPSTREAM_BIN
+    if args.upstream:
+        UPSTREAM_BIN = os.path.join(os.path.abspath(args.upstream), "bin")
     os.makedirs(args.out, exist_ok=True)
     failed = False
     for name in overrides():
@@ -266,6 +272,7 @@ def main():
     b = sub.add_parser("build")
     b.add_argument("--root", required=True, help="checkout path substituted for %s" % PLACEHOLDER)
     b.add_argument("--out", required=True)
+    b.add_argument("--upstream", help="the upstream tree to build against (default: upstream/)")
     sub.add_parser("check")
     r = sub.add_parser("report")
     r.add_argument("--base", required=True, help="the commit the sync started from")

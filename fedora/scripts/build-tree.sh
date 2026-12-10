@@ -61,7 +61,7 @@ cp -a "$upstream"/* "$tree/"
 #    must not ship upstream's pacman step.
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-python3 "$REPO/fedora/scripts/lib/overlay.py" build --root "$root" --out "$stage/overlay"
+python3 "$REPO/fedora/scripts/lib/overlay.py" build --root "$root" --out "$stage/overlay" --upstream "$upstream"
 install -m 0755 "$stage/overlay"/* "$tree/bin/"
 
 # 3. The omarchy-pkg-* shims and the fingerprint setup.
