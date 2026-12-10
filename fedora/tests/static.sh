@@ -697,6 +697,19 @@ t "omarchy-fedora-setup runs the packaged install.sh, which skips what the RPM o
 # dnf upgrade replaces the layer while the update runs from it: the update
 # finishes with the new copy, and never downloads a tree over the RPM's.
 t "the packaged update re-executes after dnf upgrades the payload" bash fedora/tests/packaged-update.sh
+t "copr-edge publishes the Edge spec, after building it, on changes to its inputs" python3 -c "
+import os, yaml
+w = yaml.safe_load(open('.github/workflows/copr-edge.yml'))
+env = w['env']
+assert os.path.islink(env['SPEC']) and os.path.isfile(env['SPEC']), env['SPEC']
+assert env['PACKAGE'] == 'omarchy-fedora-edge'
+paths = w[True]['push']['paths']  # YAML reads the key on as True
+for p in ('upstream/**', 'fedora/**', 'fedora/rpm/omarchy-fedora/**', '.copr/**'):
+    assert p in paths, p
+assert paths.index('!fedora/rpm/**') < paths.index('fedora/rpm/omarchy-fedora/**')
+steps = [s.get('name', '') for s in w['jobs']['publish']['steps']]
+assert steps.index('Build the SRPM and RPM (as COPR will)') < steps.index('Submit the build')
+"
 t "install.sh and build-tree share the shim generators" bash -c '
   set -e
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/install.sh
