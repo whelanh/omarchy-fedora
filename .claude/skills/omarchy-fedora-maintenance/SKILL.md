@@ -110,11 +110,6 @@ source instead.
 
 ## Upstream `etc/` files
 
-(The verdict file, `upstream-etc.sh` and the audit arrive with PR #125, a
-draft as of 9 December 2026. Until it merges,
-`install.sh` copies upstream's udev rules (`install_udev`) and a few hand-picked files
-(sudoers, the profile, and the port's own sysctl).)
-
 Upstream's `etc/` is the payload of the Arch package `omarchy-settings`.
 `fedora/scripts/lib/upstream-etc.sh` installs it on every update, following
 the verdicts in `fedora/mappings/upstream-etc.conf`:

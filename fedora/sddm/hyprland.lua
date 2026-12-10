@@ -93,3 +93,12 @@ hl.config({
     no_donation_nag = true,
   },
 })
+
+-- The power button. Upstream's logind drop-in (etc/systemd/logind.conf.d/
+-- 10-ignore-power-button.conf) leaves the key to Omarchy, and the desktop binds
+-- it to the power menu (default/hypr/bindings/utilities.lua). Here, at the
+-- login screen, nobody is logged in to choose from a menu, so it powers off,
+-- which is what logind would have done. polkit lets the active local session
+-- (this greeter) power off without a password. locked: it works even while
+-- nothing is focused.
+hl.bind("XF86PowerOff", hl.dsp.exec_cmd("systemctl poweroff"), { locked = true })

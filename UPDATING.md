@@ -39,7 +39,10 @@ The package step, `fedora/scripts/update-system-pkgs.sh`, does what
 3. **Install the Omarchy tree**: `install.sh --update` copies `upstream/` to
    `/usr/share/omarchy`, rewires the `omarchy-*` commands, reinstalls the
    overlay and compat shims, backfills new manifest packages and removes
-   retired ones.
+   retired ones. It also installs upstream's `etc/` tree into `/etc`, the
+   files Arch gets from the `omarchy-settings` package, minus those
+   [`fedora/mappings/upstream-etc.conf`](fedora/mappings/upstream-etc.conf)
+   excludes (see "Upstream etc/ files" below).
 4. **Fedora migrations**: `fedora/migrations/*.sh`, once each, as root.
 5. **Skip Arch-only upstream migrations**: they are marked done so that
    upstream's `omarchy-migrate`, the next step, runs only the rest. See
@@ -150,6 +153,32 @@ Give each one a line in the sync PR:
 `run` migration in a sandbox, with a temporary home, the Fedora package shims,
 and stubs for sudo, systemctl and dnf. It fails if one reaches pacman, the AUR
 helpers, mkinitcpio or Limine.
+
+## Upstream etc/ files
+
+Upstream ships its system configuration (sysctl, tmpfiles, systemd and udev
+drop-ins, sudoers grants, NetworkManager, PipeWire and XKB config) in `etc/`,
+which Arch installs through the `omarchy-settings` package. On Fedora,
+`install.sh` installs every file `fedora/mappings/upstream-etc.conf` marks
+`install`, on install and on every update, and removes the ones a later tree
+no longer ships. Installed files are listed in
+`/var/lib/omarchy-fedora/upstream-etc.list`. Sysctl, tmpfiles, udev and unit
+changes apply right away. Manager settings (logind, resolved, oomd)
+apply after the next reboot.
+
+The other verdicts are `skip` (Arch-only, or Fedora has its own mechanism),
+`adapt` (wanted, but it needs a Fedora change first), `splash` (waits for the
+boot-splash work) and `port` (`install.sh` writes that file itself). A file
+upstream adds fails `fedora/tests/static.sh` until it has a line, and the
+nightly sync PR lists each new one with its current verdict. To see every
+verdict:
+
+```bash
+fedora/scripts/lib/upstream-etc.sh report
+```
+
+The reasoning behind the verdicts is in
+[`docs/UPSTREAM_ETC_AUDIT.md`](docs/UPSTREAM_ETC_AUDIT.md).
 
 ## Development sync
 

@@ -45,6 +45,17 @@ case "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)" in
   */greetd.service|*/sddm.service) rm -f /etc/systemd/system/display-manager.service || true ;;
 esac
 systemctl disable greetd.service sddm.service >/dev/null 2>&1 || true
+# Upstream's etc/ files, as install_upstream_etc recorded them (sysctl,
+# tmpfiles, systemd drop-ins, udev rules, sudoers, NetworkManager, XKB, ...).
+etc_state=/var/lib/omarchy-fedora/upstream-etc.list
+if [ -f "$etc_state" ]; then
+  while IFS= read -r rel; do
+    case "$rel" in ''|/*|*..*) continue ;; esac
+    rm -f -- "/etc/$rel"
+  done < "$etc_state"
+  rm -f "$etc_state"
+fi
+# Installs that predate the list: the port's own sysctl copies.
 rm -f /etc/sysctl.d/90-omarchy-file-watchers.conf /etc/sysctl.d/99-omarchy-sysctl.conf
 rm -f /etc/dracut.conf.d/50-omarchy.conf
 rm -f /etc/dracut.conf.d/60-omarchy-kms.conf
@@ -53,8 +64,8 @@ rm -f /etc/dracut.conf.d/60-omarchy-kms.conf
 if command -v dracut >/dev/null 2>&1; then
   dracut --regenerate-all --force >/dev/null 2>&1 || true
 fi
-# The port's rule and upstream's (all named *-omarchy-*.rules).
-rm -f /etc/udev/rules.d/*-omarchy-*.rules
+# The port's own udev rule (upstream's went with the list above).
+rm -f /etc/udev/rules.d/99-omarchy-framework16-qmk-hid.rules
 systemctl daemon-reload >/dev/null 2>&1 || true
 
 log "Removing Fedora packages installed for Omarchy (desktop + applications)..."
