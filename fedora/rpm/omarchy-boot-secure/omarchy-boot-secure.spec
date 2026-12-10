@@ -18,7 +18,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-boot-secure
-Version:        1.1.5
+Version:        1.1.7
 Release:        1%{?dist}
 Summary:        Opt-in Secure Boot setup and verification for Omarchy
 
@@ -52,6 +52,9 @@ install -Dm755 %{name} %{buildroot}%{_bindir}/%{name}
 %{_bindir}/omarchy-boot-secure
 
 %changelog
+* Thu Dec 10 2026 whelanh <brickhousedevelopers@gmail.com> - 1.1.7-1
+- Automatic update to upstream v1.1.7
+
 * Sun Dec 6 2026 whelanh <brickhousedevelopers@gmail.com> - 1.1.5-1
 - Automatic update to upstream v1.1.5
 
