@@ -436,6 +436,16 @@ packages:
     status: verified
     version: 0.1.2
     note: Native DRM/KMS boot splash and LUKS unlock daemon, installed off PATH at /usr/lib/omarchy-splash so upstream's initramfs hook can run it (upstream cbc96b066 replaced Plymouth on Arch). The port's initramfs is dracut's and has no equivalent hook, so Plymouth still draws the splash; the package is installed by default but not wired into the initramfs yet. Container-built OK.
+  omarchy-themes-backgrounds:
+    repo: https://github.com/omacom/omarchy-themes-backgrounds
+    language: null
+    build: noarch-data (webp/jpg theme background stills; no compile step)
+    binary: null
+    license: MIT
+    deps: []
+    status: verified
+    version: 2026.12.01
+    note: Background stills for the Omarchy themes, built from the release tag (versioned by date). noarch data package (images under /usr/share/omarchy/themes/*/backgrounds/); omarchy-theme-set copies them into the staged theme. Not in omarchy-base.packages, but upstream's omarchy package depends on it, so it is installed by default here. Without it fresh installs had no theme backgrounds.
   omarchy-themes-intros:
     repo: https://github.com/omacom/omarchy-themes-intros
     language: null

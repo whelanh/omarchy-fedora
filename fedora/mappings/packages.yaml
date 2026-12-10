@@ -155,6 +155,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/omarchy-splashd/omarchy-splashd.spec
     note: Native DRM/KMS boot splash and LUKS unlock daemon, installed off PATH at /usr/lib/omarchy-splash so upstream's initramfs scripts can call that literal path (cbc96b066 replaced Plymouth on Arch). The port's initramfs is dracut's and has no equivalent hook, so Plymouth still draws the splash; packaged and installed by default, not wired into the initramfs yet.
+  omarchy-themes-backgrounds:
+    package: omarchy-themes-backgrounds
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-themes-backgrounds/omarchy-themes-backgrounds.spec
+    note: Theme background stills; noarch data package (images). Not in omarchy-base.packages, but a dependency of upstream's omarchy package, so installed by default; versioned by date, built from the release tag.
   omarchy-themes-intros:
     package: omarchy-themes-intros
     source: copr
