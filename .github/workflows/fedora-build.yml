@@ -55,6 +55,10 @@ jobs:
             }
           done < upstream/install/omarchy-base.packages
           echo "All upstream base packages are mapped."
+      - name: Validate every dependency of upstream's own packages is classified
+        # omarchy, omarchy-dev and omarchy-settings pull in packages that are not
+        # in omarchy-base.packages (omarchy-themes-backgrounds, omarchy-speedtest).
+        run: bash fedora/scripts/check-upstream-deps.sh
 
   rpm-scaffold:
     runs-on: ubuntu-latest

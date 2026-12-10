@@ -161,6 +161,7 @@ repositories:
       - omarchy-hyprland-titlebars
       - omarchy-local-ai
       - omarchy-screensaver
+      - omarchy-speedtest
       - omarchy-splashd
       - omarchy-themes-backgrounds
       - omarchy-themes-intros

@@ -717,6 +717,16 @@ t "a checkout's install.sh leaves the RPM's files alone once the RPM is installe
   grep -q "rpm -q --whatprovides omarchy-fedora-payload" fedora/scripts/install.sh
   sed -n "/^CHECKOUT_UNDER_RPM=0/,/^fi/p" fedora/scripts/install.sh | grep -q "PACKAGED=1"
 '
+# Dependencies of upstream's own packages (PKGBUILD depends=()) must be mapped
+# too; checked offline here against a fixture in upstream's formatting.
+t "check-upstream-deps.sh flags an unmapped PKGBUILD dependency, and only that" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  out=$(bash fedora/scripts/check-upstream-deps.sh fedora/tests/fixtures/upstream-deps.PKGBUILD) && exit 1
+  [ "$(grep -c "^Unmapped" <<<"$out")" = 1 ] && grep -q ": not-a-real-pkg " <<<"$out"
+  grep -v not-a-real-pkg fedora/tests/fixtures/upstream-deps.PKGBUILD > "$d/omarchy.PKGBUILD"
+  bash fedora/scripts/check-upstream-deps.sh "$d/omarchy.PKGBUILD" >/dev/null
+'
 t "install.sh and build-tree share the shim generators" bash -c '
   set -e
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/install.sh

@@ -426,6 +426,16 @@ packages:
     status: verified
     version: 1.3.1
     note: Native Wayland screensaver; one wlr-layer-shell overlay per display rendering the branding text with ttfx effects. Installed off PATH at /usr/lib/omarchy-screensaver/omarchy-screensaver like upstream's package, which omarchy-launch-screensaver execs. Crates and the ttfx git dependency vendored via fedora/rpm/vendor-rust.sh; cargo build --offline --locked.
+  omarchy-speedtest:
+    repo: https://github.com/omacom/omarchy-speedtest
+    language: go
+    build: go build (single module, no dependencies; offline)
+    binary: /usr/lib/omarchy/speedtest
+    license: MIT
+    deps: []
+    status: verified
+    version: 0.2.4
+    note: The network speed test client omarchy-network-speedtest runs. Not in omarchy-base.packages, but upstream's omarchy package depends on it, so it is installed by default here (found by fedora/scripts/check-upstream-deps.sh). Fedora 44's Go 1.26 builds it with GOEXPERIMENT=jsonv2 and the go directive lowered; built and tested offline in fedora:44 and fedora:45.
   omarchy-splashd:
     repo: https://github.com/omacom/omarchy-splashd
     language: c
