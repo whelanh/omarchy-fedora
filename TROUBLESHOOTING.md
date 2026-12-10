@@ -89,11 +89,12 @@ integration-test for the intended golden-VM model).
 
 ## Fingerprint setup fails with "pacman: command not found"
 
-- The installer rewrites upstream's `omarchy-setup-security-fingerprint` to
-  install `fprintd`, `fprintd-pam`, `libfprint`, and `usbutils` through dnf. If
-  you still see pacman, re-run the installer (or `omarchy update`) so the
-  Fedora override is (re)generated at
-  `/usr/share/omarchy/bin/omarchy-setup-security-fingerprint`.
+- The Fedora overlay rewrites upstream's fingerprint setup
+  (`omarchy-security-fingerprint`, and `omarchy-setup-security-fingerprint-enroll`,
+  which the desktop panel runs) to install `libfprint`, `fprintd`,
+  `fprintd-pam` and `usbutils` through dnf (`fedora/overlay/rewrites.py`). The
+  package ships the rewritten copies; if you still see pacman, run
+  `omarchy update` so you have the current package.
 - `fprintd-pam` is required: it ships `pam_fprintd.so`, which the PAM stacks
   reference; installing `fprintd` alone is not enough on Fedora.
 

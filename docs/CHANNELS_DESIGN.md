@@ -79,8 +79,8 @@ drift apart. Each package:
   atomic `dnf swap`.
 - **Owns `/usr/share/omarchy`**: the upstream tree with the Phase 1 overlay
   already applied at build time (generated `omarchy-update`,
-  `omarchy-update-restart`, the overrides, the `omarchy-pkg-*` and
-  fingerprint shims). Installed paths stay exactly upstream's, so every
+  `omarchy-update-restart`, the other overrides and rewrites, fingerprint
+  setup among them, and the `omarchy-pkg-*` shims). Installed paths stay exactly upstream's, so every
   upstream script keeps working unchanged (omedora does the same).
 - **Owns `/usr/bin/omarchy` and `/usr/bin/omarchy-*`**, as symlinks into the
   tree (today `install.sh` creates them).
@@ -262,7 +262,7 @@ come later.
 How the packaged copy knows (stage 1c): `build-tree.sh` writes
 `/usr/share/omarchy-fedora/packaged`. When `install.sh` finds that marker next
 to its layer, it skips the tree copy, the overlay, the `/usr/bin` links, the
-`omarchy-pkg-*` and fingerprint shims and the version file, and in `--update`
+`omarchy-pkg-*` shims and the version file, and in `--update`
 it only prunes retired packages instead of backfilling (new packages arrive as
 Recommends). `update-system-pkgs.sh` with the marker never downloads a tree,
 and re-executes itself (`OMARCHY_FEDORA_REEXEC=1`) when `dnf upgrade` changed

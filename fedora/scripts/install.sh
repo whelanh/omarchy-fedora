@@ -1236,43 +1236,6 @@ install_omarchy_pkg_shims() {
   rm -rf "$stage"
 }
 
-# Upstream's omarchy-setup-security-fingerprint installs its packages with
-# `sudo pacman -S ... libfprint-git fprintd usbutils`, which fails on Fedora
-# ("pacman: command not found"). The Fedora layer also can't use the Arch names:
-# `libfprint-git` does not exist here, and the PAM module (`pam_fprintd.so`) is
-# packaged separately as `fprintd-pam`. Generate an override at the path the
-# dispatcher execs, rewriting only the package step to the Fedora names through
-# the omarchy-pkg-* shims, and leave the rest of the upstream script (hardware
-# detection, PAM stacks, enrollment, verification) byte-identical so it keeps
-# tracking upstream. Same generated-shim pattern as omarchy-update and
-# omarchy-pkg-*; nothing under upstream/ is edited.
-install_omarchy_fingerprint_shim() {
-  [ "$COPY_OMARCHY" = 1 ] || return 0
-  local src="$UPSTREAM/bin/omarchy-setup-security-fingerprint"
-  local dest=/usr/share/omarchy/bin/omarchy-setup-security-fingerprint
-  [ -f "$src" ] || { warn "no fingerprint setup at $src; skipping shim"; return 0; }
-  [ -d /usr/share/omarchy/bin ] || { warn "no /usr/share/omarchy/bin; skipping fingerprint shim"; return 0; }
-
-  # shellcheck source=lib/generate.sh
-  . "$OMARCHY_ROOT/fedora/scripts/lib/generate.sh"
-  local tmp
-  tmp="$(mktemp)"
-  if ! omarchy_fedora_generate_fingerprint_shim "$src" "$tmp"; then
-    rm -f "$tmp"
-    warn "could not rewrite pacman usage in $(basename "$src"); leaving the upstream fingerprint setup in place"
-    return 0
-  fi
-  # Skip the write when the result is unchanged, so a no-op update does not
-  # rewrite an executable the user might be running.
-  if [ -f "$dest" ] && cmp -s "$tmp" "$dest"; then
-    rm -f "$tmp"
-    return 0
-  fi
-  log "== Wiring fingerprint setup to Fedora packages (dnf) =="
-  as_root install -m 0755 -o root -g root "$tmp" "$dest"
-  rm -f "$tmp"
-}
-
 # Upstream's `version` file is stale (it reads 4.0.0.alpha even on the v4.0.2
 # release tag), so derive the real version from the git refs: the latest v* tag
 # plus the current quattro HEAD short sha. Written to /usr/share/omarchy/version
@@ -1867,7 +1830,6 @@ main() {
     [ "$PACKAGED" = 1 ] || install_omarchy_update_overlay
     [ "$PACKAGED" = 1 ] || install_omarchy_bin
     [ "$PACKAGED" = 1 ] || install_omarchy_pkg_shims
-    [ "$PACKAGED" = 1 ] || install_omarchy_fingerprint_shim
     restorecon_paths
     log "== Update flow installed =="
     return 0
@@ -1907,7 +1869,6 @@ main() {
   [ "$PACKAGED" = 1 ] || install_omarchy_bin
   install_omarchy_lock_pam
   [ "$PACKAGED" = 1 ] || install_omarchy_pkg_shims
-  [ "$PACKAGED" = 1 ] || install_omarchy_fingerprint_shim
   install_uwsm_app_shim
   install_omarchy_chromium_compat
   install_omarchy_fonts

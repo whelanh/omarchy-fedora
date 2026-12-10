@@ -691,8 +691,8 @@ t "omarchy-fedora-setup runs the packaged install.sh, which skips what the RPM o
   fi
   # Every call in main to a step the RPM owns is skipped when packaged.
   ! sed -n "/^main() {/,/^}/p" fedora/scripts/install.sh \
-    | grep -E "^ *install_omarchy_(tree|update_overlay|bin|pkg_shims|fingerprint_shim|version)\b"
-  [ "$(sed -n "/^main() {/,/^}/p" fedora/scripts/install.sh | grep -c "PACKAGED\" = 1 \] || install_omarchy_")" = 11 ]
+    | grep -E "^ *install_omarchy_(tree|update_overlay|bin|pkg_shims|version)\b"
+  [ "$(sed -n "/^main() {/,/^}/p" fedora/scripts/install.sh | grep -c "PACKAGED\" = 1 \] || install_omarchy_")" = 9 ]
 '
 # dnf upgrade replaces the layer while the update runs from it: the update
 # finishes with the new copy, and never downloads a tree over the RPM's.
@@ -730,7 +730,6 @@ t "check-upstream-deps.sh flags an unmapped PKGBUILD dependency, and only that" 
 t "install.sh and build-tree share the shim generators" bash -c '
   set -e
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/install.sh
-  grep -q "omarchy_fedora_generate_fingerprint_shim" fedora/scripts/install.sh
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/build-tree.sh
 '
 
@@ -1500,18 +1499,40 @@ assert 'User=%s' in src, 'must preselect the target user'
 assert src.count('configure_sddm_login') >= 2, 'configure_sddm_login must be defined and called'
 "
 
-echo "== Installer rewrites fingerprint setup onto dnf =="
-# Upstream's omarchy-setup-security-fingerprint installs libfprint-git/fprintd
-# with raw pacman. install.sh must replace it with a generated override that
-# uses the omarchy-pkg-* (dnf) shims and the Fedora package names, including the
+echo "== Fingerprint setup installs Fedora packages through dnf =="
+# Upstream's fingerprint setup (terminal) and the root helper the desktop panel
+# runs both install libfprint-git/fprintd with raw pacman. The overlay rewrites
+# them onto the omarchy-pkg-add shim, with Fedora's names, including the
 # separate fprintd-pam package that ships pam_fprintd.so.
-t "install.sh rewrites fingerprint setup for Fedora" python3 -c "
-src = open('fedora/scripts/install.sh').read() + open('fedora/scripts/lib/generate.sh').read()
-assert 'install_omarchy_fingerprint_shim()' in src, 'missing fingerprint shim helper'
-assert 'fprintd-pam' in src, 'must install the Fedora PAM package'
-assert 'omarchy-pkg-add' in src, 'must install via the dnf shim'
-assert 'pacman -S' in src, 'rewrite must target the pacman install line'
-assert src.count('install_omarchy_fingerprint_shim') >= 2, 'fingerprint shim must be defined and called'
+t "overlay rewrites both fingerprint package steps for Fedora" bash -c '
+  set -e
+  out=$(mktemp -d); trap "rm -rf $out" EXIT
+  python3 fedora/scripts/lib/overlay.py build --root /opt/omf --out "$out" 2>/dev/null
+  for f in omarchy-security-fingerprint omarchy-setup-security-fingerprint-enroll; do
+    ! grep -v "^ *#" "$out/$f" | grep -qE "pacman|libfprint-git fprintd"
+    grep -q "omarchy-pkg-add \"\${packages\[@\]}\"" "$out/$f"
+    grep -q "packages=(libfprint fprintd fprintd-pam usbutils)" "$out/$f"
+    grep -q "rpm -qf --qf .%{NAME}.n. /usr/lib64/libfprint-2.so.2" "$out/$f"
+    bash -n "$out/$f"
+  done
+  grep -q "omarchy-pkg-drop fprintd-pam$" "$out/omarchy-security-fingerprint"
+'
+t "overlay check covers every vendored tree, and a rewrite one tree still needs stays" python3 -B -c "
+import importlib.util, os, shutil, tempfile
+s = importlib.util.spec_from_file_location('o', 'fedora/scripts/lib/overlay.py'); o = importlib.util.module_from_spec(s); s.loader.exec_module(o)
+d = tempfile.mkdtemp()
+try:
+    a, b = os.path.join(d, 'a', 'bin'), os.path.join(d, 'b', 'bin')
+    shutil.copytree('upstream/bin', a)
+    shutil.copytree('upstream/bin', b)
+    os.remove(os.path.join(b, 'omarchy-security-fingerprint'))
+    assert o.problems([a, b]) == [], o.problems([a, b])
+    assert any('drop its rewrites' in p for p in o.problems([b]))
+    with open(os.path.join(b, 'omarchy-setup-security-fingerprint-enroll'), 'a') as f:
+        f.write('pacman -Syu\n')
+    assert any(p.startswith('[b] omarchy-setup-security-fingerprint-enroll') for p in o.problems([a, b])), o.problems([a, b])
+finally:
+    shutil.rmtree(d)
 "
 
 echo "== Installer masks KDE's xwaylandvideobridge autostart =="

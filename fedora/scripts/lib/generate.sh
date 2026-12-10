@@ -90,28 +90,3 @@ omarchy_fedora_generate_pkg_shims() {
     "false" omarchy_pkg_aur_accessible
   unset -f _pkg_shim
 }
-
-# Upstream's omarchy-setup-security-fingerprint installs its packages with
-# `sudo pacman -S ... libfprint-git fprintd usbutils`. Fedora's names differ
-# (`libfprint-git` does not exist; `pam_fprintd.so` is in `fprintd-pam`).
-# Rewrite only the package step, through the omarchy-pkg-* shims, and leave the
-# rest (hardware detection, PAM stacks, enrollment, verification) byte-identical
-# so it keeps tracking upstream. Fails, writing nothing, if `pacman` survives
-# the rewrite (upstream changed the package step): a known-broken command is
-# worse than upstream's.
-#   omarchy_fedora_generate_fingerprint_shim <upstream script> <outfile>
-omarchy_fedora_generate_fingerprint_shim() {
-  local src="$1" out="$2" tmp
-  local fedora_pkgs="fprintd fprintd-pam libfprint usbutils"
-  [ -f "$src" ] || return 1
-  tmp="$(mktemp)" || return 1
-  sed -E \
-    -e "s|sudo pacman -S.*$|omarchy-pkg-add $fedora_pkgs|" \
-    -e "s|omarchy-pkg-missing [^;]*|omarchy-pkg-missing $fedora_pkgs|" \
-    "$src" > "$tmp"
-  if grep -q 'pacman' "$tmp"; then
-    rm -f "$tmp"
-    return 1
-  fi
-  mv -f "$tmp" "$out" && chmod 0755 "$out"
-}

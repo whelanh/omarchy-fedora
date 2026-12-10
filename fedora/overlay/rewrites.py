@@ -17,7 +17,54 @@ Format: {upstream bin name: [(regex, replacement, why), ...]}
 Replacements are re.sub templates; every match is replaced.
 """
 
+FINGERPRINT_REMOVE = [
+    (
+        r"(?<=omarchy-pkg-drop )fprintd libfprint libfprint-git\b",
+        "fprintd-pam",
+        "Removing fingerprint login on Fedora removes only fprintd-pam: "
+        "fprintd and libfprint are part of a stock Fedora install, and other "
+        "packages (login greeters, control centres) require them.",
+    ),
+]
+
+# Fingerprint login: the terminal setup (omarchy-security-fingerprint) and
+# the root helper the desktop panel runs through pkexec
+# (omarchy-setup-security-fingerprint-enroll) install the same packages the
+# same way. upstream-stable/ (once it exists) names the terminal setup
+# omarchy-setup-security-fingerprint, and removes with a separate
+# omarchy-remove-security-fingerprint (FINGERPRINT_REMOVE alone).
+FINGERPRINT = [
+    (
+        r"\bpacman -Qqo /usr/lib/libfprint-2\.so\.2\b",
+        "rpm -qf --qf '%{NAME}\\n' /usr/lib64/libfprint-2.so.2",
+        "Upstream asks pacman who owns libfprint, to keep a vendor (TOD) "
+        "build instead of replacing it. rpm answers the same question; Fedora "
+        "installs the library in /usr/lib64. A library no package owns (built "
+        "by hand) is kept too.",
+    ),
+    (
+        r"(?<=packages=\()libfprint-git\b",
+        "libfprint",
+        "libfprint-git is an Arch package from omarchy-pkgs; Fedora's "
+        "libfprint is the same library.",
+    ),
+    (
+        r"\bfprintd usbutils\)",
+        "fprintd fprintd-pam usbutils)",
+        "Fedora ships pam_fprintd.so, which the PAM setup that follows "
+        "needs, in its own package, fprintd-pam.",
+    ),
+    (
+        r"(?:\bsudo )?\bpacman -S (?:-[-\w]+ (?:\d+ )?)*-- ",
+        "omarchy-pkg-add ",
+        "Install through the omarchy-pkg-add dnf shim, which uses sudo "
+        "itself when not already root (the enroll helper runs under pkexec).",
+    ),
+] + FINGERPRINT_REMOVE
+
 REWRITES = {
+    "omarchy-security-fingerprint": FINGERPRINT,
+    "omarchy-setup-security-fingerprint-enroll": FINGERPRINT,
     "omarchy-update": [
         (
             r"if \[\[ -z \$\{OMARCHY_UPDATE_LOGGED:-\} \]\]; then",
