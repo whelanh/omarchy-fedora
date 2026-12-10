@@ -4,6 +4,15 @@ This directory holds the tooling that publishes the 42 first-party Omarchy
 RPMs (specs in `fedora/rpm/<pkg>/`) to the **`whelanh/omarchy`** COPR, so a
 stock Fedora install gets them with a plain `dnf install` — no local builds.
 
+The payload package, `omarchy-fedora-edge` (`fedora/rpm/omarchy-fedora/`,
+docs/CHANNELS_DESIGN.md), is not one of them and is not published with this
+tooling: `.github/workflows/copr-edge.yml` builds it on every push to `main`
+that changes it, then has COPR rebuild it from this repository through
+`.copr/Makefile` ("make srpm"). It needs the `COPR_API_TOKEN` repository
+secret (the whole `~/.config/copr` file); when COPR rejects the token, renew
+it at https://copr.fedorainfracloud.org/api/ and run
+`gh secret set COPR_API_TOKEN -R whelanh/omarchy-fedora < ~/.config/copr`.
+
 ## The 42 packages
 
 aether, cliamp, disktree-bin, fantasi, flowtunes, gliff, herdr, hype,
