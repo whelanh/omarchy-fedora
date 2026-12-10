@@ -22,12 +22,15 @@ writing code; cite what you rely on:
 
 ## Working rules
 
-- **The checkout is the owner's live machine.** `omarchy update` runs
-  `install.sh` from whatever branch `~/Downloads/omarchy-fedora` has checked
-  out. Do branch and PR work in a `git worktree` in the scratchpad, and
-  leave the checkout on `main`. A branch reaches the machine only when the
-  owner chooses to test it. (Phase 2 of `docs/CHANNELS_DESIGN.md` will install
-  the port from an RPM instead; revise this rule then.)
+- **The owner's machine runs Edge.** It installs the port from the
+  `omarchy-fedora-edge` RPM (COPR `whelanh/omarchy`), which
+  `.github/workflows/copr-edge.yml` rebuilds on every push to `main`. So a
+  merged PR reaches the machine on its next `omarchy update`. A branch
+  reaches it only when the owner chooses to install a test RPM of it (see the
+  maintenance skill). Do branch and PR work in a `git worktree` in the
+  scratchpad, and leave `~/Downloads/omarchy-fedora` on `main`: it is a
+  development copy now, and running its `install.sh` on the machine still
+  applies that branch's configuration steps.
 - **Never merge a PR.** Open it, keep it a draft while it is untested on a
   real machine, and say what was and was not tested.
 - **No passwordless sudo.** For root-only state, give the owner the exact

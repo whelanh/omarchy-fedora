@@ -6,9 +6,9 @@ description: Procedures for maintaining this Fedora port of Omarchy. Covers a fa
 # Maintaining omarchy-fedora
 
 The always-on rules are in `AGENTS.md` ("Working rules"); this skill holds the
-procedures. Steps marked **(Phase 2)** change once the Channels design in
-`docs/CHANNELS_DESIGN.md` ships and the port is installed from an RPM instead
-of the checkout: revise them then.
+procedures. Since 10 December 2026 the owner's machine installs the port from
+the `omarchy-fedora-edge` RPM (`docs/CHANNELS_DESIGN.md`, Phase 2), not from
+the checkout.
 
 ## Check omedora first
 
@@ -23,7 +23,7 @@ The philosophies differ, so translate rather than copy:
 |---|---|---|
 | Upstream | fork, rebased onto pinned releases | `upstream/` vendored unedited, synced nightly |
 | Fedora changes | edits upstream files in place (dispatch at the top of `bin/` scripts, gates inside migrations) | shims outside `upstream/`: `fedora/overlay`, `fedora/mappings`, `install.sh` |
-| Delivery | RPMs (`omedora-settings.spec`) | checkout plus `install.sh` (RPM channels are Phase 2) |
+| Delivery | RPMs (`omedora-settings.spec`) | RPMs (`omarchy-fedora`, `omarchy-fedora-edge`) built from `upstream/` plus `fedora/` |
 
 Where to look (paths inside the clone; its own docs live in an `omedora/`
 folder, e.g. `~/Downloads/omedora/omedora/rebase-workflow.md`). Not to be
@@ -42,16 +42,22 @@ reproduce Omarchy faithfully, and is not a reference for this port:
 - `omedora/CHANGELOG.md`: grep it for an upstream migration or feature
   name to find how it was handled.
 
-## How a change reaches the machine (Phase 2)
+## How a change reaches the machine
 
-`omarchy update` runs upstream's `bin/omarchy-update`, whose package step is
-the overlay's `fedora/scripts/update-system-pkgs.sh`. That step pulls the
-checkout (fast-forward, on `main` only), runs `dnf upgrade`, then
-`install.sh --update` **from whatever branch is checked out**, then the Fedora
-migrations. See `UPDATING.md` and `fedora/overlay/README.md`.
+A push to `main` that touches `upstream/`, `fedora/` or `.copr/` triggers
+`.github/workflows/copr-edge.yml`, which builds `omarchy-fedora-edge` in the
+COPR (about two minutes). Its version is `<tag>^<commit date>git<sha>`
+(`fedora/rpm/omarchy-fedora/make-srpm.sh`). `omarchy update` runs upstream's
+`bin/omarchy-update`, whose package step is the overlay's
+`fedora/scripts/update-system-pkgs.sh`: `dnf upgrade`, then, if the payload
+package changed, a re-exec of the new copy, then the packaged `install.sh --update`
+and the Fedora migrations. So merging a
+PR ships it to the owner's machine on their next update.
 
-So the checkout at `~/Downloads/omarchy-fedora` is the owner's live install
-source. Do all branch work in a worktree under the scratchpad:
+Do all branch work in a worktree under the scratchpad, and leave
+`~/Downloads/omarchy-fedora` on `main`. It no longer feeds updates, but running
+its `install.sh` on the machine still applies that branch's configuration
+steps (it detects the installed RPM and leaves the tree to it):
 
 ```sh
 git worktree add -q -b <branch> <scratchpad>/<name>-wt origin/main
@@ -59,9 +65,29 @@ git worktree add -q -b <branch> <scratchpad>/<name>-wt origin/main
 git worktree remove <scratchpad>/<name>-wt
 ```
 
-To test a draft PR on the real machine, tell the owner, and let them choose to
-check out the branch and run `omarchy update`. On 9 December 2026, a checkout
-left on a draft branch installed 77 untested `/etc` files on the next update.
+To test a draft PR on the real machine, build its Edge RPM in the worktree
+(no root needed) and give the owner the install command; they choose whether
+to run it:
+
+```sh
+make -f .copr/Makefile srpm outdir=<scratchpad>/srpm \
+  spec=fedora/rpm/omarchy-fedora/omarchy-fedora-edge.spec
+rpmbuild --define "_topdir <scratchpad>/rpmbuild" --rebuild <scratchpad>/srpm/*.src.rpm
+# owner: sudo dnf install <scratchpad>/rpmbuild/RPMS/noarch/omarchy-fedora-edge-*.rpm
+#        omarchy update
+```
+
+The branch's newest commit is later than `main`'s, so its version sorts
+higher and `dnf upgrade` keeps it until the next Edge build from `main`
+replaces it. To go back sooner: `sudo dnf distro-sync omarchy-fedora-edge`.
+A fresh VM test of a branch still works from a clone of it
+(`sudo ./fedora/scripts/install.sh`); its first `omarchy update` then
+switches it to the published Edge RPM
+(`fedora/migrations/1796936374-switch-to-rpm.sh`).
+
+On 9 December 2026, a checkout left on a draft branch installed 77 untested
+`/etc` files on the next update. That route is closed now, but a test RPM
+left installed does the same until it is replaced.
 
 ## The nightly upstream-sync workflow failed
 
