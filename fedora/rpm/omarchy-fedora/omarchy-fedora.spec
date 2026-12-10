@@ -1,0 +1,92 @@
+# The Omarchy tree and this port's Fedora layer, as one package per channel
+# (docs/CHANNELS_DESIGN.md, sections 2 and 3):
+#
+#   omarchy-fedora-edge   upstream/ (quattro, synced nightly)
+#   omarchy-fedora        upstream-stable/ (the latest release tag; stage 3)
+#
+# Built from this repository by fedora/rpm/omarchy-fedora/make-srpm.sh (COPR:
+# .copr/Makefile), which fills in the @...@ fields below: the channel, the
+# version computed from git, and Recommends for the package set install.sh
+# installs. Modeled on omedora's omedora.spec (github.com/AndrewGaspar/omedora).
+
+%global channel @CHANNEL@
+%global omarchy_version @OMARCHY_VERSION@
+%global upstream_dir @UPSTREAM_DIR@
+
+%if "%{channel}" == "stable"
+Name:           omarchy-fedora
+%global other_name omarchy-fedora-edge
+%else
+Name:           omarchy-fedora-edge
+%global other_name omarchy-fedora
+%endif
+Version:        @VERSION@
+Release:        @RELEASE@%{?dist}
+Summary:        Omarchy for Fedora: the Omarchy tree and its Fedora layer (%{channel} channel)
+License:        MIT
+URL:            https://github.com/whelanh/omarchy-fedora
+Source0:        omarchy-fedora-src.tar.gz
+BuildArch:      noarch
+
+BuildRequires:  bash
+BuildRequires:  python3
+
+Requires:       bash
+Requires:       python3
+Requires:       python3-pyyaml
+Provides:       omarchy = %{version}-%{release}
+Provides:       omarchy-fedora-payload = %{version}-%{release}
+Conflicts:      %{other_name}
+
+# The package set install.sh installs (fedora/packages/*.txt and the default
+# first-party apps). Weak on purpose: a package missing on one Fedora release
+# must not make the payload uninstallable.
+@RECOMMENDS@
+
+# The tree's scripts are run by Omarchy, not linked against: no automatic
+# dependencies from them, and no shebang or bytecode rewriting of upstream's
+# files.
+%global __requires_exclude_from ^(%{_datadir}/omarchy|%{_datadir}/omarchy-fedora|/etc/skel)/
+%global __provides_exclude_from ^(%{_datadir}/omarchy|%{_datadir}/omarchy-fedora|/etc/skel)/
+%global __brp_mangle_shebangs %{nil}
+%global __brp_python_bytecompile %{nil}
+
+%description
+Omarchy (omacom/omarchy) for Fedora, %{channel} channel: upstream's tree in
+/usr/share/omarchy with the Fedora overlay applied (the update steps that drive
+pacman replaced by dnf ones), the omarchy commands on PATH, and the Fedora layer
+in /usr/share/omarchy-fedora that omarchy update and omarchy-fedora-setup run.
+
+%prep
+%setup -q -n omarchy-fedora-src
+
+%build
+
+%install
+bash fedora/scripts/build-tree.sh \
+  --destdir %{buildroot} \
+  --upstream %{upstream_dir} \
+  --root %{_datadir}/omarchy-fedora \
+  --version %{omarchy_version}
+
+%check
+bash -n %{buildroot}%{_datadir}/omarchy/bin/omarchy
+test -x %{buildroot}%{_datadir}/omarchy/bin/omarchy-update-system-pkgs
+grep -q '%{_datadir}/omarchy-fedora/fedora/scripts/update-system-pkgs.sh' \
+  %{buildroot}%{_datadir}/omarchy/bin/omarchy-update-system-pkgs
+! grep -rqF "$PWD" %{buildroot}%{_datadir}/omarchy/bin %{buildroot}%{_datadir}/omarchy-fedora
+
+%files
+%license LICENSE
+%{_datadir}/omarchy/
+%{_datadir}/omarchy-fedora/
+%{_bindir}/omarchy
+%{_bindir}/omarchy-*
+%dir /etc/skel/.local
+%dir /etc/skel/.local/state
+%dir /etc/skel/.local/state/omarchy
+/etc/skel/.local/state/omarchy/migrations/
+
+%changelog
+* Thu Dec 10 2026 whelanh <noreply@github.com> - 0-1
+- Phase 2, stage 1: the Omarchy tree and the Fedora layer as an RPM.
