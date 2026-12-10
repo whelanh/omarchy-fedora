@@ -242,6 +242,20 @@ sudo omarchy-fedora-setup                # today's install.sh: repos, services, 
 on Rawhide, and points Rawhide users to Edge. A one-line `boot.sh` wrapper can
 come later.
 
+How the packaged copy knows (stage 1c): `build-tree.sh` writes
+`/usr/share/omarchy-fedora/packaged`. When `install.sh` finds that marker next
+to its layer, it skips the tree copy, the overlay, the `/usr/bin` links, the
+`omarchy-pkg-*` and fingerprint shims and the version file, and in `--update`
+it only prunes retired packages instead of backfilling (new packages arrive as
+Recommends). `update-system-pkgs.sh` with the marker never downloads a tree,
+and re-executes itself (`OMARCHY_FEDORA_REEXEC=1`) when `dnf upgrade` changed
+the package that provides `omarchy-fedora-payload`.
+
+A checkout's `install.sh` has no marker, so on a machine that also has the RPM
+it would still copy over the files the RPM owns. Stage 2 (the switch-over)
+has to stop that: the checkout's install refuses those steps, or leaves them
+to the dev channel, once `rpm -q omarchy-fedora-payload` succeeds.
+
 ## 9. Risks and how they are handled
 
 | Risk | Handling |

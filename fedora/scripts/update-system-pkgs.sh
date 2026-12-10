@@ -189,24 +189,47 @@ omarchy_fedora_migrate() {
 
 omarchy_fedora_self_update "$@"
 
+# Installed from the omarchy-fedora RPM (docs/CHANNELS_DESIGN.md, section 4):
+# dnf upgrade below delivers the new tree and this layer, so there is nothing
+# to pull or download.
+PACKAGED=0
+[ -f "$OMARCHY_ROOT/packaged" ] && PACKAGED=1
+omarchy_fedora_payload() {
+  rpm -q --whatprovides omarchy-fedora-payload --qf '%{NEVRA}\n' 2>/dev/null | sort | head -1
+}
+
 # --- 2. Fedora packages ------------------------------------------------------
 # Best-effort: a package conflict (e.g. a transient COPR ABI mismatch on
 # Rawhide) must not block the userspace sync or the migrations below; the
 # warning stays in the update log.
 heading "$(omarchy-i18n update.systemPackages 2>/dev/null || echo 'Updating system packages')"
-omarchy_pkg_update >/dev/null || warn "dnf makecache failed; continuing"
-omarchy_pkg_upgrade || warn "dnf upgrade failed (package conflicts or a transient repo issue); continuing with the Omarchy update"
+if [ "${OMARCHY_FEDORA_REEXEC:-0}" = 1 ]; then
+  log "Continuing with the updated omarchy-fedora package."
+else
+  payload_before="$( [ "$PACKAGED" = 1 ] && omarchy_fedora_payload )"
+  omarchy_pkg_update >/dev/null || warn "dnf makecache failed; continuing"
+  omarchy_pkg_upgrade || warn "dnf upgrade failed (package conflicts or a transient repo issue); continuing with the Omarchy update"
+  # The upgrade replaced this script and the rest of the layer by rename, so
+  # this run still reads the old copy. Finish the update with the new one.
+  if [ "$PACKAGED" = 1 ] && [ "$(omarchy_fedora_payload)" != "$payload_before" ]; then
+    exec env OMARCHY_FEDORA_REEXEC=1 bash "$SCRIPT_DIR/update-system-pkgs.sh" "$@"
+  fi
+fi
 
 # --- 3. The Omarchy tree -----------------------------------------------------
 omarchy_fedora_dev_subtree_pull
-if [ ! -d "$OMARCHY_ROOT/.git" ] && ! omarchy_fedora_sync_userspace_tarball; then
+if [ "$PACKAGED" = 0 ] && [ ! -d "$OMARCHY_ROOT/.git" ] && ! omarchy_fedora_sync_userspace_tarball; then
   warn "userspace download failed; reinstalling the Omarchy tree this checkout already has"
 fi
 # install.sh narrates every step it takes. Upstream's update shows none of
 # that (pacman installs its tree quietly), so the full output goes to a log
 # and only the installer's warnings are shown. On a failure, the end of the log
 # is shown too.
-heading "Installing the Omarchy tree"
+if [ "$PACKAGED" = 1 ]; then
+  heading "Configuring Omarchy"
+else
+  heading "Installing the Omarchy tree"
+fi
 install_log="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-fedora/install-update.log"
 mkdir -p "$(dirname "$install_log")"
 install_rc=0

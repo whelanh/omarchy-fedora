@@ -674,6 +674,25 @@ t "build-tree builds the overlay from the --upstream tree it packages" bash -c '
   grep -q "generated from upstream bin/omarchy-update" "$d/root/usr/share/omarchy/bin/omarchy-update"
   [ ! -e "$d/root/usr/share/omarchy/bin/omarchy-update-system-pkgs" ]
 '
+# Phase 2, stage 1c: install.sh and the update step run from the RPM.
+t "omarchy-fedora-setup runs the packaged install.sh, which skips what the RPM owns" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  bash fedora/scripts/build-tree.sh --destdir "$d/root" --root "$d/layer" >/dev/null
+  L="$d/root$d/layer"
+  [ -f "$L/packaged" ] && [ -x "$d/root/usr/bin/omarchy-fedora-setup" ]
+  grep -q "^exec bash $d/layer/fedora/scripts/install.sh \"\$@\"$" "$d/root/usr/bin/omarchy-fedora-setup"
+  out=$(bash "$L/fedora/scripts/install.sh" --dry-run 2>&1)
+  grep -q "Running from the omarchy-fedora package" <<<"$out"
+  grep -q "dry-run complete" <<<"$out"
+  # Every call in main to a step the RPM owns is skipped when packaged.
+  ! sed -n "/^main() {/,/^}/p" fedora/scripts/install.sh \
+    | grep -E "^ *install_omarchy_(tree|update_overlay|bin|pkg_shims|fingerprint_shim|version)\b"
+  [ "$(sed -n "/^main() {/,/^}/p" fedora/scripts/install.sh | grep -c "PACKAGED\" = 1 \] || install_omarchy_")" = 11 ]
+'
+# dnf upgrade replaces the layer while the update runs from it: the update
+# finishes with the new copy, and never downloads a tree over the RPM's.
+t "the packaged update re-executes after dnf upgrades the payload" bash fedora/tests/packaged-update.sh
 t "install.sh and build-tree share the shim generators" bash -c '
   set -e
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/install.sh

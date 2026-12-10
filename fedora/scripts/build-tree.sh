@@ -12,6 +12,9 @@
 #   /usr/share/omarchy-fedora/fedora/   the Fedora layer (scripts, mappings,
 #                                       migrations, packages, overlay, system,
 #                                       sddm), which the update and setup run
+#   /usr/share/omarchy-fedora/packaged  a marker: install.sh and the update step
+#                                       skip what the RPM owns when they see it
+#   /usr/bin/omarchy-fedora-setup       runs the layer's install.sh (section 8)
 #   /usr/share/omarchy-fedora/upstream  a relative symlink to /usr/share/omarchy, so the
 #                                       layer finds the tree where a checkout
 #                                       has upstream/
@@ -92,6 +95,18 @@ for d in "$REPO"/fedora/*; do
   cp -a "$d" "$layer/fedora/"
 done
 ln -sfn "$(realpath -m --relative-to="$root" /usr/share/omarchy)" "$layer/upstream"
+# install.sh and update-system-pkgs.sh skip the steps above when they find it.
+printf 'omarchy-fedora payload, Omarchy %s\n' "$version" > "$layer/packaged"
+# install.sh finds its layer from its own path, so this runs it rather than
+# linking to it.
+cat > "$destdir/usr/bin/omarchy-fedora-setup" <<EOF
+#!/bin/bash
+# Sets up Fedora for Omarchy from the installed omarchy-fedora package:
+# repositories, packages, services, the display manager, user config.
+# Usage: sudo omarchy-fedora-setup [install.sh options]
+exec bash $root/fedora/scripts/install.sh "\$@"
+EOF
+chmod 0755 "$destdir/usr/bin/omarchy-fedora-setup"
 
 # 7. A marker per shipped upstream migration, for accounts created later.
 skel="$destdir/etc/skel/.local/state/omarchy/migrations"
