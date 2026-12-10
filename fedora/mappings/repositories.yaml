@@ -162,6 +162,7 @@ repositories:
       - omarchy-local-ai
       - omarchy-screensaver
       - omarchy-splashd
+      - omarchy-themes-backgrounds
       - omarchy-themes-intros
       - omarchy-themes-loops
       - omarchy-tiny-background
