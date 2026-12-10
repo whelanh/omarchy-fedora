@@ -64,8 +64,9 @@ rm -f /etc/dracut.conf.d/60-omarchy-kms.conf
 if command -v dracut >/dev/null 2>&1; then
   dracut --regenerate-all --force >/dev/null 2>&1 || true
 fi
-# The port's own udev rule (upstream's went with the list above).
+# The port's own udev rule and journald cap (upstream's went with the list above).
 rm -f /etc/udev/rules.d/99-omarchy-framework16-qmk-hid.rules
+rm -f /etc/systemd/journald.conf.d/10-omarchy-fedora.conf
 systemctl daemon-reload >/dev/null 2>&1 || true
 
 log "Removing Fedora packages installed for Omarchy (desktop + applications)..."

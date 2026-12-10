@@ -4,8 +4,8 @@ Status: **steps 1 to 4 implemented** (9 December 2026), audited against
 upstream `quattro` as of the upstream-sync PR #123.
 `fedora/mappings/upstream-etc.conf` records each verdict below, and
 `install_upstream_etc` installs the "install" files on install and on every
-`omarchy update`. The Adapt rows below say how each was resolved. Only the
-journald cap is still held back, and step 5 (Splash) is open.
+`omarchy update`. The Adapt rows below say how each was resolved. Only
+step 5 (Splash) is open.
 
 ## Background
 
@@ -149,7 +149,7 @@ and `session.slice` exist; flatpak is installed)
 | `systemd/system/ufw.service` | Full override with `ExecStart=/usr/lib/ufw/ufw-init`; Fedora's is `/usr/libexec/ufw/ufw-init`. Copied as is, ufw breaks **Skip.** The port keeps Fedora's firewalld (decided 9 December), which is the enabled firewall; ufw is installed but disabled |
 | `modprobe.d/omarchy-usb-autosuspend.conf` | `usbcore` is built into Fedora's kernel (`CONFIG_USB=y`), so a modprobe option never applies **Install as written.** The file is just as inert on upstream's kernel, where usbcore is built in too (upstream says so in `install/hardware/samsung/galaxy-book4-edge-14.sh`). Upstream sets `usbcore.autosuspend=-1` on the command line only for that board, so a global kernel argument would go beyond upstream |
 | `systemd/logind.conf.d/10-ignore-power-button.conf` | `HandlePowerKey=ignore` assumes Omarchy handles the key. Upstream's desktop does, but the port's SDDM login screen does not, so the power button does nothing there. That was seen on a real machine (9 December), with the login screen not appearing **Install.** `fedora/sddm/hyprland.lua` now binds `XF86PowerOff` to `systemctl poweroff` (polkit allows it for the active greeter session), and the desktop binds it to the power menu as upstream does. Upstream's own greetd greeter has no such binding |
-| `systemd/journald.conf.d/10-omarchy.conf` | `SystemMaxUse=100M`: on its first boot journald vacuumed the older logs, which removed the evidence needed to diagnose a login-screen failure on the same machine **Still held back** (`adapt`). Revisit with a cap large enough to keep several boots |
+| `systemd/journald.conf.d/10-omarchy.conf` | `SystemMaxUse=100M` keeps about a day of boots: on its first boot journald vacuumed the older logs, which removed the evidence needed to diagnose a login-screen failure on the same machine | **Port** (10 December): `install.sh` installs `fedora/system/journald/10-omarchy-fedora.conf`, with `SystemMaxUse=500M` (about ten days of boots) and upstream's `RuntimeMaxUse=32M`. Upstream's reason for a cap (journal watchers such as `omarchy-crash-watch` mapping journal files into RAM on 8 GiB machines) still holds at 500M: the watcher used 12 MB on a 75 MB journal, mostly reclaimable file cache. Migration `1795784791`, which vacuums to 100M, is listed as skip |
 | `NetworkManager/dispatcher.d/90-omarchy-resync-time` | Restarts systemd-timesyncd; Fedora uses chrony, which ships its own NetworkManager dispatcher (`20-chrony-onoffline`) **Skip**: nothing to add |
 
 ### Splash (13): decide with the boot-splash work
@@ -199,7 +199,7 @@ dispatcher must not be copied as written either; they are counted under Adapt.
 2. **Retire the port's own copies** (`fedora/system/sysctl/*`, the hand-copied
    sudoers, `install_udev`'s upstream loop) in favour of step 1, which fixes
    the sysctl drift.
-3. **Adapt**: done, see the Adapt table. Only the journald cap is left.
+3. **Adapt**: done, see the Adapt table.
 4. **Migrations**: no `run` lines needed. Every machine has already marked
    the migrations that only waited on an `etc/` file as done: existing installs
    mark skipped migrations done on each update, and a fresh install marks every

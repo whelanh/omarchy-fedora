@@ -361,6 +361,20 @@ install_upstream_etc() {
   omarchy_fedora_upstream_etc_install "$UPSTREAM/etc"
 }
 
+# The journal size cap, the port's own version of upstream's journald drop-in
+# (see the file and fedora/mappings/upstream-etc.conf). journald reads it at
+# the next boot.
+install_journald() {
+  local src="$OMARCHY_ROOT/fedora/system/journald/10-omarchy-fedora.conf"
+  local dest=/etc/systemd/journald.conf.d/10-omarchy-fedora.conf sudo_cmd=()
+  [ -f "$src" ] || return 0
+  cmp -s "$src" "$dest" && return 0
+  (( EUID == 0 )) || sudo_cmd=(sudo)
+  "${sudo_cmd[@]}" install -D -m 0644 -o root -g root "$src" "$dest"
+  command -v restorecon >/dev/null 2>&1 && "${sudo_cmd[@]}" restorecon "$dest" 2>/dev/null
+  log "journald: size cap installed (applies at the next boot)"
+}
+
 install_dracut() {
   local src="$OMARCHY_ROOT/fedora/system/dracut" f
   [ -d "$src" ] || return 0
@@ -1940,6 +1954,7 @@ main() {
   install_systemd_units
   install_udev
   install_upstream_etc
+  install_journald
   install_dracut
   install_omarchy_kms_drivers
   enable_services

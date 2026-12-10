@@ -1427,6 +1427,21 @@ t "install.sh installs upstream's etc/ on install and on update" bash -c '
   ! [ -e fedora/system/sysctl ]
   grep -qF "/var/lib/omarchy-fedora/upstream-etc.list" fedora/scripts/uninstall.sh
 '
+# The port keeps more journal than upstream's 100M, which deleted the logs a
+# login-screen diagnosis needed; nothing may vacuum it back to 100M.
+t "the journal keeps more than upstream's 100M, and nothing vacuums it back" bash -c '
+  . fedora/scripts/lib/upstream-etc.sh
+  [ "$(omarchy_fedora_upstream_etc_verdict systemd/journald.conf.d/10-omarchy.conf)" = port ]
+  f=fedora/system/journald/10-omarchy-fedora.conf
+  mb=$(sed -n "s/^SystemMaxUse=\([0-9]*\)M$/\1/p" "$f"); [ "${mb:-0}" -gt 100 ]
+  grep -q "^RuntimeMaxUse=" "$f"
+  grep -q "^  install_journald$" fedora/scripts/install.sh
+  grep -q "10-omarchy-fedora.conf" fedora/scripts/uninstall.sh
+  . fedora/scripts/lib/upstream-migrations.sh
+  for m in $(grep -l "vacuum-size" upstream/migrations/*.sh); do
+    [ "$(omarchy_fedora_upstream_migration_decision "$m")" = skip ] || { echo "$m vacuums the journal and runs"; exit 1; }
+  done
+'
 t "Arch-only and Fedora-breaking etc/ files are not installed" bash -c '
   . fedora/scripts/lib/upstream-etc.sh
   for f in mkinitcpio.conf.d/omarchy_hooks.conf limine-entry-tool.d/omarchy-defaults.conf \
