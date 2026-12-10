@@ -628,7 +628,20 @@ t "build-tree assembles the RPM payload with the package paths, not the build di
   # A marker per shipped migration for accounts created later.
   [ "$(ls "$d/etc/skel/.local/state/omarchy/migrations" | wc -l)" = "$(ls upstream/migrations/*.sh | wc -l)" ]
 '
+# --upstream selects the tree for everything: the copy and the overlay built
+# from it (Stable packages upstream-stable/ with the same Fedora layer).
+t "build-tree builds the overlay from the --upstream tree it packages" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  mkdir -p "$d/up/bin" "$d/up/migrations"
+  { cat upstream/bin/omarchy-update; echo "# selected-tree-marker"; } > "$d/up/bin/omarchy-update"
+  bash fedora/scripts/build-tree.sh --destdir "$d/root" --upstream "$d/up" >/dev/null
+  grep -q "selected-tree-marker" "$d/root/usr/share/omarchy/bin/omarchy-update"
+  grep -q "generated from upstream bin/omarchy-update" "$d/root/usr/share/omarchy/bin/omarchy-update"
+  [ ! -e "$d/root/usr/share/omarchy/bin/omarchy-update-system-pkgs" ]
+'
 t "install.sh and build-tree share the shim generators" bash -c '
+  set -e
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/install.sh
   grep -q "omarchy_fedora_generate_fingerprint_shim" fedora/scripts/install.sh
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/build-tree.sh
