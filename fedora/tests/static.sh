@@ -598,6 +598,13 @@ t "auto-update.sh repairs and resubmits Release: lagging the changelog" bash -c 
   grep -q "spec_release.fix_text" fedora/rpm/copr/auto-update.sh
 '
 
+t "screensaver branding is upstream's logo.txt, and the old omadora wordmark is replaced" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+body = src[src.index('# Seed Omarchy branding'):src.index('# Upstream migrations. A first install')]
+assert 'logo=/usr/share/omarchy/logo.txt' in body
+assert 'omarchy-ascii omadora |' not in body and 'omarchy-ascii omadora >' not in body
+assert '_branding_is_old_wordmark' in body
+"
 echo "== omarchy-screensaver binary path =="
 # Omarchy's bin/omarchy-launch-screensaver execs the literal path
 # /usr/lib/omarchy-screensaver/omarchy-screensaver. Arch has no libexec split, so
@@ -1792,6 +1799,24 @@ t "overlay overrides take their metadata from upstream (a Fedora summary aside)"
   grep -q "^# omarchy:summary=Skipped on Fedora" "$out/omarchy-update-orphan-pkgs"
   grep -q "^# omarchy:summary=Report orphaned snapper" "$out/omarchy-update-pkg-prune"
 '
+# Fedora has no locale.gen: the language menu's locale comes from a
+# glibc-langpack-<language> package, which the override installs only when the
+# locale is missing, and only for a code from the registries.
+t "omarchy-locale-generate installs the language's glibc langpack on Fedora" bash -c '
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  printf "#!/bin/bash\ncat %s/have\n" "$d" > "$d/list"
+  printf "#!/bin/bash\necho \"\$*\" >> %s/log\n[[ \$* == glibc-langpack-de ]] && echo de_DE.utf8 >> %s/have\nexit 0\n" "$d" "$d" > "$d/dnf"
+  chmod +x "$d/list" "$d/dnf"; echo en_US.utf8 > "$d/have"; : > "$d/log"
+  export OMARCHY_LOCALE_REGISTRY=upstream/default/i18n/locales.json OMARCHY_REGION_REGISTRY=upstream/default/i18n/regions.json \
+         OMARCHY_FEDORA_LOCALE_LIST=$d/list OMARCHY_FEDORA_LOCALE_DNF=$d/dnf
+  g=fedora/overlay/bin/omarchy-locale-generate
+  $g en && [ ! -s "$d/log" ] || exit 1
+  $g de && [ "$(cat "$d/log")" = glibc-langpack-de ] || exit 1
+  ! $g fr 2>/dev/null && ! $g "de;x" 2>/dev/null && ! $g zz 2>/dev/null || exit 1
+  [ "$(wc -l < "$d/log")" = 2 ]
+  # every registry locale has a langpack name of this shape
+  jq -er "[.[].locale | test(\"^[a-z]{2,3}_[A-Z]{2}\\\\.UTF-8$\")] | all" upstream/default/i18n/locales.json upstream/default/i18n/regions.json >/dev/null
+'
 t "overlay rewrites follow the command, not the line around it" python3 -B -c "
 import sys
 sys.path.insert(0, 'fedora/scripts/lib')
@@ -1940,7 +1965,7 @@ omarchy_fedora_self_update" 2>&1; }
 '
 
 echo "== Upstream migrations run on Fedora unless they are Arch-only =="
-t "migration rule: Arch-only and deferring migrations are skipped, others run, the .conf wins" bash -c '
+t "migration rule: Arch-only and deferring migrations are skipped, others (hardware checks too) run, the .conf wins" bash -c '
   set -e
   tmp="$(mktemp -d)"; trap "rm -rf \"$tmp\"" EXIT
   mkdir "$tmp/m" "$tmp/state"
@@ -1954,10 +1979,32 @@ t "migration rule: Arch-only and deferring migrations are skipped, others run, t
   . fedora/scripts/lib/upstream-migrations.sh
   touch "$tmp/state/100.sh.keep"
   n="$(omarchy_fedora_mark_skipped_upstream_migrations "$tmp/m" "$tmp/state")"
-  [ "$n" = 4 ]
-  for f in 100 200 300 400; do test -e "$tmp/state/$f.sh"; done
-  test ! -e "$tmp/state/500.sh"
+  [ "$n" = 3 ]
+  for f in 100 200 300; do test -e "$tmp/state/$f.sh"; done
+  test ! -e "$tmp/state/400.sh" && test ! -e "$tmp/state/500.sh"
   [ "$(omarchy_fedora_mark_skipped_upstream_migrations "$tmp/m" "$tmp/state")" = 0 ]
+'
+# The rule above is a text search; this executes every "run" migration in a
+# sandbox (temporary HOME, no session, stubbed sudo/systemctl/dnf) and fails if
+# one reaches pacman, the AUR helpers, mkinitcpio or Limine.
+t "no upstream migration Fedora runs reaches an Arch tool (sandboxed run)" bash fedora/tests/upstream-migrations-runtime.sh
+# ...and the sandbox does catch one that does.
+t "the migration sandbox catches a migration that calls pacman" bash -c '
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  printf "echo test\nif ! pacman -Q foo; then sudo pacman -S --noconfirm foo; fi\n" > "$d/1.sh"
+  out=$(bash fedora/tests/upstream-migrations-runtime.sh "$d/1.sh") && exit 1
+  grep -q "ARCH pacman -Q foo" <<<"$out" && grep -q "ARCH sudo pacman -S --noconfirm foo" <<<"$out"
+'
+t "migration report flags package-only skips for review; hardware checks run" bash -c '
+  d=$(mktemp -d); trap "rm -rf $d" EXIT; mkdir "$d/migrations" "$d/bin"
+  printf "echo Pkg\nomarchy-pkg-add qrencode\n" > "$d/migrations/1.sh"
+  printf "echo Hw\nomarchy-hw-asus && touch x\n" > "$d/migrations/2.sh"
+  printf "echo Arch\nomarchy-pkg-add foo\nsudo pacman -S foo\n" > "$d/migrations/3.sh"
+  printf "echo Plain\ntouch x\n" > "$d/migrations/4.sh"
+  out=$(OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF=/dev/null bash fedora/scripts/lib/upstream-migrations.sh report "$d"/migrations/*.sh)
+  [ "$(awk "{print \$1}" <<<"$out" | paste -sd" ")" = "review run skip run" ] || { echo "$out"; exit 1; }
+  . fedora/scripts/lib/upstream-migrations.sh
+  [ "$(omarchy_fedora_upstream_migration_decision "$d/migrations/1.sh")" = skip ]
 '
 t "migration rule follows called commands and sourced migrations one level" bash -c '
   set -e

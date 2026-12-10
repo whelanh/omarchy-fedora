@@ -13,7 +13,7 @@ There are two kinds of replacement:
 
 | Kind | Where | Used for |
 |---|---|---|
-| Whole-file override | `bin/<name>` | Steps that are pacman/Arch-only end to end: keyring, AUR, orphans, cache prune, Apple Silicon graphics, the mkinitcpio log check, and the package step itself |
+| Whole-file override | `bin/<name>` | Steps that are pacman/Arch-only end to end: keyring, AUR, orphans, cache prune, Apple Silicon graphics, the mkinitcpio log check, and the package step itself; also `omarchy-locale-generate`, which installs a `glibc-langpack-<language>` because Fedora has no `locale.gen` |
 | Targeted rewrite | `rewrites.py` | Scripts that are distro-neutral except for a pacman call or two: `omarchy-update` (AUR check, `script` guard, support link) and `omarchy-update-restart` (the kernel check, via `helpers/omarchy-fedora-kernel-current`) |
 | Helper | `helpers/<name>` | Fedora-only commands the rewrites call, installed alongside: `omarchy-fedora-kernel-current` succeeds while the running kernel is the newest one installed (dnf keeps old kernels, so upstream's "pacman no longer owns the running kernel" test never fires on Fedora) |
 

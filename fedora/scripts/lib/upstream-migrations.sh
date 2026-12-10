@@ -4,8 +4,11 @@
 # `omarchy update` runs upstream's own omarchy-migrate, so new upstream
 # migrations reach Fedora like they reach Arch. Some cannot run here: they
 # drive pacman or the AUR, rebuild Arch's boot images (mkinitcpio, Limine,
-# Plymouth), or apply hardware fixes whose packages and kernel modules Fedora
-# provides itself. Before omarchy-migrate runs, those are marked done in the
+# Plymouth), or apply hardware fixes that install packages, kernel modules or
+# boot settings (install/hardware, omarchy-boot-*), which Fedora provides itself.
+# A migration that only checks the hardware (omarchy-hw-*) and changes config
+# runs: nothing in its text, its hardware branch included, drives Arch tooling,
+# and the commands it calls are checked one level deep. Before omarchy-migrate runs, those are marked done in the
 # user's migration state, so omarchy-migrate skips them, the same way
 # omarchy-provision-user marks every shipped migration done on a fresh install.
 #
@@ -25,8 +28,8 @@ OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_LIB=1
 _UPSTREAM_MIG_LIB_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF="${OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF:-$_UPSTREAM_MIG_LIB_DIR/../../mappings/upstream-migrations.conf}"
 
-# Package managers and the AUR; Arch boot tooling; hardware support (Fedora
-# ships its own); the Arch package helpers (omarchy-pkg-*: new base packages
+# Package managers and the AUR; Arch boot tooling; hardware support scripts
+# (install/hardware: Fedora ships its own drivers and firmware); the Arch package helpers (omarchy-pkg-*: new base packages
 # reach Fedora through the base manifest and retired ones through
 # fedora/migrations, and an unmapped Arch name would fail the update).
 #
@@ -36,7 +39,7 @@ OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF="${OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CO
 # package (/etc drop-ins, units) that the Fedora installer does not ship yet.
 # One that never stops deferring would hold back every later migration, so
 # these run only once they are reviewed and listed as "run".
-OMARCHY_FEDORA_ARCH_MIGRATION_RE='pacman|paccache|makepkg|\byay\b|\bparu\b|archlinux|arch-chroot|omarchy-pkg-|mkinitcpio|initcpio|limine|plymouth|sbctl|bootctl|systemd-boot|/boot/|omarchy-boot-|omarchy-update-boot|install/hardware|omarchy-hw-|asahi|aurora|exit 75'
+OMARCHY_FEDORA_ARCH_MIGRATION_RE='pacman|paccache|makepkg|\byay\b|\bparu\b|archlinux|arch-chroot|omarchy-pkg-|mkinitcpio|initcpio|limine|plymouth|sbctl|bootctl|systemd-boot|/boot/|omarchy-boot-|omarchy-update-boot|install/hardware|asahi|aurora|exit 75'
 
 # Prints "run" or "skip" for one migration file.
 omarchy_fedora_upstream_migration_decision() {
@@ -228,7 +231,16 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = report ]; then
     [ -f "$_f" ] || continue
     _d="$(omarchy_fedora_upstream_migration_decision "$_f")"
     _why="$(awk -v n="$(basename "$_f")" '$1 == n { sub(/^[^#]*#? ?/, ""); print; exit }' "$OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF" 2>/dev/null)"
-    [ -n "$_why" ] || _why="$(grep -oE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$_f" | sort -u | tr '\n' ' ')$(omarchy_fedora_upstream_migration_indirect "$_f" | sed 's/^./calls &/')"
+    if [ -z "$_why" ]; then
+      _why="$(grep -oE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$_f" | sort -u | tr '\n' ' ')$(omarchy_fedora_upstream_migration_indirect "$_f" | sed 's/^./calls &/')"
+      # Skipped by the default rule only because it goes through the
+      # omarchy-pkg-* helpers (dnf shims on Fedora): it may well work here,
+      # so a person decides (a .conf line) instead of the skip passing
+      # unnoticed. The decision itself stays "skip".
+      if [ "$_d" = skip ] && [ "${_why% }" = omarchy-pkg- ]; then
+        _d=review
+      fi
+    fi
     printf '%-6s %s  %s  [%s]\n' "$_d" "$(basename "$_f")" "$(grep -m1 '^echo' "$_f" | cut -c6- | tr -d '"')" "${_why% }"
   done
 fi
