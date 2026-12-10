@@ -8,11 +8,11 @@
 #                                       overlay (overrides, rewrites, helpers),
 #                                       the omarchy-pkg-* and fingerprint shims
 #                                       and the version file already applied
-#   /usr/bin/omarchy, omarchy-*         symlinks into /usr/share/omarchy/bin
+#   /usr/bin/omarchy, omarchy-*         relative symlinks into /usr/share/omarchy/bin
 #   /usr/share/omarchy-fedora/fedora/   the Fedora layer (scripts, mappings,
 #                                       migrations, packages, overlay, system,
 #                                       sddm), which the update and setup run
-#   /usr/share/omarchy-fedora/upstream  a symlink to /usr/share/omarchy, so the
+#   /usr/share/omarchy-fedora/upstream  a relative symlink to /usr/share/omarchy, so the
 #                                       layer finds the tree where a checkout
 #                                       has upstream/
 #   /etc/skel/.local/state/omarchy/migrations/<each>.sh
@@ -78,10 +78,11 @@ fi
 # 4. The version file.
 [ -z "$version" ] || printf '%s\n' "$version" > "$tree/version"
 
-# 5. The commands on PATH, as install_omarchy_bin links them.
+# 5. The commands on PATH, as install_omarchy_bin links them (relative, as
+#    Fedora packaging prefers).
 for cmd in "$tree/bin/omarchy" "$tree/bin"/omarchy-*; do
   [ -e "$cmd" ] || continue
-  ln -sfn "/usr/share/omarchy/bin/${cmd##*/}" "$destdir/usr/bin/${cmd##*/}"
+  ln -sfn "../share/omarchy/bin/${cmd##*/}" "$destdir/usr/bin/${cmd##*/}"
 done
 
 # 6. The Fedora layer, minus the build-only parts (RPM specs, tests).
@@ -90,7 +91,7 @@ for d in "$REPO"/fedora/*; do
   case "${d##*/}" in rpm|tests) continue ;; esac
   cp -a "$d" "$layer/fedora/"
 done
-ln -sfn /usr/share/omarchy "$layer/upstream"
+ln -sfn "$(realpath -m --relative-to="$root" /usr/share/omarchy)" "$layer/upstream"
 
 # 7. A marker per shipped upstream migration, for accounts created later.
 skel="$destdir/etc/skel/.local/state/omarchy/migrations"

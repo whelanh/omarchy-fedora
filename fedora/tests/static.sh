@@ -350,8 +350,10 @@ for name, p in d['packages'].items():
     for k in ('repo','language','build','binary','license','status'):
         assert k in p, (name, k)
     assert os.path.isfile(f'fedora/rpm/{name}/{name}.spec'), f'missing spec {name}'
+# omarchy-fedora is the payload (docs/CHANNELS_DESIGN.md), not a first-party
+# app: its own workflow builds it from this repository.
 specs = sorted(os.path.basename(os.path.dirname(s)) for s in glob.glob('fedora/rpm/*/*.spec'))
-orphans = [s for s in specs if s not in d['packages']]
+orphans = [s for s in specs if s not in d['packages'] and s != 'omarchy-fedora']
 assert not orphans, f'specs without a manifest entry: {orphans}'
 "
 # Every manifest package must have a matching <pkg>/<pkg>.spec.
@@ -619,14 +621,46 @@ t "build-tree assembles the RPM payload with the package paths, not the build di
   [ "$(cat "$t/version")" = 4.6.1-test ]
   [ ! -e "$t/.github" ]
   # Commands on PATH are absolute links into the tree.
-  [ "$(readlink "$d/usr/bin/omarchy-update")" = /usr/share/omarchy/bin/omarchy-update ]
+  [ "$(readlink "$d/usr/bin/omarchy-update")" = ../share/omarchy/bin/omarchy-update ]
   [ "$(find "$d/usr/bin" -type l | wc -l)" = "$(find "$t/bin" -maxdepth 1 -name "omarchy*" | wc -l)" ]
   # The Fedora layer, without the build-only parts; upstream resolves to the tree.
   [ -f "$r/fedora/scripts/update-system-pkgs.sh" ] && [ -f "$r/fedora/mappings/packages.yaml" ]
   [ ! -e "$r/fedora/tests" ] && [ ! -e "$r/fedora/rpm" ]
-  [ "$(readlink "$r/upstream")" = /usr/share/omarchy ]
+  [ "$(readlink "$r/upstream")" = ../omarchy ]
   # A marker per shipped migration for accounts created later.
   [ "$(ls "$d/etc/skel/.local/state/omarchy/migrations" | wc -l)" = "$(ls upstream/migrations/*.sh | wc -l)" ]
+'
+t "make-srpm fills the Edge spec: snapshot version, upstream commit, Recommends" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  OMARCHY_FEDORA_TAG=v4.6.1 OMARCHY_FEDORA_SPEC_ONLY=1 bash fedora/rpm/omarchy-fedora/make-srpm.sh edge "$d" >/dev/null
+  s=$d/omarchy-fedora.spec
+  grep -qE "^Version: +4\.6\.1\^[0-9]{12}git[0-9a-f]{8}$" "$s"
+  grep -qE "^Release: +1%\{\?dist\}$" "$s"
+  # The upstream commit comes from the subtree squash commit, which a shallow
+  # clone (CI) does not have; COPR and the payload-rpm job use full clones.
+  if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+    grep -qE "^%global omarchy_version v4\.6\.1(-[0-9a-f]{10})?$" "$s"
+  else
+    grep -qE "^%global omarchy_version v4\.6\.1-[0-9a-f]{10}$" "$s"
+  fi
+  grep -q "^%global channel edge$" "$s" && grep -q "^%global upstream_dir upstream$" "$s"
+  ! grep -v "^#" "$s" | grep -v "noreply@" | grep -q "@[A-Z_]*@"
+  [ "$(grep -c "^Recommends:" "$s")" -gt 100 ]
+  ! grep -qE "^Recommends: +@" "$s"
+  # Recommends are the install set: a retired package is never recommended.
+  . fedora/scripts/lib/deps.sh
+  for p in $(sed -n "s/^Recommends: *//p" "$s"); do ! omarchy_fedora_is_retired "$p" || { echo "$p is retired"; exit 1; }; done
+  # The COPR Makefile picks the channel from the spec name.
+  [ "$(readlink fedora/rpm/omarchy-fedora/omarchy-fedora-edge.spec)" = omarchy-fedora.spec ]
+  grep -q "filter omarchy-fedora.spec" .copr/Makefile
+'
+# The payload owns /usr/bin/omarchy-* for every upstream command; a COPR app
+# that ships one of those names would conflict with it.
+t "no first-party RPM installs a /usr/bin name the payload owns" bash -c '
+  for n in $(ls fedora/rpm/*/*.spec | grep -v /omarchy-fedora/ | xargs grep -ho "%{_bindir}/omarchy[a-zA-Z0-9_-]*" | sed "s|.*/||" | sort -u); do
+    [ ! -e "upstream/bin/$n" ] || { echo "$n is both upstream and in a COPR spec"; exit 1; }
+  done
 '
 # --upstream selects the tree for everything: the copy and the overlay built
 # from it (Stable packages upstream-stable/ with the same Fedora layer).
