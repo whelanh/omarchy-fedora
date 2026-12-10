@@ -637,7 +637,13 @@ t "make-srpm fills the Edge spec: snapshot version, upstream commit, Recommends"
   s=$d/omarchy-fedora.spec
   grep -qE "^Version: +4\.6\.1\^[0-9]{12}git[0-9a-f]{8}$" "$s"
   grep -qE "^Release: +1%\{\?dist\}$" "$s"
-  grep -qE "^%global omarchy_version v4\.6\.1-[0-9a-f]{10}$" "$s"
+  # The upstream commit comes from the subtree squash commit, which a shallow
+  # clone (CI) does not have; COPR and the payload-rpm job use full clones.
+  if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+    grep -qE "^%global omarchy_version v4\.6\.1(-[0-9a-f]{10})?$" "$s"
+  else
+    grep -qE "^%global omarchy_version v4\.6\.1-[0-9a-f]{10}$" "$s"
+  fi
   grep -q "^%global channel edge$" "$s" && grep -q "^%global upstream_dir upstream$" "$s"
   ! grep -v "^#" "$s" | grep -v "noreply@" | grep -q "@[A-Z_]*@"
   [ "$(grep -c "^Recommends:" "$s")" -gt 100 ]

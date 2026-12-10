@@ -81,7 +81,8 @@ jobs:
           # Every spec directory must have a manifest entry (and vice-versa), so
           # the two can't drift the way a hard-coded package count did.
           specs = sorted(f for f in os.listdir('.') if os.path.isfile(f"{f}/{f}.spec"))
-          orphans = [s for s in specs if s not in pkgs]
+          # omarchy-fedora is the payload, built by the payload-rpm job, not an app.
+          orphans = [s for s in specs if s not in pkgs and s != 'omarchy-fedora']
           assert not orphans, f"specs without a manifest entry: {orphans}"
           print(f"OK: {len(pkgs)} manifest entries / {len(specs)} specs validated")
           PY
