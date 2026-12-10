@@ -279,6 +279,28 @@ packages:
     source: drop
     note: Shipped in-tree by the base install; an RPM would file-conflict.
 
+  # --- Dependencies of upstream's own packages ---
+  # Upstream installs these as depends of its omarchy, omarchy-dev and
+  # omarchy-settings packages (omacom/omarchy-pkgs), not through
+  # omarchy-base.packages. fedora/scripts/check-upstream-deps.sh checks that
+  # every one is classified.
+  omarchy-keyring:       { package: null, source: drop, note: pacman signing keys for Omarchy's Arch repository; dnf verifies the COPR's own keys }
+  omarchy-settings:      { package: null, source: drop, note: "Upstream's /etc drop-ins, units and skel; the Fedora layer installs them (install_upstream_etc and the system steps of install.sh)" }
+  omarchy-settings-dev:  { package: null, source: drop, note: the dev channel's omarchy-settings; see omarchy-settings }
+  omarchy-speedtest:
+    package: omarchy-speedtest
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-speedtest/omarchy-speedtest.spec
+    note: The network speed test client omarchy-network-speedtest runs (/usr/lib/omarchy/speedtest); Go, no modules. A dependency of upstream's omarchy package, so installed by default.
+  bash:                  { package: bash, source: fedora }
+  curl:                  { package: curl, source: fedora }
+  hicolor-icon-theme:    { package: hicolor-icon-theme, source: fedora }
+  perl:                  { package: perl, source: fedora, note: /usr/bin/omarchy-shell invokes perl directly }
+  pipewire:              { package: pipewire, source: fedora }
+  sddm:                  { package: sddm, source: fedora, note: install.sh installs and configures it (or greetd, or keeps another display manager) }
+  sudo:                  { package: sudo, source: fedora }
+
   # --- Fedora official (same or near-identical name) ---
   adwaita-cursors:
     package: adwaita-cursor-theme

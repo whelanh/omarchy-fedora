@@ -357,13 +357,14 @@ omarchy_fedora_install_applications() {
   omarchy_fedora_install_list "$PACKAGES_DIR/applications.txt" || return 1
 }
 
-# Install the 40 default first-party Omarchy packages from the whelanh/omarchy
+# Install the 41 default first-party Omarchy packages from the whelanh/omarchy
 # COPR (aether, cliamp, disktree-bin, fantasi, flowtunes, gliff, herdr, hype,
 # hyprland-preview-share-picker, maplemono-nf-cn-basic, monologue, omacalc,
 # omacut, omapresent,
 # omaview, omarchy-boot-secure, omarchy-folio, omarchy-hyprland-titlebars,
 # omarchy-local-ai,
-# omarchy-screensaver, omarchy-splashd, omarchy-themes-backgrounds,
+# omarchy-screensaver, omarchy-speedtest, omarchy-splashd,
+# omarchy-themes-backgrounds,
 # omarchy-themes-intros,
 # omarchy-themes-loops,
 # omarchy-tiny-background, omarchy-tiny-launcher, omarchy-tiny-status, omawrite,
