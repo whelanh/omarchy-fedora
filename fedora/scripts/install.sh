@@ -33,6 +33,15 @@ UPSTREAM="$OMARCHY_ROOT/upstream"
 # and dnf brings new packages as its Recommends. Those steps are skipped.
 PACKAGED=0
 [ -f "$OMARCHY_ROOT/packaged" ] && PACKAGED=1
+# A checkout run on a machine that has the RPM (after the switch-over,
+# fedora/migrations/*-switch-to-rpm.sh) must not copy over the files the RPM
+# owns either: rpm would report them modified, and the next RPM update would
+# replace them again.
+CHECKOUT_UNDER_RPM=0
+if [ "$PACKAGED" = 0 ] && rpm -q --whatprovides omarchy-fedora-payload >/dev/null 2>&1; then
+  PACKAGED=1
+  CHECKOUT_UNDER_RPM=1
+fi
 
 # ---------------------------------------------------------------------------
 # Options
@@ -1843,7 +1852,11 @@ validate_install() {
 main() {
   log "Omarchy Quattro for Fedora installer"
   log "Upstream tree: $UPSTREAM"
-  [ "$PACKAGED" = 0 ] || log "Running from the omarchy-fedora package: the Omarchy tree, commands and shims come from it"
+  if [ "$CHECKOUT_UNDER_RPM" = 1 ]; then
+    warn "The omarchy-fedora package is installed: this checkout leaves the Omarchy tree, commands and shims to it"
+  elif [ "$PACKAGED" = 1 ]; then
+    log "Running from the omarchy-fedora package: the Omarchy tree, commands and shims come from it"
+  fi
 
   verify_prereqs
   [ "$DRY_RUN" = 1 ] && { log "dry-run complete (no changes made)"; exit 0; }
