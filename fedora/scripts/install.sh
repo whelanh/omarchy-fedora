@@ -13,6 +13,7 @@
 #
 # Usage:
 #   sudo ./install.sh                # install everything
+#   sudo omarchy-fedora-setup        # the same, from the omarchy-fedora RPM
 #   sudo ./install.sh --no-omarchy   # install deps/system only (no desktop copy)
 #   sudo ./install.sh --dry-run      # check prerequisites, make no changes
 #   sudo ./install.sh --user USER    # configure user files for USER
@@ -26,6 +27,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OMARCHY_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 UPSTREAM="$OMARCHY_ROOT/upstream"
+# Run from the omarchy-fedora RPM (as omarchy-fedora-setup) rather than a
+# checkout: the RPM already installed the Omarchy tree with the overlay, the
+# /usr/bin links, the shims and the version file (fedora/scripts/build-tree.sh),
+# and dnf brings new packages as its Recommends. Those steps are skipped.
+PACKAGED=0
+[ -f "$OMARCHY_ROOT/packaged" ] && PACKAGED=1
 
 # ---------------------------------------------------------------------------
 # Options
@@ -1832,23 +1839,29 @@ validate_install() {
 main() {
   log "Omarchy Quattro for Fedora installer"
   log "Upstream tree: $UPSTREAM"
+  [ "$PACKAGED" = 0 ] || log "Running from the omarchy-fedora package: the Omarchy tree, commands and shims come from it"
 
   verify_prereqs
   [ "$DRY_RUN" = 1 ] && { log "dry-run complete (no changes made)"; exit 0; }
 
   if [ "$BOOTSTRAP_UPDATE" = 1 ]; then
     log "== Installing the update flow only (no package changes) =="
-    install_omarchy_tree
-    install_omarchy_update_overlay
-    install_omarchy_bin
-    install_omarchy_pkg_shims
-    install_omarchy_fingerprint_shim
+    [ "$PACKAGED" = 1 ] || install_omarchy_tree
+    [ "$PACKAGED" = 1 ] || install_omarchy_update_overlay
+    [ "$PACKAGED" = 1 ] || install_omarchy_bin
+    [ "$PACKAGED" = 1 ] || install_omarchy_pkg_shims
+    [ "$PACKAGED" = 1 ] || install_omarchy_fingerprint_shim
     restorecon_paths
     log "== Update flow installed =="
     return 0
   fi
 
-  if [ "$UPDATE_MODE" = 1 ]; then
+  if [ "$UPDATE_MODE" = 1 ] && [ "$PACKAGED" = 1 ]; then
+    # New packages arrive as the RPM's Recommends; dnf does not reinstall one
+    # the user removed. Retired ones still have to go.
+    log "== Removing packages retired from upstream Omarchy =="
+    omarchy_fedora_prune_retired || warn "retired-package cleanup failed"
+  elif [ "$UPDATE_MODE" = 1 ]; then
     log "== Update mode: skipping repository setup (repos persist); backfilling packages =="
     backfill_packages
   else
@@ -1864,7 +1877,7 @@ main() {
   enable_services
   install_snapper
   install_grub_btrfs
-  install_omarchy_tree
+  [ "$PACKAGED" = 1 ] || install_omarchy_tree
   install_greetd_login
   omarchy_fedora_install_app_icons
   install_omarchy_user_units
@@ -1873,16 +1886,16 @@ main() {
   install_omarchy_sddm_theme
   install_omarchy_sddm_chooser
   configure_sddm_login
-  install_omarchy_update_overlay
-  install_omarchy_bin
+  [ "$PACKAGED" = 1 ] || install_omarchy_update_overlay
+  [ "$PACKAGED" = 1 ] || install_omarchy_bin
   install_omarchy_lock_pam
-  install_omarchy_pkg_shims
-  install_omarchy_fingerprint_shim
+  [ "$PACKAGED" = 1 ] || install_omarchy_pkg_shims
+  [ "$PACKAGED" = 1 ] || install_omarchy_fingerprint_shim
   install_uwsm_app_shim
   install_omarchy_chromium_compat
   install_omarchy_fonts
   install_omarchy_plymouth_theme
-  install_omarchy_version
+  [ "$PACKAGED" = 1 ] || install_omarchy_version
   configure_user
   restorecon_paths
   regenerate_initramfs_if_needed

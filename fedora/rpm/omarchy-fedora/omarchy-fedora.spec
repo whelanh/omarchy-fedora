@@ -75,6 +75,10 @@ test -x %{buildroot}%{_datadir}/omarchy/bin/omarchy-update-system-pkgs
 grep -q '%{_datadir}/omarchy-fedora/fedora/scripts/update-system-pkgs.sh' \
   %{buildroot}%{_datadir}/omarchy/bin/omarchy-update-system-pkgs
 ! grep -rqF "$PWD" %{buildroot}%{_datadir}/omarchy/bin %{buildroot}%{_datadir}/omarchy-fedora
+# omarchy-fedora-setup: the packaged install.sh, which skips what this owns.
+test -f %{buildroot}%{_datadir}/omarchy-fedora/packaged
+grep -q '^exec bash %{_datadir}/omarchy-fedora/fedora/scripts/install.sh ' %{buildroot}%{_bindir}/omarchy-fedora-setup
+bash -n %{buildroot}%{_datadir}/omarchy-fedora/fedora/scripts/install.sh
 
 %files
 %license LICENSE
