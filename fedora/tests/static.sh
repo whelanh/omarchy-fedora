@@ -710,6 +710,13 @@ assert paths.index('!fedora/rpm/**') < paths.index('fedora/rpm/omarchy-fedora/**
 steps = [s.get('name', '') for s in w['jobs']['publish']['steps']]
 assert steps.index('Build the SRPM and RPM (as COPR will)') < steps.index('Submit the build')
 "
+# Phase 2, stage 2: the switch-over from the checkout to the RPM.
+t "switch-to-rpm installs the RPM, then removes only unowned files (or defers, changing nothing)" bash fedora/tests/switch-to-rpm.sh
+t "a checkout's install.sh leaves the RPM's files alone once the RPM is installed" bash -c '
+  set -e
+  grep -q "rpm -q --whatprovides omarchy-fedora-payload" fedora/scripts/install.sh
+  sed -n "/^CHECKOUT_UNDER_RPM=0/,/^fi/p" fedora/scripts/install.sh | grep -q "PACKAGED=1"
+'
 t "install.sh and build-tree share the shim generators" bash -c '
   set -e
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/install.sh

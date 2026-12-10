@@ -224,7 +224,24 @@ on each `omarchy update`. That is the delivery channel for the switch:
    `omarchy channel set stable`.
 
 The migration defers (`exit 75`) until the Edge RPM is published for the
-machine's Fedora release. Archive installs (no `.git`) never receive Fedora-layer
+machine's Fedora release.
+
+As built (`fedora/migrations/1796936374-switch-to-rpm.sh`, stage 2):
+
+- `dnf install --setopt=install_weak_deps=False omarchy-fedora-edge`: the
+  checkout's update has already installed the package set, so the switch pulls
+  in nothing else, and a package the user removed stays removed. If dnf fails
+  (a conflict, the network), the migration defers and nothing has changed.
+- It removes unowned files only once `rpm -qf /usr/share/omarchy/bin/omarchy`
+  names a package, so it can never empty a tree the RPM does not own. What it
+  removes (files, and `/usr/bin/omarchy-*` links left pointing at them) is
+  archived in `/var/lib/omarchy-fedora/switch-to-rpm/removed-<date>.tar.gz`.
+  The cleanup is `fedora/scripts/lib/unowned-tree.sh`; on the owner's laptop a
+  dry run counted 3,023 files (99 MB) and 48 links.
+- On a machine installed from the RPM it only runs the cleanup, which finds
+  nothing.
+- A checkout's `install.sh` run afterwards sees the payload installed and
+  skips the steps the RPM owns, as the packaged copy does. Archive installs (no `.git`) never receive Fedora-layer
 changes, so they need a fresh install. The announcement will say so.
 
 ## 8. New installs
