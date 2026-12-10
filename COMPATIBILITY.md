@@ -341,7 +341,7 @@ Caveats:
    `omarchy-apply-lock` (via `install_omarchy_lock_pam`) and carries
    `pam_faillock.so … deny=10 unlock_time=120`; fingerprint auth uses the
    authselect `with-fingerprint` feature (`/etc/authselect/system-auth` →
-   `pam_fprintd.so`) plus our `install_omarchy_fingerprint_shim` (`fprintd-pam`),
+   `pam_fprintd.so`) plus the overlay's fingerprint rewrites (`fprintd-pam`),
    not a hand edit. Two residual gaps, both hardening/cosmetic: (a) system-wide
    lockout parity is not applied — there is no `pam_faillock` in the authselect
    `system-auth`/`password-auth` stacks, so `sudo`/`login`/`ssh` use the profile
@@ -349,8 +349,8 @@ Caveats:
    `sed`. (b) upstream's fingerprint/FIDO2 setup hand-writes `/etc/pam.d/polkit-1`,
    which on Fedora is normally absent (`/usr/lib/pam.d/polkit-1` is the vendor
    stack) and a hand-rolled one drops `pam_faillock` — the bug upstream's
-   migration `1788256455` repaired. Our shim rewrites only the `pacman` usage, not
-   those PAM writes, so enrolling fingerprint/FIDO2 could reproduce it; the shim
+   migration `1788256455` repaired. The overlay rewrites only the `pacman` usage, not
+   those PAM writes, so enrolling fingerprint/FIDO2 could reproduce it; a rewrite
    should point that file at `include system-auth`. Guardrail: never run
    `increase-lockout-limit.sh` directly.
 5. **snapper boot-menu sync** — upstream uses `limine-snapper-sync`; on Fedora

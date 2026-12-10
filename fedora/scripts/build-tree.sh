@@ -6,8 +6,8 @@
 #
 #   /usr/share/omarchy/                 the upstream tree, with the Fedora
 #                                       overlay (overrides, rewrites, helpers),
-#                                       the omarchy-pkg-* and fingerprint shims
-#                                       and the version file already applied
+#                                       the omarchy-pkg-* shims and the
+#                                       version file already applied
 #   /usr/bin/omarchy, omarchy-*         relative symlinks into /usr/share/omarchy/bin
 #   /usr/share/omarchy-fedora/fedora/   the Fedora layer (scripts, mappings,
 #                                       migrations, packages, overlay, system,
@@ -67,16 +67,11 @@ trap 'rm -rf "$stage"' EXIT
 python3 "$REPO/fedora/scripts/lib/overlay.py" build --root "$root" --out "$stage/overlay" --upstream "$upstream"
 install -m 0755 "$stage/overlay"/* "$tree/bin/"
 
-# 3. The omarchy-pkg-* shims and the fingerprint setup.
+# 3. The omarchy-pkg-* shims.
 # shellcheck source=lib/generate.sh
 . "$REPO/fedora/scripts/lib/generate.sh"
 omarchy_fedora_generate_pkg_shims "$stage/pkg" "$root/fedora/scripts/lib/pkg.sh"
 install -m 0755 "$stage/pkg"/* "$tree/bin/"
-fp="$upstream/bin/omarchy-setup-security-fingerprint"
-if [ -f "$fp" ]; then
-  omarchy_fedora_generate_fingerprint_shim "$fp" "$tree/bin/omarchy-setup-security-fingerprint" \
-    || { echo "build-tree.sh: could not rewrite pacman out of $fp" >&2; exit 1; }
-fi
 
 # 4. The version file.
 [ -z "$version" ] || printf '%s\n' "$version" > "$tree/version"

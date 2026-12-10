@@ -65,13 +65,15 @@ omarchy_fedora_upstream_migration_decision() {
 OMARCHY_FEDORA_ARCH_COMMAND_RE='pacman|paccache|makepkg|\byay\b|\bparu\b|arch-chroot|mkinitcpio|limine|sbctl|bootctl'
 
 # Commands whose upstream text mentions pacman but that are fine on Fedora:
-# the Fedora overlay replaces them, install.sh shims them, or (omarchy-migrate)
-# the mention is a wait on pacman's lock file that is never there.
+# the Fedora overlay replaces or rewrites them, install.sh shims them, or
+# (omarchy-migrate) the mention is a wait on pacman's lock file that is never
+# there.
 _omarchy_fedora_command_is_fedora_safe() {
   case "$1" in
-    omarchy-migrate|omarchy-pkg-*|omarchy-setup-security-fingerprint) return 0 ;;
+    omarchy-migrate|omarchy-pkg-*) return 0 ;;
   esac
-  [ -e "$_UPSTREAM_MIG_LIB_DIR/../../overlay/bin/$1" ]
+  [ -e "$_UPSTREAM_MIG_LIB_DIR/../../overlay/bin/$1" ] \
+    || grep -q "^    \"$1\":" "$_UPSTREAM_MIG_LIB_DIR/../../overlay/rewrites.py"
 }
 
 # Prints what a migration calls that drives Arch tooling, one level deep:

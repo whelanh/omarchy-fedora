@@ -2,7 +2,8 @@
 """Build and check the Fedora overlay for upstream bin/ (see fedora/overlay/README.md).
 
   overlay.py build --root PATH --out DIR   write every overlay file into DIR
-  overlay.py check                         fail if the overlay needs a human
+  overlay.py check [--upstream DIR]...     fail if the overlay needs a human
+                                           (default: upstream/ and upstream-stable/)
   overlay.py report --base REV             markdown for the upstream-sync PR
 
 Nothing here needs updating by hand when upstream edits a script the overlay
@@ -166,14 +167,32 @@ def cmd_build(args):
     return 1 if failed else 0
 
 
-def problems():
+def trees():
+    """bin/ of every vendored upstream tree: upstream/ (Edge) and, once it
+    exists, upstream-stable/ (Stable). One overlay serves both."""
+    return [b for b in (os.path.join(REPO, d, "bin") for d in ("upstream", "upstream-stable"))
+            if os.path.isdir(b)]
+
+
+def problems(bins=None):
+    """What needs a decision, across every tree in bins (default: trees()).
+
+    A script one tree still has keeps its override or rewrites; pacman left
+    in a script, or an uncovered update step, is a problem in any tree.
+    """
+    bins = bins or trees()
+    tag = (lambda b: "") if len(bins) == 1 else (lambda b: "[%s] " % os.path.basename(os.path.dirname(b)))
+
+    def anywhere(name):
+        return any(os.path.exists(os.path.join(b, name)) for b in bins)
+
     out = []
     rewrites = load_rewrites()
     for name in overrides():
         path = os.path.join(OVERLAY_BIN, name)
         if not os.access(path, os.X_OK):
             out.append("%s: override is not executable" % name)
-        if not os.path.exists(os.path.join(UPSTREAM_BIN, name)):
+        if not anywhere(name):
             out.append("%s: upstream removed bin/%s; delete fedora/overlay/bin/%s" % (name, name, name))
         if name in rewrites:
             out.append("%s: both overridden and rewritten" % name)
@@ -184,29 +203,34 @@ def problems():
     # Every step upstream's update runs must be pacman-free on Fedora: either
     # it never calls pacman, or the overlay replaces it.
     covered = set(overrides()) | set(rewrites)
-    for step in sorted(update_steps(read(os.path.join(UPSTREAM_BIN, "omarchy-update"))) - covered):
-        path = os.path.join(UPSTREAM_BIN, step)
-        if os.path.isfile(path):
-            for n, line in arch_calls(read(path))[:1]:
-                out.append("%s:%d calls pacman, and upstream's omarchy-update runs it: %s  "
-                           "(add an override in fedora/overlay/bin)" % (step, n, line))
+    for b in bins:
+        for step in sorted(update_steps(read(os.path.join(b, "omarchy-update"))) - covered):
+            path = os.path.join(b, step)
+            if os.path.isfile(path):
+                for n, line in arch_calls(read(path))[:1]:
+                    out.append("%s%s:%d calls pacman, and upstream's omarchy-update runs it: %s  "
+                               "(add an override in fedora/overlay/bin)" % (tag(b), step, n, line))
     for name in helpers():
         if not os.access(os.path.join(OVERLAY_HELPERS, name), os.X_OK):
             out.append("%s: helper is not executable" % name)
-        if os.path.exists(os.path.join(UPSTREAM_BIN, name)):
+        if anywhere(name):
             out.append("%s: upstream now ships bin/%s; rename the helper or make it an override" % (name, name))
     for name, rules in rewrites.items():
-        if not os.path.exists(os.path.join(UPSTREAM_BIN, name)):
+        if not anywhere(name):
             out.append("%s: upstream removed bin/%s; drop its rewrites" % (name, name))
             continue
-        for n, line in rewrite(name, rules)[2]:
-            out.append("%s:%d still calls pacman after the rewrites: %s  "
-                       "(add a rule to fedora/overlay/rewrites.py)" % (name, n, line))
+        for b in bins:
+            path = os.path.join(b, name)
+            if not os.path.exists(path):
+                continue
+            for n, line in rewrite(name, rules, read(path))[2]:
+                out.append("%s%s:%d still calls pacman after the rewrites: %s  "
+                           "(add a rule to fedora/overlay/rewrites.py)" % (tag(b), name, n, line))
     return out
 
 
-def cmd_check(_args):
-    found = problems()
+def cmd_check(args):
+    found = problems([os.path.join(os.path.abspath(u), "bin") for u in args.upstream] if args.upstream else None)
     for p in found:
         print("overlay: " + p, file=sys.stderr)
     return 1 if found else 0
@@ -273,7 +297,9 @@ def main():
     b.add_argument("--root", required=True, help="checkout path substituted for %s" % PLACEHOLDER)
     b.add_argument("--out", required=True)
     b.add_argument("--upstream", help="the upstream tree to build against (default: upstream/)")
-    sub.add_parser("check")
+    c = sub.add_parser("check")
+    c.add_argument("--upstream", action="append",
+                   help="check against this upstream tree (repeatable; default: every vendored tree)")
     r = sub.add_parser("report")
     r.add_argument("--base", required=True, help="the commit the sync started from")
     args = p.parse_args()
