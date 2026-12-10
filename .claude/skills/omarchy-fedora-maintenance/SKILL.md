@@ -1,6 +1,6 @@
 ---
 name: omarchy-fedora-maintenance
-description: Procedures for maintaining this Fedora port of Omarchy. Covers a failed upstream-sync run, a new upstream package that Fedora lacks (COPR spec), new upstream etc/ files or migrations, testing a branch on the owner's real machine, and recovering from a bad update (snapper, the login screen). Use for any of these, and before changing install.sh, the mappings or the update flow.
+description: Procedures for maintaining this Fedora port of Omarchy. Covers a failed upstream-sync run, a new upstream release (the Stable sync PR), a new upstream package that Fedora lacks (COPR spec), new upstream etc/ files or migrations, testing a branch on the owner's real machine, and recovering from a bad update (snapper, the login screen). Use for any of these, and before changing install.sh, the mappings or the update flow.
 ---
 
 # Maintaining omarchy-fedora
@@ -109,7 +109,34 @@ run log (`gh run view --log-failed`). The usual causes:
 Fix the cause on `main` in its own PR. Once that merges, re-run the workflow
 (`gh workflow run upstream-sync.yml`). Anything that refers to a file
 only the new upstream has, such as a migration `run` line, belongs in the
-sync PR, because the static tests check that it exists in `upstream/`.
+sync PR, because the static tests check that it exists in `upstream/` or
+`upstream-stable/`.
+
+## A new upstream release (the Stable sync PR)
+
+`.github/workflows/upstream-stable-sync.yml` checks nightly for a `v*` tag
+(release candidates excluded) newer than `upstream-stable/.omarchy-fedora-tag`.
+On one, it pulls the tag into `upstream-stable/` (`git subtree pull --squash`),
+records it, runs `static.sh` against both trees, and opens the draft PR
+`chore(upstream-stable): sync Omarchy vX.Y.Z`. The PR body has the overlay
+check over both trees and the new migrations and `etc/` files.
+
+- A release is a snapshot of `quattro` that Edge has usually already met, so
+  most findings were already decided. What is new is a release-branch
+  backport, or a script under an older name (the fingerprint commands were
+  renamed after v4.6.1, and `rewrites.py` lists both names).
+- Rules, verdicts and mappings are shared by both trees. A check fails on a
+  file in either tree with no decision; a rule is stale only once no tree has
+  its file. So when Edge renames a script, keep the old name's rule until
+  Stable moves past it.
+- Merging the PR publishes Stable (`copr-stable.yml`). Test it first: build
+  the Stable RPM from the PR branch (as in "How a change reaches the machine",
+  with `spec=fedora/rpm/omarchy-fedora/omarchy-fedora.spec`) on a Stable
+  machine or VM.
+- On a subtree conflict the workflow opens an issue instead. Pull by hand
+  with `git subtree pull --prefix upstream-stable --squash
+  https://github.com/omacom/omarchy.git vX.Y.Z` (git-subtree is a separate
+  Fedora package), then update `.omarchy-fedora-tag`.
 
 ## Adding a package to the COPR (`whelanh/omarchy`)
 

@@ -17,8 +17,9 @@
 #             Stable: commits to this repository since upstream-stable/ last
 #                     changed, so it restarts at 1 with each tag and rises with
 #                     every Fedora-layer change
-#   <tag>     upstream-stable/.omarchy-fedora-tag once Stable exists (stage 3);
-#             until then, the newest non-rc v* tag of omacom/omarchy
+#   <tag>     upstream-stable/.omarchy-fedora-tag, the release Stable vendors
+#             (fallback: the newest non-rc v* tag of omacom/omarchy)
+#   Source0   this commit, minus the other channel's tree
 #   /usr/share/omarchy/version
 #             <tag>-<upstream commit>, the upstream commit the subtree holds
 #             (git-subtree-split), as install.sh writes it today
@@ -44,11 +45,11 @@ repo="$(git -C "$here" rev-parse --show-toplevel)"
 cd "$repo"
 
 if [ "$channel" = stable ]; then
-  upstream_dir=upstream-stable
+  upstream_dir=upstream-stable other_dir=upstream
 else
-  upstream_dir=upstream
+  upstream_dir=upstream other_dir=upstream-stable
 fi
-[ -d "$upstream_dir/bin" ] || { echo "make-srpm.sh: no $upstream_dir/ tree (Stable arrives in stage 3)" >&2; exit 1; }
+[ -d "$upstream_dir/bin" ] || { echo "make-srpm.sh: no $upstream_dir/ tree" >&2; exit 1; }
 
 # The release tag.
 if [ -n "${OMARCHY_FEDORA_TAG:-}" ]; then
@@ -83,7 +84,8 @@ recommends="$(bash "$here/recommends.sh")"
 topdir="$(mktemp -d)"
 trap 'rm -rf "$topdir"' EXIT
 mkdir -p "$topdir"/{SOURCES,SPECS,SRPMS}
-git archive --format=tar.gz --prefix=omarchy-fedora-src/ -o "$topdir/SOURCES/omarchy-fedora-src.tar.gz" HEAD
+git archive --format=tar.gz --prefix=omarchy-fedora-src/ -o "$topdir/SOURCES/omarchy-fedora-src.tar.gz" \
+  HEAD -- . ":(exclude)$other_dir"
 
 python3 - "$here/omarchy-fedora.spec" "$topdir/SPECS/omarchy-fedora.spec" <<PY
 import sys

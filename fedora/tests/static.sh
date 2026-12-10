@@ -54,12 +54,12 @@ t "resolve --source fedora" python3 fedora/scripts/lib/resolve.py --source fedor
 t "resolve --build stable" python3 fedora/scripts/lib/resolve.py --build
 
 echo "== Mapping consistency: every upstream base package is classified =="
-# Every package in omarchy-base.packages must appear in packages.yaml.
+# Every package in omarchy-base.packages, in either tree (Edge's upstream/,
+# Stable's upstream-stable/), must appear in packages.yaml.
 while IFS= read -r pkg; do
-  pkg="${pkg%%#*}"; pkg="${pkg//[[:space:]]/}"
-  [ -n "$pkg" ] || continue
   t "mapped: $pkg" python3 fedora/scripts/lib/resolve.py --package "$pkg"
-done < upstream/install/omarchy-base.packages
+done < <(cat upstream/install/omarchy-base.packages upstream-stable/install/omarchy-base.packages \
+           | sed "s/#.*//; s/[[:space:]]//g; /^$/d" | sort -u)
 
 echo "== Mapping consistency: fedora/substitute base packages are installed =="
 # A base package classified 'fedora'/'substitute' must resolve to a Fedora
@@ -92,7 +92,7 @@ packages = yaml.safe_load(open('fedora/mappings/packages.yaml'))['packages']
 #   the cursor (e.g. scid Community).
 kept_but_not_installed = {'xsetroot'}
 missing = []
-for line in open('upstream/install/omarchy-base.packages'):
+for line in open('upstream/install/omarchy-base.packages').readlines() + open('upstream-stable/install/omarchy-base.packages').readlines():
     name = line.split('#')[0].strip()
     if not name:
         continue
@@ -102,7 +102,7 @@ for line in open('upstream/install/omarchy-base.packages'):
             continue
         if entry['package'] not in installed:
             missing.append((name, entry['package']))
-assert not missing, 'mapped but not installed: %r' % missing
+assert not missing, 'mapped but not installed: %r' % sorted(set(missing))
 "
 
 echo "== Menu package translation map =="
@@ -659,7 +659,7 @@ t "make-srpm fills the Edge spec: snapshot version, upstream commit, Recommends"
 # that ships one of those names would conflict with it.
 t "no first-party RPM installs a /usr/bin name the payload owns" bash -c '
   for n in $(ls fedora/rpm/*/*.spec | grep -v /omarchy-fedora/ | xargs grep -ho "%{_bindir}/omarchy[a-zA-Z0-9_-]*" | sed "s|.*/||" | sort -u); do
-    [ ! -e "upstream/bin/$n" ] || { echo "$n is both upstream and in a COPR spec"; exit 1; }
+    [ ! -e "upstream/bin/$n" ] && [ ! -e "upstream-stable/bin/$n" ] || { echo "$n is both upstream and in a COPR spec"; exit 1; }
   done
 '
 # --upstream selects the tree for everything: the copy and the overlay built
@@ -673,6 +673,45 @@ t "build-tree builds the overlay from the --upstream tree it packages" bash -c '
   grep -q "selected-tree-marker" "$d/root/usr/share/omarchy/bin/omarchy-update"
   grep -q "generated from upstream bin/omarchy-update" "$d/root/usr/share/omarchy/bin/omarchy-update"
   [ ! -e "$d/root/usr/share/omarchy/bin/omarchy-update-system-pkgs" ]
+'
+# Phase 2, stage 3: Stable packages upstream-stable/, the latest release tag,
+# with the same Fedora layer.
+t "upstream-stable/ is a subtree at the release tag it records" bash -c '
+  set -e
+  grep -qxE "v[0-9]+(\.[0-9]+)+" upstream-stable/.omarchy-fedora-tag
+  [ -d upstream-stable/bin ] && [ -f upstream-stable/bin/omarchy-update ]
+  if [ "$(git rev-parse --is-shallow-repository)" = false ]; then
+    git log -1 --format=%B --grep="git-subtree-dir: upstream-stable\$" | grep -qE "^git-subtree-split: [0-9a-f]{40}$"
+  fi
+'
+t "build-tree packages upstream-stable/ with the Fedora layer" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  bash fedora/scripts/build-tree.sh --destdir "$d" --upstream upstream-stable --version v4.6.1-test >/dev/null
+  t=$d/usr/share/omarchy
+  cmp -s upstream-stable/bin/omarchy-menu "$t/bin/omarchy-menu"
+  grep -q "/usr/share/omarchy-fedora/fedora/scripts/update-system-pkgs.sh" "$t/bin/omarchy-update-system-pkgs"
+  [ ! -e "$t/.omarchy-fedora-tag" ]
+  for f in "$t"/bin/*fingerprint*; do ! grep -v "^ *#" "$f" | grep -qE "pacman -(S|Qqo)\b"; done
+  [ "$(ls "$d/etc/skel/.local/state/omarchy/migrations" | wc -l)" = "$(ls upstream-stable/migrations/*.sh | wc -l)" ]
+'
+t "make-srpm fills the Stable spec: release version, revision, the Stable tree" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  OMARCHY_FEDORA_SPEC_ONLY=1 bash fedora/rpm/omarchy-fedora/make-srpm.sh stable "$d" >/dev/null
+  s=$d/omarchy-fedora.spec
+  tag=$(cat upstream-stable/.omarchy-fedora-tag)
+  grep -qx "Version: *${tag#v}" "$s"
+  grep -qE "^Release: +[0-9]+%\{\?dist\}$" "$s"
+  grep -q "^%global channel stable$" "$s" && grep -q "^%global upstream_dir upstream-stable$" "$s"
+  ! grep -v "^#" "$s" | grep -v "noreply@" | grep -q "@[A-Z_]*@"
+  # Each SRPM carries only its own tree.
+  grep -q "\":(exclude)\$other_dir\"" fedora/rpm/omarchy-fedora/make-srpm.sh
+'
+t "upstream-stable migrations all get a decision" bash -c '
+  set -e
+  out=$(bash fedora/scripts/lib/upstream-migrations.sh report upstream-stable/migrations/*.sh)
+  [ "$(grep -cE "^(run|skip|review) " <<<"$out")" = "$(ls upstream-stable/migrations/*.sh | wc -l)" ]
 '
 # Phase 2, stage 1c: install.sh and the update step run from the RPM.
 t "omarchy-fedora-setup runs the packaged install.sh, which skips what the RPM owns" bash -c '
@@ -697,18 +736,36 @@ t "omarchy-fedora-setup runs the packaged install.sh, which skips what the RPM o
 # dnf upgrade replaces the layer while the update runs from it: the update
 # finishes with the new copy, and never downloads a tree over the RPM's.
 t "the packaged update re-executes after dnf upgrades the payload" bash fedora/tests/packaged-update.sh
-t "copr-edge publishes the Edge spec, after building it, on changes to its inputs" python3 -c "
+t "copr-edge and copr-stable publish their channel's spec, after building it, on changes to its inputs" python3 -c "
 import os, yaml
-w = yaml.safe_load(open('.github/workflows/copr-edge.yml'))
-env = w['env']
-assert os.path.islink(env['SPEC']) and os.path.isfile(env['SPEC']), env['SPEC']
-assert env['PACKAGE'] == 'omarchy-fedora-edge'
-paths = w[True]['push']['paths']  # YAML reads the key on as True
-for p in ('upstream/**', 'fedora/**', 'fedora/rpm/omarchy-fedora/**', '.copr/**'):
-    assert p in paths, p
-assert paths.index('!fedora/rpm/**') < paths.index('fedora/rpm/omarchy-fedora/**')
-steps = [s.get('name', '') for s in w['jobs']['publish']['steps']]
+pub = yaml.safe_load(open('.github/workflows/copr-publish.yml'))
+steps = [s.get('name', '') for s in pub['jobs']['publish']['steps']]
 assert steps.index('Build the SRPM and RPM (as COPR will)') < steps.index('Submit the build')
+for wf, pkg, tree, other, exclude in (('copr-edge', 'omarchy-fedora-edge', 'upstream/**', 'upstream-stable/**', None),
+                                      ('copr-stable', 'omarchy-fedora', 'upstream-stable/**', 'upstream/**', 'rawhide')):
+    w = yaml.safe_load(open('.github/workflows/%s.yml' % wf))
+    job = w['jobs']['publish']
+    assert job['uses'] == './.github/workflows/copr-publish.yml' and job['secrets'] == 'inherit', wf
+    spec = job['with']['spec']
+    assert job['with']['package'] == pkg, wf
+    assert os.path.isfile(spec) and os.path.basename(spec) == pkg + '.spec', spec
+    assert job['with'].get('exclude_chroots') == exclude, wf
+    paths = w[True]['push']['paths']  # YAML reads the key on as True
+    for p in (tree, 'fedora/**', 'fedora/rpm/omarchy-fedora/**', '.copr/**', '.github/workflows/copr-publish.yml'):
+        assert p in paths, (wf, p)
+    assert other not in paths, (wf, other)
+    assert paths.index('!fedora/rpm/**') < paths.index('fedora/rpm/omarchy-fedora/**')
+"
+t "upstream-stable-sync pulls only a newer non-rc release, and records it" python3 -c "
+import yaml
+w = yaml.safe_load(open('.github/workflows/upstream-stable-sync.yml'))
+run = '\\n'.join(s.get('run', '') for s in w['jobs']['sync']['steps'])
+assert \"grep -v -- '-rc'\" in run and 'sort -V' in run
+assert 'git subtree pull --prefix upstream-stable --squash upstream' in run
+assert 'upstream-stable/.omarchy-fedora-tag' in run
+assert 'bash fedora/tests/static.sh' in run
+pr = [s for s in w['jobs']['sync']['steps'] if s.get('uses', '').startswith('peter-evans/create-pull-request')][0]
+assert pr['with']['draft'] is True and pr['with']['branch'] == 'upstream-stable-sync'
 "
 # Phase 2, stage 2: the switch-over from the checkout to the RPM.
 t "switch-to-rpm installs the RPM, then removes only unowned files (or defers, changing nothing)" bash fedora/tests/switch-to-rpm.sh
@@ -1524,10 +1581,12 @@ d = tempfile.mkdtemp()
 try:
     a, b = os.path.join(d, 'a', 'bin'), os.path.join(d, 'b', 'bin')
     shutil.copytree('upstream/bin', a)
-    shutil.copytree('upstream/bin', b)
-    os.remove(os.path.join(b, 'omarchy-security-fingerprint'))
+    shutil.copytree('upstream-stable/bin', b)
+    # Each tree has fingerprint scripts the other lacks; together they are fine.
     assert o.problems([a, b]) == [], o.problems([a, b])
-    assert any('drop its rewrites' in p for p in o.problems([b]))
+    assert any('omarchy-setup-security-fingerprint: upstream removed' in p for p in o.problems([a]))
+    assert any('omarchy-security-fingerprint: upstream removed' in p for p in o.problems([b]))
+    # Pacman added in one tree is reported, labelled with that tree.
     with open(os.path.join(b, 'omarchy-setup-security-fingerprint-enroll'), 'a') as f:
         f.write('pacman -Syu\n')
     assert any(p.startswith('[b] omarchy-setup-security-fingerprint-enroll') for p in o.problems([a, b])), o.problems([a, b])
@@ -2252,14 +2311,14 @@ t "update-system-pkgs.sh runs the catch-up before marking skipped migrations" py
 src = open('fedora/scripts/update-system-pkgs.sh').read()
 assert src.index('omarchy_fedora_upstream_migrations_catch_up') < src.index('omarchy_fedora_mark_skipped_upstream_migrations \"')
 "
-t "every upstream-migrations.conf entry names an upstream migration" python3 -c "
+t "every upstream-migrations.conf entry names an upstream migration (in either tree)" python3 -c "
 import os
 for line in open('fedora/mappings/upstream-migrations.conf'):
     line = line.split('#')[0].split()
     if not line:
         continue
     assert len(line) == 2 and line[1] in ('run', 'skip'), line
-    assert os.path.exists('upstream/migrations/' + line[0]), line[0]
+    assert any(os.path.exists(t + '/migrations/' + line[0]) for t in ('upstream', 'upstream-stable')), line[0]
 "
 t "first install marks every upstream migration done; later runs mark only the skipped ones" python3 -c "
 src = open('fedora/scripts/install.sh').read()

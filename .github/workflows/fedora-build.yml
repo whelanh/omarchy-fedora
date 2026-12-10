@@ -117,12 +117,17 @@ jobs:
           PY
 
   payload-rpm:
-    # Builds the omarchy-fedora-edge payload (fedora/rpm/omarchy-fedora,
-    # docs/CHANNELS_DESIGN.md) the way COPR does: the SRPM through
+    # Builds both payloads, omarchy-fedora-edge (upstream/) and omarchy-fedora
+    # (Stable, upstream-stable/), from fedora/rpm/omarchy-fedora
+    # (docs/CHANNELS_DESIGN.md) the way COPR does: the SRPM through
     # .copr/Makefile, then the binary RPM, whose %check verifies the overlay is
     # applied with the package paths. Fast (well under a minute), so it runs on
     # PRs too. Needs the full history: the version comes from git.
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [omarchy-fedora-edge, omarchy-fedora]
     runs-on: ubuntu-latest
     container:
       image: fedora:latest
@@ -135,13 +140,14 @@ jobs:
       - name: Build the SRPM (COPR make method)
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          make -f .copr/Makefile srpm outdir="$PWD/out" spec=fedora/rpm/omarchy-fedora/omarchy-fedora-edge.spec
+          make -f .copr/Makefile srpm outdir="$PWD/out" spec=fedora/rpm/omarchy-fedora/${{ matrix.package }}.spec
       - name: Build the RPM
         run: rpmbuild --rebuild --define "_topdir $PWD/rpmbuild" out/*.src.rpm
       - name: Show what it provides
         run: |
           rpm -qp --provides --requires --conflicts rpmbuild/RPMS/noarch/*.rpm
           rpm -qp --recommends rpmbuild/RPMS/noarch/*.rpm | wc -l
+          test "$(rpm -qp --qf '%{NAME}' rpmbuild/RPMS/noarch/*.rpm)" = "${{ matrix.package }}"
 
   rpm-build:
     # Builds each 'verified' first-party RPM in its own Fedora Rawhide container

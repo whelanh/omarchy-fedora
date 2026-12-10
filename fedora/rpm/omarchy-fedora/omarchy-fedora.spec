@@ -2,7 +2,7 @@
 # (docs/CHANNELS_DESIGN.md, sections 2 and 3):
 #
 #   omarchy-fedora-edge   upstream/ (quattro, synced nightly)
-#   omarchy-fedora        upstream-stable/ (the latest release tag; stage 3)
+#   omarchy-fedora        upstream-stable/ (the latest release tag)
 #
 # Built from this repository by fedora/rpm/omarchy-fedora/make-srpm.sh (COPR:
 # .copr/Makefile), which fills in the @...@ fields below: the channel, the
