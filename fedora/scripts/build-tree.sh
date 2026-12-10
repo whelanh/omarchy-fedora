@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Assemble the files the omarchy-fedora RPM installs, at build time, into a
+# staging root (the spec's %{buildroot}). This is the part of install.sh that
+# a package owns (docs/CHANNELS_DESIGN.md, section 2), done once at build time
+# instead of on every machine:
+#
+#   /usr/share/omarchy/                 the upstream tree, with the Fedora
+#                                       overlay (overrides, rewrites, helpers),
+#                                       the omarchy-pkg-* and fingerprint shims
+#                                       and the version file already applied
+#   /usr/bin/omarchy, omarchy-*         symlinks into /usr/share/omarchy/bin
+#   /usr/share/omarchy-fedora/fedora/   the Fedora layer (scripts, mappings,
+#                                       migrations, packages, overlay, system,
+#                                       sddm), which the update and setup run
+#   /usr/share/omarchy-fedora/upstream  a symlink to /usr/share/omarchy, so the
+#                                       layer finds the tree where a checkout
+#                                       has upstream/
+#   /etc/skel/.local/state/omarchy/migrations/<each>.sh
+#                                       a marker per shipped upstream migration:
+#                                       an account created later starts at the
+#                                       shipped level, as on upstream's first
+#                                       install
+#
+# Generated scripts embed the installed layer's path (--root), never the build
+# directory. Nothing here needs root or the network.
+#
+#   build-tree.sh --destdir <dir> [--upstream <tree>] [--root <path>] [--version <string>]
+#
+# --upstream  the upstream tree to package (default: upstream/; Stable will
+#             pass upstream-stable/)
+# --root      where the Fedora layer is installed (default /usr/share/omarchy-fedora)
+# --version   written to /usr/share/omarchy/version (upstream's own file is not
+#             a release number)
+set -euo pipefail
+
+REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+destdir="" upstream="$REPO/upstream" root=/usr/share/omarchy-fedora version=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --destdir) destdir="$2"; shift 2 ;;
+    --upstream) upstream="$2"; shift 2 ;;
+    --root) root="$2"; shift 2 ;;
+    --version) version="$2"; shift 2 ;;
+    *) echo "build-tree.sh: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+[ -n "$destdir" ] || { echo "build-tree.sh: --destdir is required" >&2; exit 2; }
+[ -d "$upstream/bin" ] || { echo "build-tree.sh: no upstream tree at $upstream" >&2; exit 1; }
+case "$root" in /*) ;; *) echo "build-tree.sh: --root must be absolute" >&2; exit 2 ;; esac
+
+tree="$destdir/usr/share/omarchy"
+layer="$destdir$root"
+mkdir -p "$tree" "$destdir/usr/bin" "$layer"
+
+# 1. The upstream tree, as install_omarchy_tree copies it (upstream/*: the
+#    repository dotfiles, .github and the like, are not part of the tree).
+cp -a "$upstream"/* "$tree/"
+
+# 2. The update overlay (fedora/overlay), as install_omarchy_update_overlay
+#    builds it. A rewrite that no longer matches fails the build: a package
+#    must not ship upstream's pacman step.
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+python3 "$REPO/fedora/scripts/lib/overlay.py" build --root "$root" --out "$stage/overlay" --upstream "$upstream"
+install -m 0755 "$stage/overlay"/* "$tree/bin/"
+
+# 3. The omarchy-pkg-* shims and the fingerprint setup.
+# shellcheck source=lib/generate.sh
+. "$REPO/fedora/scripts/lib/generate.sh"
+omarchy_fedora_generate_pkg_shims "$stage/pkg" "$root/fedora/scripts/lib/pkg.sh"
+install -m 0755 "$stage/pkg"/* "$tree/bin/"
+fp="$upstream/bin/omarchy-setup-security-fingerprint"
+if [ -f "$fp" ]; then
+  omarchy_fedora_generate_fingerprint_shim "$fp" "$tree/bin/omarchy-setup-security-fingerprint" \
+    || { echo "build-tree.sh: could not rewrite pacman out of $fp" >&2; exit 1; }
+fi
+
+# 4. The version file.
+[ -z "$version" ] || printf '%s\n' "$version" > "$tree/version"
+
+# 5. The commands on PATH, as install_omarchy_bin links them.
+for cmd in "$tree/bin/omarchy" "$tree/bin"/omarchy-*; do
+  [ -e "$cmd" ] || continue
+  ln -sfn "/usr/share/omarchy/bin/${cmd##*/}" "$destdir/usr/bin/${cmd##*/}"
+done
+
+# 6. The Fedora layer, minus the build-only parts (RPM specs, tests).
+mkdir -p "$layer/fedora"
+for d in "$REPO"/fedora/*; do
+  case "${d##*/}" in rpm|tests) continue ;; esac
+  cp -a "$d" "$layer/fedora/"
+done
+ln -sfn /usr/share/omarchy "$layer/upstream"
+
+# 7. A marker per shipped upstream migration, for accounts created later.
+skel="$destdir/etc/skel/.local/state/omarchy/migrations"
+mkdir -p "$skel"
+for m in "$upstream"/migrations/*.sh; do
+  [ -f "$m" ] && : > "$skel/${m##*/}"
+done
+
+echo "build-tree.sh: assembled $(find "$tree" -type f | wc -l) tree files, $(find "$destdir/usr/bin" -type l | wc -l) commands, $(find "$skel" -type f | wc -l) migration markers in $destdir"

@@ -605,6 +605,48 @@ assert 'logo=/usr/share/omarchy/logo.txt' in body
 assert 'omarchy-ascii omadora |' not in body and 'omarchy-ascii omadora >' not in body
 assert '_branding_is_old_wordmark' in body
 "
+echo "== RPM payload tree (fedora/scripts/build-tree.sh) =="
+t "build-tree assembles the RPM payload with the package paths, not the build directory" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  bash fedora/scripts/build-tree.sh --destdir "$d" --version 4.6.1-test >/dev/null
+  t=$d/usr/share/omarchy; r=$d/usr/share/omarchy-fedora
+  # The overlay and shims are applied, pointing at the installed layer.
+  grep -q "/usr/share/omarchy-fedora/fedora/scripts/update-system-pkgs.sh" "$t/bin/omarchy-update-system-pkgs"
+  grep -q "\. \"/usr/share/omarchy-fedora/fedora/scripts/lib/pkg.sh\"" "$t/bin/omarchy-pkg-add"
+  ! grep -rqF "$PWD" "$t" "$r" "$d/etc"
+  ! grep -rqF "@OMARCHY_FEDORA_ROOT@" "$t/bin"
+  [ "$(cat "$t/version")" = 4.6.1-test ]
+  [ ! -e "$t/.github" ]
+  # Commands on PATH are absolute links into the tree.
+  [ "$(readlink "$d/usr/bin/omarchy-update")" = /usr/share/omarchy/bin/omarchy-update ]
+  [ "$(find "$d/usr/bin" -type l | wc -l)" = "$(find "$t/bin" -maxdepth 1 -name "omarchy*" | wc -l)" ]
+  # The Fedora layer, without the build-only parts; upstream resolves to the tree.
+  [ -f "$r/fedora/scripts/update-system-pkgs.sh" ] && [ -f "$r/fedora/mappings/packages.yaml" ]
+  [ ! -e "$r/fedora/tests" ] && [ ! -e "$r/fedora/rpm" ]
+  [ "$(readlink "$r/upstream")" = /usr/share/omarchy ]
+  # A marker per shipped migration for accounts created later.
+  [ "$(ls "$d/etc/skel/.local/state/omarchy/migrations" | wc -l)" = "$(ls upstream/migrations/*.sh | wc -l)" ]
+'
+# --upstream selects the tree for everything: the copy and the overlay built
+# from it (Stable packages upstream-stable/ with the same Fedora layer).
+t "build-tree builds the overlay from the --upstream tree it packages" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  mkdir -p "$d/up/bin" "$d/up/migrations"
+  { cat upstream/bin/omarchy-update; echo "# selected-tree-marker"; } > "$d/up/bin/omarchy-update"
+  bash fedora/scripts/build-tree.sh --destdir "$d/root" --upstream "$d/up" >/dev/null
+  grep -q "selected-tree-marker" "$d/root/usr/share/omarchy/bin/omarchy-update"
+  grep -q "generated from upstream bin/omarchy-update" "$d/root/usr/share/omarchy/bin/omarchy-update"
+  [ ! -e "$d/root/usr/share/omarchy/bin/omarchy-update-system-pkgs" ]
+'
+t "install.sh and build-tree share the shim generators" bash -c '
+  set -e
+  grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/install.sh
+  grep -q "omarchy_fedora_generate_fingerprint_shim" fedora/scripts/install.sh
+  grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/build-tree.sh
+'
+
 echo "== omarchy-screensaver binary path =="
 # Omarchy's bin/omarchy-launch-screensaver execs the literal path
 # /usr/lib/omarchy-screensaver/omarchy-screensaver. Arch has no libexec split, so
@@ -1377,7 +1419,7 @@ echo "== Installer rewrites fingerprint setup onto dnf =="
 # uses the omarchy-pkg-* (dnf) shims and the Fedora package names, including the
 # separate fprintd-pam package that ships pam_fprintd.so.
 t "install.sh rewrites fingerprint setup for Fedora" python3 -c "
-src = open('fedora/scripts/install.sh').read()
+src = open('fedora/scripts/install.sh').read() + open('fedora/scripts/lib/generate.sh').read()
 assert 'install_omarchy_fingerprint_shim()' in src, 'missing fingerprint shim helper'
 assert 'fprintd-pam' in src, 'must install the Fedora PAM package'
 assert 'omarchy-pkg-add' in src, 'must install via the dnf shim'

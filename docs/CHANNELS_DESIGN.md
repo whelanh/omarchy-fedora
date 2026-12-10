@@ -84,9 +84,13 @@ drift apart. Each package:
   upstream script keeps working unchanged (omedora does the same).
 - **Owns `/usr/bin/omarchy` and `/usr/bin/omarchy-*`**, as symlinks into the
   tree (today `install.sh` creates them).
-- **Owns `/usr/share/omarchy-fedora/`**: the Fedora layer (`scripts/`,
-  `mappings/`, `migrations/`, `packages/`, `overlay/`), so the update and
-  setup scripts run from the package instead of a checkout.
+- **Owns `/usr/share/omarchy-fedora/`**: the Fedora layer in
+  `/usr/share/omarchy-fedora/fedora/` (`scripts/`, `mappings/`, `migrations/`,
+  `packages/`, `overlay/`, `system/`, `sddm/`), so the update and setup scripts
+  run from the package instead of a checkout. It keeps the checkout's
+  `fedora/` level, so every `$OMARCHY_ROOT/fedora/...` path works unchanged,
+  and `/usr/share/omarchy-fedora/upstream` links to `/usr/share/omarchy`.
+  `fedora/scripts/build-tree.sh` assembles all of this at build time.
 - **Ships `/etc/skel/.local/state/omarchy/migrations/*`**: a marker per shipped
   upstream migration. A user account created later starts at the shipped
   level, as upstream's first install does (omedora does this too).
@@ -207,7 +211,11 @@ on each `omarchy update`. That is the delivery channel for the switch:
    `dnf install omarchy-fedora-edge`. The RPM takes over `/usr/share/omarchy`
    and the `/usr/bin/omarchy-*` links. Those files were copied there by
    `install.sh` and belong to no package, so rpm replaces them without
-   conflict.
+   conflict. The migration then deletes what is left in `/usr/share/omarchy`
+   that the RPM does not own (`rpm -qf`): `install.sh` copies with `cp -au`,
+   which never deletes, so a machine installed in September had about 2,900
+   files upstream has since removed (the manual, tests, 48 commands, 9
+   migrations), and rpm never removes files it does not own.
 3. The rest of that update already runs the RPM's copies of the later steps.
    From then on the package step no longer pulls, and the checkout is unused.
    The migration prints that the checkout can be deleted, or kept for

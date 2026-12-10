@@ -1207,99 +1207,17 @@ install_omarchy_pkg_shims() {
   [ -f "$pkg_lib" ] || { warn "no $pkg_lib; skipping pkg shims"; return 0; }
 
   log "== Installing omarchy-pkg-* shims (dnf/rpm backend) =="
-
-  local _ps_binary _ps_summary _ps_args _ps_examples _ps_reqsudo _ps_fn
-  _pkg_shim_write() {
-    local dest="$tree/$_ps_binary"
-    if (( EUID == 0 )); then
-      {
-        printf '#!/bin/bash\n\n'
-        printf '# omarchy:summary=%s\n' "$_ps_summary"
-        [ -n "$_ps_args" ] && printf '# omarchy:args=%s\n' "$_ps_args"
-        [ -n "$_ps_examples" ] && printf '# omarchy:examples=%s\n' "$_ps_examples"
-        [ "$_ps_reqsudo" = "true" ] && printf '# omarchy:requires-sudo=true\n'
-        printf '\n'
-        printf '# Fedora-native %s shim (dnf/rpm). Installed by install.sh.\n' "$_ps_binary"
-        printf '# shellcheck disable=SC1091\n'
-        printf '. "%s" || exit 1\n' "$pkg_lib"
-        printf '%s "$@"\n' "$_ps_fn"
-      } > "$dest"
-      chmod +x "$dest"
-    else
-      {
-        printf '#!/bin/bash\n\n'
-        printf '# omarchy:summary=%s\n' "$_ps_summary"
-        [ -n "$_ps_args" ] && printf '# omarchy:args=%s\n' "$_ps_args"
-        [ -n "$_ps_examples" ] && printf '# omarchy:examples=%s\n' "$_ps_examples"
-        [ "$_ps_reqsudo" = "true" ] && printf '# omarchy:requires-sudo=true\n'
-        printf '\n'
-        printf '# Fedora-native %s shim (dnf/rpm). Installed by install.sh.\n' "$_ps_binary"
-        printf '# shellcheck disable=SC1091\n'
-        printf '. "%s" || exit 1\n' "$pkg_lib"
-        printf '%s "$@"\n' "$_ps_fn"
-      } | sudo tee "$dest" >/dev/null
-      sudo chmod +x "$dest"
-    fi
-  }
-
-  _pkg_shim() {
-    _ps_binary="$1"; _ps_summary="$2"; _ps_args="$3"; _ps_examples="$4"; _ps_reqsudo="$5"; _ps_fn="$6"
-    _pkg_shim_write
-  }
-
-  _pkg_shim omarchy-pkg-add \
-    "Install Fedora packages if they are missing" \
-    "<packages...>" \
-    "omarchy pkg add jq ripgrep" \
-    "true" omarchy_pkg_add
-
-  _pkg_shim omarchy-pkg-drop \
-    "Remove all the named packages from the system if they're installed (otherwise ignore)." \
-    "<packages...>" \
-    "" \
-    "true" omarchy_pkg_drop
-
-  _pkg_shim omarchy-pkg-missing \
-    "Returns true if any of the named packages are missing from the system (or false if they're all there)." \
-    "<packages...>" \
-    "" \
-    "false" omarchy_pkg_missing
-
-  _pkg_shim omarchy-pkg-present \
-    "Returns true if all of the named packages are installed on the system (or false if any of them are missing)." \
-    "<packages...>" \
-    "" \
-    "false" omarchy_pkg_present
-
-  _pkg_shim omarchy-pkg-install \
-    "Show a fuzzy-finder TUI for picking new Fedora packages to install." \
-    "" \
-    "" \
-    "true" omarchy_pkg_install_tui
-
-  _pkg_shim omarchy-pkg-remove \
-    "Show a fuzzy-finder TUI for picking packages installed on the system to be removed." \
-    "" \
-    "" \
-    "true" omarchy_pkg_remove_tui
-
-  _pkg_shim omarchy-pkg-aur-add \
-    "Install the named packages from the AUR if they're missing (Fedora: installs from Fedora repos instead)." \
-    "<packages...>" \
-    "" \
-    "false" omarchy_pkg_aur_add
-
-  _pkg_shim omarchy-pkg-aur-install \
-    "Show a fuzzy-finder TUI for picking new AUR packages to install (Fedora: installs from Fedora repos instead)." \
-    "" \
-    "" \
-    "true" omarchy_pkg_aur_install_tui
-
-  _pkg_shim omarchy-pkg-aur-accessible \
-    "Returns true if the AUR is up and available." \
-    "" \
-    "" \
-    "false" omarchy_pkg_aur_accessible
+  # shellcheck source=lib/generate.sh
+  . "$OMARCHY_ROOT/fedora/scripts/lib/generate.sh"
+  local stage f
+  stage="$(mktemp -d)"
+  omarchy_fedora_generate_pkg_shims "$stage" "$pkg_lib"
+  for f in "$stage"/*; do
+    [ -f "$f" ] || continue
+    cmp -s "$f" "$tree/${f##*/}" && continue
+    as_root install -m 0755 -o root -g root "$f" "$tree/${f##*/}"
+  done
+  rm -rf "$stage"
 }
 
 # Upstream's omarchy-setup-security-fingerprint installs its packages with
@@ -1316,40 +1234,26 @@ install_omarchy_fingerprint_shim() {
   [ "$COPY_OMARCHY" = 1 ] || return 0
   local src="$UPSTREAM/bin/omarchy-setup-security-fingerprint"
   local dest=/usr/share/omarchy/bin/omarchy-setup-security-fingerprint
-
   [ -f "$src" ] || { warn "no fingerprint setup at $src; skipping shim"; return 0; }
   [ -d /usr/share/omarchy/bin ] || { warn "no /usr/share/omarchy/bin; skipping fingerprint shim"; return 0; }
 
-  local fedora_pkgs="fprintd fprintd-pam libfprint usbutils"
+  # shellcheck source=lib/generate.sh
+  . "$OMARCHY_ROOT/fedora/scripts/lib/generate.sh"
   local tmp
   tmp="$(mktemp)"
-  sed -E \
-    -e "s|sudo pacman -S.*$|omarchy-pkg-add $fedora_pkgs|" \
-    -e "s|omarchy-pkg-missing [^;]*|omarchy-pkg-missing $fedora_pkgs|" \
-    "$src" > "$tmp"
-
-  # If upstream changed the package step beyond what the rewrite above covers,
-  # `pacman` survives. Refuse to install a known-broken command rather than
-  # silently leaving the menu entry pointing at pacman.
-  if grep -q 'pacman' "$tmp"; then
+  if ! omarchy_fedora_generate_fingerprint_shim "$src" "$tmp"; then
     rm -f "$tmp"
     warn "could not rewrite pacman usage in $(basename "$src"); leaving the upstream fingerprint setup in place"
     return 0
   fi
-
   # Skip the write when the result is unchanged, so a no-op update does not
   # rewrite an executable the user might be running.
   if [ -f "$dest" ] && cmp -s "$tmp" "$dest"; then
     rm -f "$tmp"
     return 0
   fi
-
   log "== Wiring fingerprint setup to Fedora packages (dnf) =="
-  if (( EUID == 0 )); then
-    install -m 0755 "$tmp" "$dest"
-  else
-    sudo install -m 0755 "$tmp" "$dest"
-  fi
+  as_root install -m 0755 -o root -g root "$tmp" "$dest"
   rm -f "$tmp"
 }
 
