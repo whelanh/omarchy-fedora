@@ -24,6 +24,17 @@ t() {
   if "$@" >/dev/null 2>&1; then ok "$name"; else bad "$name"; fi
 }
 
+# Runs a command as an unprivileged user when the suite runs as root (the CI
+# Fedora container), for tests of scripts that refuse root or ignore their
+# test overrides under it, as they should on a real machine.
+as_user() {
+  if [ "$(id -u)" = 0 ] && command -v setpriv >/dev/null 2>&1; then
+    setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp "$@"
+  else
+    "$@"
+  fi
+}
+
 echo "== Shell syntax =="
 for f in fedora/scripts/bootstrap.sh fedora/scripts/install.sh \
          fedora/scripts/update.sh fedora/scripts/update-system-pkgs.sh \
@@ -723,7 +734,8 @@ t "omarchy-fedora-setup runs the packaged install.sh, which skips what the RPM o
   grep -q "^exec bash $d/layer/fedora/scripts/install.sh \"\$@\"$" "$d/root/usr/bin/omarchy-fedora-setup"
   # install.sh refuses anything but Fedora, so the dry run is skipped on
   # the Ubuntu CI runner; the payload-rpm job builds on Fedora.
-  if grep -q "^ID=fedora" /etc/os-release 2>/dev/null; then
+  # It also needs systemd, which a CI container lacks.
+  if grep -q "^ID=fedora" /etc/os-release 2>/dev/null && command -v systemctl >/dev/null; then
     out=$(bash "$L/fedora/scripts/install.sh" --dry-run 2>&1)
     grep -q "Running from the omarchy-fedora package" <<<"$out"
     grep -q "dry-run complete" <<<"$out"
@@ -735,7 +747,7 @@ t "omarchy-fedora-setup runs the packaged install.sh, which skips what the RPM o
 '
 # dnf upgrade replaces the layer while the update runs from it: the update
 # finishes with the new copy, and never downloads a tree over the RPM's.
-t "the packaged update re-executes after dnf upgrades the payload" bash fedora/tests/packaged-update.sh
+t "the packaged update re-executes after dnf upgrades the payload" as_user bash fedora/tests/packaged-update.sh
 t "copr-edge and copr-stable publish their channel's spec, after building it, on changes to its inputs" python3 -c "
 import os, yaml
 pub = yaml.safe_load(open('.github/workflows/copr-publish.yml'))
@@ -2026,7 +2038,7 @@ t "overlay overrides take their metadata from upstream (a Fedora summary aside)"
 # Fedora has no locale.gen: the language menu's locale comes from a
 # glibc-langpack-<language> package, which the override installs only when the
 # locale is missing, and only for a code from the registries.
-t "omarchy-locale-generate installs the language's glibc langpack on Fedora" bash -c '
+t "omarchy-locale-generate installs the language's glibc langpack on Fedora" as_user bash -c '
   d=$(mktemp -d); trap "rm -rf $d" EXIT
   printf "#!/bin/bash\ncat %s/have\n" "$d" > "$d/list"
   printf "#!/bin/bash\necho \"\$*\" >> %s/log\n[[ \$* == glibc-langpack-de ]] && echo de_DE.utf8 >> %s/have\nexit 0\n" "$d" "$d" > "$d/dnf"
