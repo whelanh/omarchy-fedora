@@ -245,10 +245,10 @@ open as `file://` web apps.
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1204.51411 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| openai-codex-desktop | v26.1209.21633 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.21 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.21 | Qt6 QML lock-screen feed module |
-| omarchy-pi-coding-agent | v1.9.0 | Bun standalone binary, repacked from the upstream release |
+| omarchy-pi-coding-agent | v1.9.1 | Bun standalone binary, repacked from the upstream release |
 | plain | v0.4.2 | Qt6/CMake text editor for config files |
 | playwright-cli | v0.1.25 | Microsoft @playwright/cli; npm deps vendored, HELD on npm alpha pins |
 | qtengine | v0.2.4 | Qt6 platform theme (replaces `gtk3`); AUR-only, first-party |

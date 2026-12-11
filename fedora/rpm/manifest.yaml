@@ -293,7 +293,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [gtk3, mesa-libEGL, mesa-libgbm, nss, xdg-utils]
     status: verified
-    version: 26.1204.51411
+    version: 26.1209.21633
     # OpenAI ships no GitHub release for the desktop app, so the version is
     # tracked from the omacom/omarchy-pkgs PKGBUILD's pkgver= (same value the
     # Arch package builds from). Deliberately Omarchy's published version, even
@@ -328,7 +328,7 @@ packages:
     license: MIT
     deps: [glibc]
     status: verified
-    version: 1.9.0
+    version: 1.9.1
     note: Pi, the terminal coding agent Omarchy uses to open local models; upstream 19736 replaced its mise declaration with omarchy-base.packages, so the RPM is installed by default. Repacked from pi-linux-x64.tar.gz into /usr/lib64/pi-coding-agent with a /usr/bin/pi wrapper that sets PI_SKIP_VERSION_CHECK=1 (the package updates it). Strip is disabled because the executable carries its JavaScript appended; the migration drops the old mise wrapper and any mise-installed pi. RPM named omarchy-pi-coding-agent because Fedora now ships its own pi-coding-agent; Obsoletes only our old 1.6.0/1.6.1.
   plain:
     repo: https://github.com/omacom/plain
