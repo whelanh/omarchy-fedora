@@ -21,8 +21,8 @@ systemctl reboot
 
 Then pick **Omarchy** at the login screen.
 
-- **Where to start:** a fresh Fedora install. The Sway spin or KDE is the
-  easiest starting point.
+- **Where to start:** any fresh Fedora install that isn't an immutable
+  (Atomic) edition such as Silverblue or Kinoite.
 - **Minimal Fedora installs:** if `dnf copr` is missing, run
   `sudo dnf install dnf5-plugins` first.
 - **Running setup again** is safe.
