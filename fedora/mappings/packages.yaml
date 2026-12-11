@@ -726,9 +726,9 @@ packages:
     source: substitute
     note: Fedora package name
   vpl-gpu-rt:
-    package: oneVPL-intel-gpu
+    package: intel-vpl-gpu-rt
     source: substitute
-    note: Fedora package name for Intel VPL runtime
+    note: Fedora package name for the Intel VPL GPU runtime (formerly oneVPL-intel-gpu)
   lsp-plugins-lv2:
     package: lsp-plugins
     source: fedora
@@ -736,8 +736,14 @@ packages:
   # --- Fedora official infra (secondary) ---
   btrfs-assistant:       { package: btrfs-assistant, source: fedora }
   intel-lpmd:            { package: intel-lpmd, source: fedora }
-  intel-media-driver:    { package: intel-media-driver, source: fedora }
-  libva-intel-driver:    { package: libva-intel-driver, source: fedora }
+  intel-media-driver:
+    package: libva-intel-media-driver
+    source: substitute
+    note: Fedora package name for the iHD VA-API driver (Broadwell and newer)
+  libva-intel-driver:
+    package: null
+    source: unavailable
+    note: the i965 VA-API driver (GM45 to Haswell) is only in RPM Fusion free, not Fedora
   linux-firmware-marvell: { package: linux-firmware-marvell, source: fedora }
   libvpl:                { package: libvpl, source: fedora }
   thermald:              { package: thermald, source: fedora }
