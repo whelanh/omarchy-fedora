@@ -1,0 +1,175 @@
+name: upstream-stable-sync
+
+# Keeps upstream-stable/, the tree the Stable package (omarchy-fedora) ships,
+# at upstream's newest release (docs/CHANNELS_DESIGN.md, section 6).
+#
+# Nightly: when omacom/omarchy has a v* tag (release candidates excluded)
+# newer than upstream-stable/.omarchy-fedora-tag, pull it into the
+# upstream-stable/ subtree, record the tag, run the static tests against both
+# trees, and open a DRAFT PR with the review notes. Merging the PR publishes a
+# new Stable release through copr-stable. No PR when there is no new release.
+
+on:
+  schedule:
+    - cron: '30 3 * * *'   # daily at 03:30 UTC, after upstream-sync
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name 'omarchy-fedora bot'
+          git config user.email 'bot@omarchy-fedora.local'
+          git remote add upstream https://github.com/omacom/omarchy.git
+
+      - name: Find upstream's newest release
+        id: tag
+        run: |
+          current="$(tr -d '[:space:]' < upstream-stable/.omarchy-fedora-tag)"
+          latest="$(git ls-remote --tags --refs upstream 'v*' | awk '{print $2}' \
+                    | sed 's#refs/tags/##' | grep -v -- '-rc' | sort -V | tail -1)"
+          echo "current=$current latest=$latest"
+          [[ $latest =~ ^v[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::no release tag found (got '$latest')"; exit 1; }
+          newer=false
+          if [ "$latest" != "$current" ] && [ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)" = "$latest" ]; then
+            newer=true
+          fi
+          {
+            echo "current=$current"
+            echo "latest=$latest"
+            echo "newer=$newer"
+            echo "base=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Pull the release into upstream-stable/
+        id: pull
+        if: steps.tag.outputs.newer == 'true'
+        continue-on-error: true
+        env:
+          TAG: ${{ steps.tag.outputs.latest }}
+        run: |
+          git fetch --no-tags upstream "refs/tags/$TAG:refs/tags/$TAG"
+          git subtree pull --prefix upstream-stable --squash upstream "$TAG" \
+            -m "chore(upstream-stable): sync Omarchy $TAG"
+          echo "$TAG" > upstream-stable/.omarchy-fedora-tag
+        # On conflict this fails -> outcome 'failure' -> issue opened below.
+
+      - name: Set up Python
+        if: steps.pull.outcome == 'success'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyYAML
+        if: steps.pull.outcome == 'success'
+        run: pip install pyyaml
+
+      # A failing test must not stop the PR: the PR is where a maintainer
+      # reviews it. The result goes into the PR body, and the job fails at the
+      # end.
+      - name: Run static tests
+        id: static
+        if: steps.pull.outcome == 'success'
+        continue-on-error: true
+        run: bash fedora/tests/static.sh
+
+      - name: Fedora review notes
+        id: notes
+        if: steps.pull.outcome == 'success'
+        env:
+          BASE: ${{ steps.tag.outputs.base }}
+        run: |
+          {
+            echo 'body<<NOTES_EOF'
+            echo '### Fedora overlay (both trees)'
+            echo
+            if out=$(python3 -B fedora/scripts/lib/overlay.py check 2>&1); then
+              echo 'Builds cleanly: every pacman step of upstream'"'"'s update is covered in both trees.'
+            else
+              echo '**Needs a decision** (`overlay.py check` fails):'
+              echo
+              echo '```'
+              echo "$out"
+              echo '```'
+            fi
+            echo
+            echo '### New upstream migrations in this release'
+            echo
+            mapfile -t new < <(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'upstream-stable/migrations/*.sh')
+            if (( ${#new[@]} )); then
+              echo 'How Fedora decides each one. Most already arrived through Edge (`upstream/`) and have their decision; one only this release has may need a line in `fedora/mappings/upstream-migrations.conf` (see UPDATING.md):'
+              echo
+              echo '```'
+              bash fedora/scripts/lib/upstream-migrations.sh report "${new[@]}"
+              echo '```'
+            else
+              echo 'None.'
+            fi
+            echo
+            echo '### New upstream etc/ files (omarchy-settings)'
+            echo
+            mapfile -t etc_new < <(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'upstream-stable/etc/' | sed 's|^upstream-stable/etc/||')
+            if (( ${#etc_new[@]} )); then
+              echo 'Each needs a verdict in `fedora/mappings/upstream-etc.conf` (`unlisted` fails the static tests):'
+              echo
+              echo '```'
+              for f in "${etc_new[@]}"; do
+                printf '%-8s %s\n' "$(bash -c '. fedora/scripts/lib/upstream-etc.sh; omarchy_fedora_upstream_etc_verdict "$1"' _ "$f")" "$f"
+              done
+              echo '```'
+            else
+              echo 'None.'
+            fi
+            echo 'NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create sync PR
+        if: steps.pull.outcome == 'success'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: upstream-stable-sync
+          draft: true
+          title: 'chore(upstream-stable): sync Omarchy ${{ steps.tag.outputs.latest }}'
+          commit-message: 'chore(upstream-stable): record ${{ steps.tag.outputs.latest }}'
+          body: |
+            Auto-generated by the upstream-stable-sync workflow.
+
+            - Release: `${{ steps.tag.outputs.current }}` → `${{ steps.tag.outputs.latest }}`
+            - Static tests (both trees): `${{ steps.static.outcome }}`
+            - Merging publishes Stable (`omarchy-fedora`) `${{ steps.tag.outputs.latest }}` through copr-stable.
+              Test it on a Stable machine first (`docs/CHANNELS_DESIGN.md`, section 10).
+
+            ${{ steps.notes.outputs.body }}
+
+            Opened as a draft — review and mark it ready when you approve it.
+          delete-branch: true
+
+      - name: Open issue when manual intervention required
+        if: steps.pull.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: 'Upstream Stable sync to ${{ steps.tag.outputs.latest }} needs manual review',
+              body: 'The upstream-stable-sync workflow could not pull Omarchy ${{ steps.tag.outputs.latest }} into upstream-stable/. Pull it by hand (`git subtree pull --prefix upstream-stable --squash https://github.com/omacom/omarchy.git ${{ steps.tag.outputs.latest }}`), resolve the conflict, and record the tag in upstream-stable/.omarchy-fedora-tag.'
+            })
+
+      - name: Fail when the static tests failed
+        if: steps.static.outcome == 'failure'
+        run: |
+          echo "fedora/tests/static.sh failed; see the 'Run static tests' step and the sync PR."
+          exit 1

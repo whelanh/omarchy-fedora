@@ -14,9 +14,10 @@
 # upstream drops (or a verdict that changes away from install) is removed on
 # the next run, as uninstalling a package file would.
 #
-#   upstream-etc.sh report [etc-dir]   verdict for every file
-#   upstream-etc.sh check  [etc-dir]   fail on files no line covers, or lines
-#                                      that cover no file
+#   upstream-etc.sh report [etc-dir...]  verdict for every file
+#   upstream-etc.sh check  [etc-dir...]  fail on files no line covers, or lines
+#                                        that cover no file in any tree
+#   (default etc-dirs: upstream/etc, and upstream-stable/etc when present)
 
 if [ -n "${OMARCHY_FEDORA_UPSTREAM_ETC_LIB:-}" ]; then return 0 2>/dev/null || exit 0; fi
 OMARCHY_FEDORA_UPSTREAM_ETC_LIB=1
@@ -174,35 +175,45 @@ _omarchy_fedora_upstream_etc_apply() {
 # Run directly.
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   _cmd="${1:-report}"
-  _etc="${2:-$_UPSTREAM_ETC_LIB_DIR/../../../upstream/etc}"
+  shift || true
+  # Default: every vendored tree, upstream/ (Edge) and upstream-stable/ (Stable).
+  if [ $# -eq 0 ]; then
+    set -- "$_UPSTREAM_ETC_LIB_DIR/../../../upstream/etc"
+    [ -d "$_UPSTREAM_ETC_LIB_DIR/../../../upstream-stable/etc" ] \
+      && set -- "$@" "$_UPSTREAM_ETC_LIB_DIR/../../../upstream-stable/etc"
+  fi
   case "$_cmd" in
     report)
       while IFS= read -r _rel; do
         printf '%-8s %s\n' "$(omarchy_fedora_upstream_etc_verdict "$_rel")" "$_rel"
-      done < <(_omarchy_fedora_upstream_etc_files "$_etc")
+      done < <(for _etc in "$@"; do _omarchy_fedora_upstream_etc_files "$_etc"; done | sort -u)
       ;;
     check)
+      # A file in any tree needs a verdict; a line is stale only when no tree
+      # has its file (Stable can lag Edge by a release).
       _rc=0
       while IFS= read -r _rel; do
         [ "$(omarchy_fedora_upstream_etc_verdict "$_rel")" = unlisted ] || continue
         echo "unlisted: etc/$_rel (add a line to fedora/mappings/upstream-etc.conf)"
         _rc=1
-      done < <(_omarchy_fedora_upstream_etc_files "$_etc")
+      done < <(for _etc in "$@"; do _omarchy_fedora_upstream_etc_files "$_etc"; done | sort -u)
       while read -r _path _verdict _; do
         case "$_verdict" in
           install|port|adapt|splash|skip) ;;
           *) echo "bad verdict for $_path: $_verdict"; _rc=1; continue ;;
         esac
-        if [[ $_path == */ ]]; then
-          [ -d "$_etc/$_path" ] && [ -n "$(_omarchy_fedora_upstream_etc_files "$_etc/$_path")" ] && continue
-        else
-          [ -e "$_etc/$_path" ] && continue
-        fi
+        for _etc in "$@"; do
+          if [[ $_path == */ ]]; then
+            [ -d "$_etc/$_path" ] && [ -n "$(_omarchy_fedora_upstream_etc_files "$_etc/$_path")" ] && continue 2
+          else
+            [ -e "$_etc/$_path" ] && continue 2
+          fi
+        done
         echo "stale: $_path is not in upstream's etc/ (remove its line)"
         _rc=1
       done < <(sed 's/#.*//' "$OMARCHY_FEDORA_UPSTREAM_ETC_CONF" | awk 'NF >= 2')
       exit "$_rc"
       ;;
-    *) echo "usage: upstream-etc.sh report|check [etc-dir]" >&2; exit 2 ;;
+    *) echo "usage: upstream-etc.sh report|check [etc-dir...]" >&2; exit 2 ;;
   esac
 fi

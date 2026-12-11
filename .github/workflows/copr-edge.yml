@@ -1,28 +1,11 @@
 name: copr-edge
 
-# Publishes omarchy-fedora-edge, the Edge payload RPM (docs/CHANNELS_DESIGN.md,
-# stage 1), to the whelanh/omarchy COPR, the way omedora's copr-build.yml
-# publishes its self-sourced packages.
-#
-# On every push to main that changes what goes into the package, and on manual
-# dispatch:
-#   1. build the SRPM through .copr/Makefile and the RPM from it, in a Fedora
-#      container, so a package that fails %check is never submitted;
-#   2. register omarchy-fedora-edge in the COPR as a "make srpm" SCM package
-#      pinned to this commit (create or update, idempotent);
-#   3. submit the build without waiting; COPR builds it in every chroot the
-#      project enables.
-#
-# The Edge version is <tag>^<commit time>git<sha>, so each published commit is
-# an upgrade for Edge installs. Pushes that change only docs, tests or other
-# first-party specs do not publish.
-#
-# SETUP (done): the repository secret COPR_API_TOKEN holds the whole
-# ~/.config/copr file ([copr-cli] login, username, token, copr_url). COPR
-# tokens expire (180 days by default): renew at
-# https://copr.fedorainfracloud.org/api/ and run
-#   gh secret set COPR_API_TOKEN -R whelanh/omarchy-fedora < ~/.config/copr
-# Without the secret (forks) the job builds and then stops before COPR.
+# Publishes omarchy-fedora-edge, the Edge payload RPM (upstream/ plus the
+# Fedora layer), on every push to main that changes what goes into it, and on
+# manual dispatch. The Edge version is <tag>^<commit time>git<sha>, so each
+# published commit is an upgrade for Edge installs. Pushes that change only
+# docs, tests, upstream-stable/ or other first-party specs do not publish.
+# The job itself is copr-publish.yml.
 
 on:
   push:
@@ -36,6 +19,7 @@ on:
       - '.copr/**'
       - 'LICENSE'
       - '.github/workflows/copr-edge.yml'
+      - '.github/workflows/copr-publish.yml'
   workflow_dispatch: {}
 
 concurrency:
@@ -45,68 +29,10 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  COPR_PROJECT: whelanh/omarchy
-  PACKAGE: omarchy-fedora-edge
-  SPEC: fedora/rpm/omarchy-fedora/omarchy-fedora-edge.spec
-
 jobs:
   publish:
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    container:
-      image: fedora:latest
-    steps:
-      - name: Install tools
-        run: dnf -y --setopt=retries=5 --setopt=timeout=60 install git-core make python3 python3-pyyaml rpm-build copr-cli
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Build the SRPM and RPM (as COPR will)
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          make -f .copr/Makefile srpm outdir="$PWD/out" spec="$SPEC"
-          rpmbuild --rebuild --define "_topdir $PWD/rpmbuild" out/*.src.rpm
-          rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' rpmbuild/RPMS/noarch/*.rpm
-      - name: Configure copr-cli
-        id: copr
-        env:
-          COPR_API_TOKEN: ${{ secrets.COPR_API_TOKEN }}
-        run: |
-          if [ -z "$COPR_API_TOKEN" ]; then
-            echo "COPR_API_TOKEN is not set; built, not published."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          mkdir -p ~/.config
-          printf '%s\n' "$COPR_API_TOKEN" > ~/.config/copr
-          chmod 600 ~/.config/copr
-          if ! copr-cli whoami >/dev/null 2>&1; then
-            echo "::error::COPR rejected the token in COPR_API_TOKEN (expired?). Renew it at https://copr.fedorainfracloud.org/api/ and run: gh secret set COPR_API_TOKEN -R ${{ github.repository }} < ~/.config/copr"
-            exit 1
-          fi
-          echo "skip=false" >> "$GITHUB_OUTPUT"
-      - name: Register the package (create or update)
-        if: steps.copr.outputs.skip == 'false'
-        run: |
-          set -euo pipefail
-          args=(
-            --name "$PACKAGE"
-            --clone-url "https://github.com/${{ github.repository }}.git"
-            --commit "${{ github.sha }}"
-            --spec "$SPEC"
-            --type git
-            --method make_srpm
-            --webhook-rebuild off
-          )
-          if copr-cli add-package-scm "$COPR_PROJECT" "${args[@]}" >/dev/null 2>&1; then
-            echo "$PACKAGE: registered in $COPR_PROJECT"
-          else
-            copr-cli edit-package-scm "$COPR_PROJECT" "${args[@]}"
-            echo "$PACKAGE: updated to ${{ github.sha }}"
-          fi
-      - name: Submit the build
-        if: steps.copr.outputs.skip == 'false'
-        run: |
-          copr-cli build-package "$COPR_PROJECT" --name "$PACKAGE" --nowait
-          echo "Builds: https://copr.fedorainfracloud.org/coprs/${COPR_PROJECT}/package/${PACKAGE}/"
+    uses: ./.github/workflows/copr-publish.yml
+    with:
+      package: omarchy-fedora-edge
+      spec: fedora/rpm/omarchy-fedora/omarchy-fedora-edge.spec
+    secrets: inherit

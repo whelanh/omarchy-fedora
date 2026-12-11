@@ -30,7 +30,7 @@ FINGERPRINT_REMOVE = [
 # Fingerprint login: the terminal setup (omarchy-security-fingerprint) and
 # the root helper the desktop panel runs through pkexec
 # (omarchy-setup-security-fingerprint-enroll) install the same packages the
-# same way. upstream-stable/ (once it exists) names the terminal setup
+# same way. upstream-stable/ (v4.6.1) names the terminal setup
 # omarchy-setup-security-fingerprint, and removes with a separate
 # omarchy-remove-security-fingerprint (FINGERPRINT_REMOVE alone).
 FINGERPRINT = [
@@ -65,6 +65,8 @@ FINGERPRINT = [
 REWRITES = {
     "omarchy-security-fingerprint": FINGERPRINT,
     "omarchy-setup-security-fingerprint-enroll": FINGERPRINT,
+    "omarchy-setup-security-fingerprint": FINGERPRINT,
+    "omarchy-remove-security-fingerprint": FINGERPRINT_REMOVE,
     "omarchy-update": [
         (
             r"if \[\[ -z \$\{OMARCHY_UPDATE_LOGGED:-\} \]\]; then",

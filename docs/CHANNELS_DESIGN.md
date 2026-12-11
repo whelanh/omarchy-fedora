@@ -39,7 +39,7 @@ fedora/            one Fedora layer for both
 ```
 
 `upstream-stable/` is a second squashed `git subtree`, pulled from a release
-tag instead of a branch (the newest today is `v4.6.0`):
+tag instead of a branch (stage 3 vendored `v4.6.1`):
 
 ```bash
 git subtree pull --prefix upstream-stable --squash upstream v4.6.1
@@ -51,6 +51,14 @@ which only takes the tree at the tag.
 
 `upstream-stable/.omarchy-fedora-tag` records the tag it holds (e.g. `v4.6.1`),
 for the sync job and the RPM version.
+
+As built (stage 3): `v4.6.1` and `quattro` differ in 194 commits one way and
+52 the other. What the Fedora layer meets is small: one package list entry
+(`omarchy-boot-secure`, in a list the layer does not read), two
+hardware-specific migrations (Wi-Fi power save; skipped as `install/hardware`),
+no new `etc/` files, and the fingerprint commands under their older names
+(`omarchy-setup-security-fingerprint`, `omarchy-remove-security-fingerprint`),
+which the same rewrite rules cover. Each SRPM carries only its own tree.
 
 **Why one branch and not a `stable` branch:** a Fedora fix lands once, on
 `main`, and reaches both channels in the same commit. With a `stable` branch,
@@ -190,6 +198,13 @@ and the decision for each new migration, run against the tree the PR changes.
 static tests run against both trees, so a Fedora-layer change that breaks
 either channel fails CI.
 
+As built (stage 3): the checks that read upstream (`overlay.py check`,
+`upstream-etc.sh check`, the package mappings, the `upstream-migrations.conf`
+names) take every vendored tree by default. A file in either tree needs its
+decision; a rule or verdict is stale only when no tree has its file, because
+Stable lags Edge by up to a release. Per-tree tests in `static.sh` build the
+Stable tree and fill the Stable spec. The PR CI builds both payload RPMs.
+
 **Builds:** a workflow on pushes to `main` builds through COPR's API
 (`copr-cli build-package`, with a COPR token as a repository secret) and picks
 the chroots per package:
@@ -199,6 +214,11 @@ the chroots per package:
 
 A Fedora fix therefore ships to both channels from one merge. `auto-update.sh`
 and the 44 first-party app specs are untouched.
+
+As built (stage 3): `copr-edge.yml` and `copr-stable.yml` hold only the path
+triggers and call `copr-publish.yml`. Stable passes `exclude_chroots:
+rawhide`, matched against the project's chroots at build time, so a chroot
+added later is built for Stable unless it is Rawhide.
 
 ## 7. Bringing existing users over
 

@@ -35,6 +35,20 @@ The `upstream-sync` workflow runs daily. When the pull merges cleanly and the
 Fedora layer (`fedora/`) is untouched, it opens a `SAFE` PR. If the pull
 conflicts, it opens an issue requiring manual review.
 
+## The Stable tree
+
+[`upstream-stable/`](upstream-stable) is a second squashed subtree, at
+upstream's newest release tag (recorded in `upstream-stable/.omarchy-fedora-tag`),
+packaged as the Stable channel (`omarchy-fedora`); `upstream/` is Edge
+(`omarchy-fedora-edge`). The `upstream-stable-sync` workflow checks nightly for
+a newer non-rc `v*` tag and opens a draft PR that pulls it:
+
+```bash
+git subtree pull --prefix upstream-stable --squash upstream vX.Y.Z
+```
+
+One Fedora layer serves both trees (docs/CHANNELS_DESIGN.md).
+
 ## Classifying upstream changes
 
 - **SAFE** — changes only to areas with no Fedora patch (e.g. `themes/`). Merge.

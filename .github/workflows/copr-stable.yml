@@ -1,0 +1,40 @@
+name: copr-stable
+
+# Publishes omarchy-fedora, the Stable payload RPM (upstream-stable/, the
+# latest release tag, plus the Fedora layer), on every push to main that
+# changes what goes into it, and on manual dispatch. Version-Release is
+# <tag>-<commits since upstream-stable/ last changed>, so a Fedora-layer fix
+# ships to Stable as a new revision and a new release tag restarts it at 1.
+# Not built for Rawhide: Stable follows releases, and Rawhide follows Edge
+# (docs/CHANNELS_DESIGN.md, section 2). The job itself is copr-publish.yml.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'upstream-stable/**'
+      - 'fedora/**'
+      - '!fedora/tests/**'
+      - '!fedora/rpm/**'
+      - 'fedora/rpm/omarchy-fedora/**'
+      - '.copr/**'
+      - 'LICENSE'
+      - '.github/workflows/copr-stable.yml'
+      - '.github/workflows/copr-publish.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: copr-stable
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    uses: ./.github/workflows/copr-publish.yml
+    with:
+      package: omarchy-fedora
+      spec: fedora/rpm/omarchy-fedora/omarchy-fedora.spec
+      exclude_chroots: rawhide
+    secrets: inherit

@@ -1,0 +1,123 @@
+name: copr-publish
+
+# Publishes one channel's payload RPM to the whelanh/omarchy COPR, the way
+# omedora's copr-build.yml publishes its self-sourced packages. Called by
+# copr-edge.yml (omarchy-fedora-edge) and copr-stable.yml (omarchy-fedora);
+# see docs/CHANNELS_DESIGN.md, section 6.
+#
+#   1. build the SRPM through .copr/Makefile and the RPM from it, in a Fedora
+#      container, so a package that fails %check is never submitted;
+#   2. register the package in the COPR as a "make srpm" SCM package pinned to
+#      this commit (create or update, idempotent);
+#   3. submit the build without waiting, in every chroot the project enables
+#      except those matching exclude_chroots.
+#
+# SETUP (done): the repository secret COPR_API_TOKEN holds the whole
+# ~/.config/copr file ([copr-cli] login, username, token, copr_url). COPR
+# tokens expire (180 days by default): renew at
+# https://copr.fedorainfracloud.org/api/ and run
+#   gh secret set COPR_API_TOKEN -R whelanh/omarchy-fedora < ~/.config/copr
+# Without the secret (forks) the job builds and then stops before COPR.
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: COPR package name
+        required: true
+        type: string
+      spec:
+        description: the spec path COPR builds (its name picks the channel in .copr/Makefile)
+        required: true
+        type: string
+      exclude_chroots:
+        description: extended regex; project chroots matching it are not built
+        required: false
+        type: string
+        default: ''
+    secrets:
+      COPR_API_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  COPR_PROJECT: whelanh/omarchy
+  PACKAGE: ${{ inputs.package }}
+  SPEC: ${{ inputs.spec }}
+  EXCLUDE_CHROOTS: ${{ inputs.exclude_chroots }}
+
+jobs:
+  publish:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+    steps:
+      - name: Install tools
+        run: dnf -y --setopt=retries=5 --setopt=timeout=60 install git-core make python3 python3-pyyaml rpm-build copr-cli
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build the SRPM and RPM (as COPR will)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          make -f .copr/Makefile srpm outdir="$PWD/out" spec="$SPEC"
+          rpmbuild --rebuild --define "_topdir $PWD/rpmbuild" out/*.src.rpm
+          rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' rpmbuild/RPMS/noarch/*.rpm
+          test "$(rpm -qp --qf '%{NAME}' rpmbuild/RPMS/noarch/*.rpm)" = "$PACKAGE"
+      - name: Configure copr-cli
+        id: copr
+        env:
+          COPR_API_TOKEN: ${{ secrets.COPR_API_TOKEN }}
+        run: |
+          if [ -z "$COPR_API_TOKEN" ]; then
+            echo "COPR_API_TOKEN is not set; built, not published."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p ~/.config
+          printf '%s\n' "$COPR_API_TOKEN" > ~/.config/copr
+          chmod 600 ~/.config/copr
+          if ! copr-cli whoami >/dev/null 2>&1; then
+            echo "::error::COPR rejected the token in COPR_API_TOKEN (expired?). Renew it at https://copr.fedorainfracloud.org/api/ and run: gh secret set COPR_API_TOKEN -R ${{ github.repository }} < ~/.config/copr"
+            exit 1
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+      - name: Register the package (create or update)
+        if: steps.copr.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          args=(
+            --name "$PACKAGE"
+            --clone-url "https://github.com/${{ github.repository }}.git"
+            --commit "${{ github.sha }}"
+            --spec "$SPEC"
+            --type git
+            --method make_srpm
+            --webhook-rebuild off
+          )
+          if copr-cli add-package-scm "$COPR_PROJECT" "${args[@]}" >/dev/null 2>&1; then
+            echo "$PACKAGE: registered in $COPR_PROJECT"
+          else
+            copr-cli edit-package-scm "$COPR_PROJECT" "${args[@]}"
+            echo "$PACKAGE: updated to ${{ github.sha }}"
+          fi
+      - name: Submit the build
+        if: steps.copr.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          exclude=()
+          if [ -n "$EXCLUDE_CHROOTS" ]; then
+            chroots="$(python3 -c 'import json, sys, urllib.request
+          owner, name = sys.argv[1].split("/")
+          url = "https://copr.fedorainfracloud.org/api_3/project/?ownername=%s&projectname=%s" % (owner, name)
+          print("\n".join(sorted(json.load(urllib.request.urlopen(url))["chroot_repos"])))' "$COPR_PROJECT")"
+            while IFS= read -r c; do
+              [ -n "$c" ] && exclude+=(--exclude-chroot "$c")
+            done < <(grep -E -- "$EXCLUDE_CHROOTS" <<<"$chroots" || true)
+            echo "Not building in: $(grep -E -- "$EXCLUDE_CHROOTS" <<<"$chroots" | tr '\n' ' ')"
+          fi
+          copr-cli build-package "$COPR_PROJECT" --name "$PACKAGE" "${exclude[@]}" --nowait
+          echo "Builds: https://copr.fedorainfracloud.org/coprs/${COPR_PROJECT}/package/${PACKAGE}/"
