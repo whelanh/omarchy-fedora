@@ -7,7 +7,8 @@ writing code; cite what you rely on:
 
 - `AndrewGaspar/omedora` (clone at `~/Downloads/omedora`): the **first place
   to look**. A Fedora port of Omarchy 4 that works well, and the source of
-  much of this port's update flow and the coming Channels design. It is a
+  much of this port's update flow and its Stable / Edge channels
+  (`docs/CHANNELS_DESIGN.md`). It is a
   direct fork: a patch stack rebased onto pinned upstream releases, editing
   upstream files in place (Fedora dispatch at the top of `bin/` scripts,
   gates inside migrations). This port instead vendors upstream unedited,

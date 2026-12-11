@@ -1,6 +1,14 @@
-# Phase 2 design: RPM delivery and Stable / Edge channels
+# Phase 2: RPM delivery and Stable / Edge channels
 
-Status: **proposed** (December 2026). Nothing here is implemented yet.
+Status: **implemented** (December 2026). All four rollout stages (section 10)
+have shipped: the port is delivered as the `omarchy-fedora` (Stable, the
+default for new installs) and `omarchy-fedora-edge` (Edge) RPMs from COPR
+`whelanh/omarchy`, and checkout installs were moved to Edge by the switch-over
+migration. The one piece left for later is `dev-link.sh` (the dev channel; see
+Open questions 3). The "As built" notes record where the result differs from
+the design. For how to use the channels, see README ("Channels") and
+UPDATING.md; this document is the design record.
+
 Phase 1 (`omarchy update` runs upstream's own `omarchy-update` with a Fedora
 overlay, PR #121) is the base this builds on.
 
@@ -340,9 +348,10 @@ Each step ships on its own and is tested before the next:
    ships one, which is simpler. A split would let the `/etc` files upstream
    delivers through `omarchy-settings` arrive by RPM too. Phase 1 skips the
    migrations that wait for those files (`exit 75`) for exactly this reason.
-   Proposed: one package now, consider the split once Phase 2 works.
+   Shipped as one package; the split is still open, now that Phase 2 works.
 2. **Upstream's rc channel.** Not offered. It could be added later as a third
    package built from the newest `-rc` tag.
-3. **Where the dev tree lives.** `~/.local/share/omarchy-dev` is proposed.
+3. **Where the dev tree lives** (open: `dev-link.sh` is not built yet).
+   `~/.local/share/omarchy-dev` is proposed.
    Upstream uses the checkout itself (`~/omarchy`), which needs no overlay
    build.
