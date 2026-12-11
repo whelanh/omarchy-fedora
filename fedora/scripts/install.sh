@@ -309,8 +309,26 @@ install_repos() {
 # Phase C - Packages
 # ---------------------------------------------------------------------------
 
+# `dnf install omarchy-fedora` runs before setup enables the COPRs, so each of
+# the package's Recommends that Fedora also ships comes from Fedora. For
+# quickshell that is an old snapshot that rejects the shell's
+# `//@ pragma OmarchyLoadPatch` line as an error, so the first login had no bar
+# or dock until an `omarchy update` brought nett00n/hyprland's build. Installing
+# a package that is already present does not upgrade it, so upgrade every
+# installed package a COPR now offers newer (quickshell and gtk4-layer-shell
+# on a fresh Fedora 45). A checkout install enabled the COPRs first and finds
+# none.
+upgrade_from_coprs() {
+  local -a names
+  mapfile -t names < <(_omarchy_dnf -q repoquery --upgrades --qf '%{name}\n' --repo 'copr:*' 2>/dev/null | grep -v '^$' | sort -u)
+  [ "${#names[@]}" -gt 0 ] || return 0
+  log "Upgrading to the COPR builds: ${names[*]}"
+  _omarchy_dnf upgrade -y "${names[@]}"
+}
+
 install_packages() {
   log "== Installing packages =="
+  upgrade_from_coprs || die "upgrading packages to their COPR builds failed"
   omarchy_fedora_install_base || die "base package installation failed"
   omarchy_fedora_install_desktop || die "desktop package installation failed"
   omarchy_fedora_install_applications || die "application package installation failed"

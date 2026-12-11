@@ -1773,6 +1773,24 @@ assert src.count('_enable_display_manager') >= 2, '_enable_display_manager must 
 assert 'display-manager.service' in src, 'must account for the display-manager alias'
 "
 
+echo "== A fresh install upgrades what Fedora supplied before the COPRs =="
+# "dnf install omarchy-fedora" runs with only whelanh/omarchy enabled, so a
+# Recommends that Fedora also ships comes from Fedora (quickshell 0.2.1, which
+# rejects the shell's pragma: no bar until the first update). Setup must
+# upgrade those to the COPR builds before it installs the rest.
+t "upgrade_from_coprs upgrades exactly what a COPR offers newer, first in install_packages" bash -c '
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  log() { :; }
+  _omarchy_dnf() { echo "$*" >>"$d/calls"; case "$*" in *repoquery*) printf "%s\n" $UPGRADES;; esac; }
+  eval "$(sed -n "/^upgrade_from_coprs() {/,/^}/p" fedora/scripts/install.sh)"
+  UPGRADES="quickshell gtk4-layer-shell quickshell" upgrade_from_coprs
+  grep -q -- "--upgrades .*--repo copr:\*" "$d/calls" || exit 1
+  grep -qx "upgrade -y gtk4-layer-shell quickshell" "$d/calls" || exit 1
+  : >"$d/calls"; UPGRADES="" upgrade_from_coprs
+  ! grep -q "^upgrade" "$d/calls" || exit 1
+  sed -n "/^install_packages() {/,/^}/p" fedora/scripts/install.sh | sed -n 3p | grep -q "^  upgrade_from_coprs "
+'
+
 echo "== --keep-display-manager opts out of the takeover =="
 # GNOME's lock screen only exists under GDM, so a converted GNOME machine that
 # keeps its old session must be able to keep GDM across installs and updates.
