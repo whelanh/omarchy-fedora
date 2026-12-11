@@ -1626,6 +1626,23 @@ assert '.config/autostart/org.kde.xwaylandvideobridge.desktop' in src, 'must wri
 assert 'Hidden=true' in src, 'override must set Hidden=true'
 "
 
+echo "== omarchy-fedora-uninstall puts the machine back =="
+# The first setup records the machine before it changes anything; the
+# uninstall removes only what Omarchy added and keeps what the user had or
+# installed since (fedora/scripts/lib/before.sh).
+t "uninstall record: before = installed minus the payload transaction, added = the rest minus later user installs" \
+  bash fedora/tests/uninstall-record.sh
+t "setup records before its first change and marks its end; the package ships omarchy-fedora-uninstall" bash -c '
+  set -e
+  main=$(sed -n "/^main() {/,/^}/p" fedora/scripts/install.sh)
+  grep -A1 "^    record_before_state$" <<<"$main" | grep -q "^    install_repos$"
+  grep -q "record_setup_end" <<<"$main"
+  grep -q "omarchy-fedora-uninstall" fedora/scripts/build-tree.sh
+  grep -q "exec bash \$root/fedora/scripts/uninstall.sh" fedora/scripts/build-tree.sh
+  grep -q "omarchy_fedora_added_packages" fedora/scripts/uninstall.sh
+  grep -q "systemctl enable --force \"\$target_dm\"" fedora/scripts/uninstall.sh
+'
+
 echo "== Installer ships the snapper GUI =="
 # The README's rollback path promises btrfs-assistant (Fedora 2.2): the GUI for
 # browsing, diffing and restoring the snapshots snapper takes. It must actually

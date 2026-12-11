@@ -22,7 +22,9 @@ systemctl reboot
 Then pick **Omarchy** at the login screen.
 
 - **Where to start:** any fresh Fedora install that isn't an immutable
-  (Atomic) edition such as Silverblue or Kinoite.
+  (Atomic) edition such as Silverblue or Kinoite. Trying it on the computer
+  you use every day? Read [Trying it out, and removing it](#trying-it-out-and-removing-it)
+  first.
 - **Minimal Fedora installs:** if `dnf copr` is missing, run
   `sudo dnf install dnf5-plugins` first.
 - **Running setup again** is safe.
@@ -122,6 +124,43 @@ the Omarchy experience as close to the original as Fedora allows.
 | `fedora/rpm/` | the RPM specs: the `omarchy-fedora` packages and the first-party apps |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) and [UPSTREAM.md](UPSTREAM.md).
+
+## Trying it out, and removing it
+
+A fresh install or a virtual machine is the safest way to try Omarchy. It
+also works on the Fedora you already use, but know that setup changes the
+whole system, not just your account:
+
+- the login screen;
+- several hundred packages, and a few extra repositories;
+- system settings in `/etc`, and the boot splash;
+- snapshots, on btrfs.
+
+If it isn't for you, this undoes it:
+
+```bash
+sudo omarchy-fedora-uninstall
+systemctl reboot
+```
+
+It lists what it will do and asks first. The first setup records the machine
+before it changes anything, and the uninstall works from that record:
+
+- your old login screen comes back;
+- the packages Omarchy added are removed, while everything you had before,
+  and anything you installed yourself since, stays;
+- packages Omarchy replaced, such as Files (nautilus), are reinstalled;
+- the repositories and system files Omarchy added go, and the boot splash is
+  restored;
+- the snapshots taken while Omarchy was installed are deleted;
+- Omarchy's configs in your home folder are moved into
+  `~/omarchy-fedora-removed-<date>/`, not deleted.
+
+**What it can't undo:** changes that Omarchy's updates made to software you
+kept, and settings Omarchy apps wrote into config folders you already had.
+Machines set up before December 2026 have no record. For those, the uninstall
+restores the login screen and removes Omarchy itself, but the extra packages
+stay installed.
 
 ## Documentation
 

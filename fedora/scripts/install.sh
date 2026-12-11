@@ -175,6 +175,22 @@ current_display_manager() {
   [ -n "$link" ] && basename "$link"
 }
 
+# The machine before Omarchy, for omarchy-fedora-uninstall (lib/before.sh).
+# Recorded by the first setup only, before it changes anything; the library
+# refuses on a machine setup already touched.
+record_before_state() {
+  local user home
+  user="$(resolve_target_user)"
+  home="$(getent passwd "$user" | cut -d: -f6)"
+  as_root bash -c '. "$1"; omarchy_fedora_record_before "$2" "$3"' _ \
+    "$SCRIPT_DIR/lib/before.sh" "$user" "$home" \
+    || warn "could not record the machine's state before Omarchy; omarchy-fedora-uninstall will do less"
+}
+
+record_setup_end() {
+  as_root bash -c '. "$1"; omarchy_fedora_record_setup_end' _ "$SCRIPT_DIR/lib/before.sh" || true
+}
+
 # Source the dnf abstraction + deps libraries.
 . "$SCRIPT_DIR/lib/pkg.sh"
 . "$SCRIPT_DIR/lib/deps.sh"
@@ -1862,6 +1878,7 @@ main() {
     log "== Update mode: skipping repository setup (repos persist); backfilling packages =="
     backfill_packages
   else
+    record_before_state
     install_repos
     install_packages
   fi
@@ -1896,6 +1913,7 @@ main() {
   restorecon_paths
   regenerate_initramfs_if_needed
   validate_install
+  [ "$UPDATE_MODE" = 1 ] || record_setup_end
 
   if [ "$UPDATE_MODE" = 1 ]; then
     # omarchy update decides whether a reboot is needed (omarchy-update-restart).
