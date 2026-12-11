@@ -7,7 +7,9 @@
 # which packages have a newer version than the one currently packaged.
 #
 # --packages: diff upstream's package lists (upstream/install/omarchy-base +
-# omarchy-other.packages) against our mapping (fedora/mappings/packages.yaml)
+# omarchy-other.packages, plus the dependencies of upstream's own omarchy
+# packages from check-upstream-deps.sh --list) against our mapping
+# (fedora/mappings/packages.yaml)
 # and report:
 #   - unmapped  upstream packages we haven't mapped yet (need action)
 #   - stale     mappings for packages upstream no longer lists
@@ -61,10 +63,17 @@ if [ -z "${GITHUB_TOKEN:-}${GH_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; the
 fi
 
 if [ "${1:-}" = "--packages" ]; then
-  python3 - "$REPO_ROOT" <<'PY'
+  # Upstream installs some packages only as dependencies of its own omarchy
+  # packages (PKGBUILDs in omacom/omarchy-pkgs), not through its package lists:
+  # their mappings (omarchy-speedtest, sudo, curl...) are not stale. A failed
+  # fetch only warns, and leaves those mappings reported as stale.
+  upstream_deps="$(bash "$REPO_ROOT/fedora/scripts/check-upstream-deps.sh" --list)" \
+    || echo "warning: could not read upstream's package dependencies" >&2
+  python3 - "$REPO_ROOT" "$upstream_deps" <<'PY'
 import sys, yaml
 
 root = sys.argv[1]
+upstream_deps = set(sys.argv[2].split())
 
 def load_pkg_list(path):
     out = set()
@@ -79,6 +88,7 @@ def load_pkg_list(path):
 
 upstream = load_pkg_list(f"{root}/upstream/install/omarchy-base.packages") \
          | load_pkg_list(f"{root}/upstream/install/omarchy-other.packages")
+upstream |= upstream_deps
 
 pkgs = yaml.safe_load(open(f"{root}/fedora/mappings/packages.yaml"))["packages"]
 mapped = set(pkgs)

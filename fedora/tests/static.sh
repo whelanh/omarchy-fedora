@@ -798,6 +798,12 @@ t "check-upstream-deps.sh flags an unmapped PKGBUILD dependency, and only that" 
   grep -v not-a-real-pkg fedora/tests/fixtures/upstream-deps.PKGBUILD > "$d/omarchy.PKGBUILD"
   bash fedora/scripts/check-upstream-deps.sh "$d/omarchy.PKGBUILD" >/dev/null
 '
+t "check-upstream-deps.sh --list prints the bare depends, which the drift check counts as upstream's" bash -c '
+  set -e
+  [ "$(bash fedora/scripts/check-upstream-deps.sh --list fedora/tests/fixtures/upstream-deps.PKGBUILD | tr "\n" " ")" = "gum jq not-a-real-pkg omarchy-settings omarchy-speedtest " ]
+  grep -q "check-upstream-deps.sh\" --list" fedora/rpm/copr/check-updates.sh
+  grep -q "^upstream |= upstream_deps" fedora/rpm/copr/check-updates.sh
+'
 t "install.sh and build-tree share the shim generators" bash -c '
   set -e
   grep -q "omarchy_fedora_generate_pkg_shims" fedora/scripts/install.sh

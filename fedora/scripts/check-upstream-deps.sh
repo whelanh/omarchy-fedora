@@ -12,6 +12,9 @@
 #
 #   check-upstream-deps.sh            # fetch the PKGBUILDs from GitHub
 #   check-upstream-deps.sh FILE...    # check these PKGBUILD files instead
+#   check-upstream-deps.sh --list [FILE...]  # print the dependency names, one
+#                                            # per line (check-updates.sh
+#                                            # --packages counts them as upstream's)
 #
 # Exits 1 on an unclassified package. A fetch that fails (GitHub down) is a
 # warning, not a failure: it is not a fault in this repository.
@@ -19,6 +22,9 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PKGS_URL=https://raw.githubusercontent.com/omacom/omarchy-pkgs/master/pkgbuilds
 UPSTREAM_PACKAGES=(omarchy omarchy-dev omarchy-settings omarchy-settings-dev)
+
+LIST=0
+if [ "${1:-}" = "--list" ]; then LIST=1; shift; fi
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 files=("$@")
@@ -41,6 +47,11 @@ deps_of() {
     | sed -e 's/[<>=].*//' \
     | grep -E '^[A-Za-z0-9@._+-]+$' || true
 }
+
+if (( LIST )); then
+  for f in "${files[@]}"; do deps_of "$f"; done | sort -u
+  exit 0
+fi
 
 missing=0
 for f in "${files[@]}"; do
