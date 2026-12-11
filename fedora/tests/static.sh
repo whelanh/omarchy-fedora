@@ -781,6 +781,8 @@ assert pr['with']['draft'] is True and pr['with']['branch'] == 'upstream-stable-
 "
 # Phase 2, stage 2: the switch-over from the checkout to the RPM.
 t "switch-to-rpm installs the RPM, then removes only unowned files (or defers, changing nothing)" bash fedora/tests/switch-to-rpm.sh
+# Phase 2, stage 4: the channel is the installed payload package.
+t "channel commands: stable/edge from the installed package, a switch is one dnf swap then update" bash fedora/tests/channel.sh
 t "a checkout's install.sh leaves the RPM's files alone once the RPM is installed" bash -c '
   set -e
   grep -q "rpm -q --whatprovides omarchy-fedora-payload" fedora/scripts/install.sh

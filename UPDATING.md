@@ -24,53 +24,66 @@ Fedora overlay in [`fedora/overlay/`](fedora/overlay/README.md):
 | `omarchy-update-restart` | upstream's, with the kernel check asking whether the running kernel is the newest installed (dnf keeps old kernels) |
 | everything else | upstream's, unchanged |
 
-The package step, `fedora/scripts/update-system-pkgs.sh`, does what
-`pacman -Syu` does for an Arch install, which also delivers the new Omarchy tree:
+The package step, `fedora/scripts/update-system-pkgs.sh` (run from the
+installed package, `/usr/share/omarchy-fedora`), does what `pacman -Syu` does
+for an Arch install, which also delivers the new Omarchy tree:
 
-1. **Fast-forward this checkout**: `git pull --ff-only`, when the checkout is
-   on `main`, tracks a remote and has no local changes. Otherwise it says why
-   and leaves the checkout alone. When the pull brings new commits, the step
-   restarts from the pulled copy of itself.
-2. **Upgrade Fedora packages**: `dnf --refresh upgrade`, including the
-   first-party RPMs from the `whelanh/omarchy` COPR. It runs in its own
-   systemd scope (as upstream runs pacman), so a systemd upgrade cannot kill
-   the transaction. Best-effort: a transient repo or COPR conflict warns and
-   the update continues.
-3. **Install the Omarchy tree**: `install.sh --update` copies `upstream/` to
-   `/usr/share/omarchy`, rewires the `omarchy-*` commands, reinstalls the
-   overlay and compat shims, backfills new manifest packages and removes
-   retired ones. It also installs upstream's `etc/` tree into `/etc`, the
+1. **Upgrade Fedora packages**: `dnf --refresh upgrade`, including the
+   payload package, `omarchy-fedora` (Stable) or `omarchy-fedora-edge` (Edge),
+   and the first-party RPMs, all from the `whelanh/omarchy` COPR. The payload
+   holds the Omarchy tree with the overlay already applied, the `omarchy-*`
+   commands and the Fedora layer; packages a new release adds arrive as its
+   weak dependencies. The upgrade runs in its own systemd scope (as upstream
+   runs pacman), so a systemd upgrade cannot kill the transaction.
+   Best-effort: a transient repo or COPR conflict warns and the update
+   continues. When the payload changed, the step restarts from the new copy
+   of itself.
+2. **Configure the machine**: the packaged `install.sh --update` (what
+   `omarchy-fedora-setup --update` runs) re-applies system config (services,
+   the login screen, snapper, udev, dracut) and your user's state, removes
+   retired packages, and installs upstream's `etc/` tree into `/etc`, the
    files Arch gets from the `omarchy-settings` package, minus those
    [`fedora/mappings/upstream-etc.conf`](fedora/mappings/upstream-etc.conf)
    excludes (see "Upstream etc/ files" below).
-4. **Fedora migrations**: `fedora/migrations/*.sh`, once each, as root.
-5. **Skip Arch-only upstream migrations**: they are marked done so that
+3. **Fedora migrations**: `fedora/migrations/*.sh`, once each, as root.
+4. **Skip Arch-only upstream migrations**: they are marked done so that
    upstream's `omarchy-migrate`, the next step, runs only the rest. See
    "Upstream migrations" below.
 
-`./fedora/scripts/update.sh` (with or without `sudo`) still works: it runs
-`omarchy update` as your desktop user.
+### Channels
 
-### Turning off the automatic `git pull`
+`omarchy channel set stable|edge` swaps the payload package (`dnf swap`) and
+runs `omarchy update`; `omarchy channel current` prints the channel and
+`omarchy version` the package version. Stable is upstream's latest release
+(`upstream-stable/`), Edge its `quattro` branch (`upstream/`), both with the
+same Fedora layer; Stable is not built for Rawhide. Moving from Edge to Stable
+can install an older tree; migrations already run stay applied. Fedora has no
+RC channel, and no dev channel yet.
+
+### Installs from a git checkout
+
+Before the RPM, the port ran from a clone and `omarchy update` fast-forwarded
+it. On such a machine the next `omarchy update` installs
+`omarchy-fedora-edge` and removes the files the package does not own,
+keeping an archive in `/var/lib/omarchy-fedora/switch-to-rpm/`
+(`fedora/migrations/1796936374-switch-to-rpm.sh`). The clone stays, as a
+development copy: running its `install.sh` on a machine with the package
+leaves the package's files alone.
+
+### Testing a branch
+
+To try a branch on an installed machine, build its Edge RPM in the checkout
+(no root needed) and install it:
 
 ```bash
-git -C ~/omarchy-fedora config omarchyFedora.autoPull false   # permanently
-OMARCHY_FEDORA_AUTO_PULL=0 omarchy update                     # once
+make -f .copr/Makefile srpm outdir=$PWD/out spec=fedora/rpm/omarchy-fedora/omarchy-fedora-edge.spec
+rpmbuild --rebuild --define "_topdir $PWD/rb" out/*.src.rpm
+sudo dnf install ./rb/RPMS/noarch/omarchy-fedora-edge-*.rpm
+omarchy update
 ```
 
-With it off, `git pull` the checkout yourself before `omarchy update`.
-
-### Upgrading from an install made before this flow
-
-Older installs wired `omarchy update` to a Fedora-only script, and that
-script does not `git pull`. Bring the checkout up to date once by hand:
-
-```bash
-cd ~/omarchy-fedora && git pull && omarchy update
-```
-
-That update installs the overlay and hands over to upstream's
-`omarchy-update`. From then on `omarchy update` pulls by itself.
+The next Edge build from `main` replaces it; `sudo dnf distro-sync
+omarchy-fedora-edge` goes back sooner. Use `omarchy-fedora.spec` for Stable.
 
 ## Upstream migrations
 
@@ -223,10 +236,7 @@ in the COPR.
 
 ### Limitations
 
-- The Omarchy **userspace** (the `/usr/share/omarchy` tree) comes from this
-  checkout's `upstream/`, which follows upstream's rolling `quattro` branch
-  through the reviewed nightly sync. `omarchy update` fast-forwards the
-  checkout and reinstalls the tree. A non-git install (a downloaded archive of
-  this repo) instead downloads the `quattro` tarball into `upstream/`. That
-  skips the reviewed sync and never updates the Fedora layer, so prefer a git
-  checkout.
+- The Omarchy **userspace** (the `/usr/share/omarchy` tree) comes from the
+  payload package: Edge's from `upstream/`, which follows upstream's rolling
+  `quattro` branch through the reviewed nightly sync, Stable's from
+  `upstream-stable/`, upstream's latest release.

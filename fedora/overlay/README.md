@@ -13,7 +13,7 @@ There are two kinds of replacement:
 
 | Kind | Where | Used for |
 |---|---|---|
-| Whole-file override | `bin/<name>` | Steps that are pacman/Arch-only end to end: keyring, AUR, orphans, cache prune, Apple Silicon graphics, the mkinitcpio log check, and the package step itself; also `omarchy-locale-generate`, which installs a `glibc-langpack-<language>` because Fedora has no `locale.gen` |
+| Whole-file override | `bin/<name>` | Steps that are pacman/Arch-only end to end: keyring, AUR, orphans, cache prune, Apple Silicon graphics, the mkinitcpio log check, and the package step itself; also `omarchy-locale-generate`, which installs a `glibc-langpack-<language>` because Fedora has no `locale.gen`; and the channel commands (`omarchy-channel-set`, `omarchy-channel-current`, `omarchy-version`, `omarchy-version-channel`), where the channel is the installed package, `omarchy-fedora` (Stable) or `omarchy-fedora-edge` (Edge), and a switch is a `dnf swap` |
 | Targeted rewrite | `rewrites.py` | Scripts that are distro-neutral except for a pacman call or two: `omarchy-update` (AUR check, `script` guard, support link), `omarchy-update-restart` (the kernel check, via `helpers/omarchy-fedora-kernel-current`), and fingerprint setup, `omarchy-security-fingerprint` and `omarchy-setup-security-fingerprint-enroll` (Fedora package names, `rpm -qf`, the `omarchy-pkg-add` shim) |
 | Helper | `helpers/<name>` | Fedora-only commands the rewrites call, installed alongside: `omarchy-fedora-kernel-current` succeeds while the running kernel is the newest one installed (dnf keeps old kernels, so upstream's "pacman no longer owns the running kernel" test never fires on Fedora) |
 

@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# omarchy:summary=Print the installed Omarchy for Fedora version
+
+# omarchy-fedora overlay: upstream asks pacman for the omarchy package. Here
+# it is the payload RPM's Version-Release without the dist tag: 4.6.1-3 on
+# Stable, 4.6.1^<commit time>git<sha>-1 on Edge (docs/CHANNELS_DESIGN.md,
+# section 3). omarchy-version-channel names the channel.
+
+omarchy_path=${OMARCHY_PATH:-/usr/share/omarchy}
+omarchy_path=${omarchy_path%/}
+
+if [[ $omarchy_path != "/usr/share/omarchy" ]]; then
+  hash=$(git -C "$omarchy_path" rev-parse --short HEAD 2>/dev/null || true)
+
+  if [[ -n $hash ]]; then
+    echo "dev ($hash)"
+  else
+    echo "dev"
+  fi
+
+  exit 0
+fi
+
+version=$(rpm -q --whatprovides omarchy-fedora-payload --qf '%{VERSION}-%{RELEASE}\n' 2>/dev/null) || exit 1
+version=${version%%$'\n'*}
+[[ -n $version ]] || exit 1
+
+echo "${version%.fc[0-9]*}"
