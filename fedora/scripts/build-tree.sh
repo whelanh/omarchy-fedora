@@ -15,6 +15,7 @@
 #   /usr/share/omarchy-fedora/packaged  a marker: install.sh and the update step
 #                                       skip what the RPM owns when they see it
 #   /usr/bin/omarchy-fedora-setup       runs the layer's install.sh (section 8)
+#   /usr/bin/omarchy-fedora-uninstall   runs the layer's uninstall.sh
 #   /usr/share/omarchy-fedora/upstream  a relative symlink to /usr/share/omarchy, so the
 #                                       layer finds the tree where a checkout
 #                                       has upstream/
@@ -102,6 +103,13 @@ cat > "$destdir/usr/bin/omarchy-fedora-setup" <<EOF
 exec bash $root/fedora/scripts/install.sh "\$@"
 EOF
 chmod 0755 "$destdir/usr/bin/omarchy-fedora-setup"
+cat > "$destdir/usr/bin/omarchy-fedora-uninstall" <<EOF
+#!/bin/bash
+# Puts Fedora back the way it was before Omarchy, from the record the first
+# omarchy-fedora-setup made. Usage: sudo omarchy-fedora-uninstall [--yes]
+exec bash $root/fedora/scripts/uninstall.sh "\$@"
+EOF
+chmod 0755 "$destdir/usr/bin/omarchy-fedora-uninstall"
 
 # 7. A marker per shipped upstream migration, for accounts created later.
 skel="$destdir/etc/skel/.local/state/omarchy/migrations"

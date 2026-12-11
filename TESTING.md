@@ -164,8 +164,13 @@ whose RPM is missing are skipped with a warning.
 ## 6. Cleanup / uninstall
 
 ```sh
-sudo ./fedora/scripts/uninstall.sh
+sudo omarchy-fedora-uninstall
 ```
+
+It works from the record the first setup made in
+`/var/lib/omarchy-fedora/before/`. Check afterwards that the original login
+screen returns, and that `dnf repo list` shows only the repositories you had
+before.
 
 To return to a pristine state, roll back to the snapshot taken in step 1.
 
