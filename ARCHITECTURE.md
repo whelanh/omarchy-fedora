@@ -33,10 +33,23 @@ Only the Fedora-specific problems are solved here:
 
 Preferred model chosen: **git subtree**.
 
-- `upstream/` is a squashed subtree of `omacom/omarchy` `quattro`.
-- `git subtree pull --prefix upstream upstream quattro` refreshes it.
+- `upstream/` is a squashed subtree of `omacom/omarchy` `quattro` (the Edge
+  channel). `git subtree pull --prefix upstream upstream quattro` refreshes it.
+- `upstream-stable/` is a second squashed subtree at upstream's newest release
+  tag (the Stable channel), refreshed by the `upstream-stable-sync` workflow.
+  One Fedora layer serves both trees.
 - Keeping upstream separate from `fedora/` prevents divergence and makes diffs
   visible: `git diff fedora..upstream/quattro`.
+
+## Delivery
+
+Users get the port as an RPM from COPR `whelanh/omarchy`, not as a git
+checkout: `omarchy-fedora` (Stable, the default) is built from
+`upstream-stable/` + `fedora/`, and `omarchy-fedora-edge` (Edge) from
+`upstream/` + `fedora/`, on every push to `main` that touches its tree. The
+two conflict, so a machine has one; `omarchy channel set` swaps them, and
+`omarchy update` upgrades the installed one with dnf. The design and its
+as-built notes are in `docs/CHANNELS_DESIGN.md`.
 
 ## Package abstraction
 
