@@ -1,0 +1,9 @@
+#!/bin/bash
+
+# omarchy:summary=Print the active Omarchy package channel
+
+# omarchy-fedora overlay: upstream reads pacman's mirror list. On Fedora there
+# is one source, the whelanh/omarchy COPR, so the channel is just the
+# installed package (omarchy-channel-current).
+
+exec omarchy-channel-current

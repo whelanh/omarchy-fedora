@@ -129,8 +129,11 @@ names its edge packages the same way (`omarchy` and `omarchy-dev`).
   own `version` file is not a release number (`4.0.0.alpha`).
 - `.copr/Makefile` computes both from git when it builds the SRPM, so nothing
   is bumped by hand.
-- `omarchy-version` (overridden in the overlay) reports the channel, e.g.
-  `Omarchy 4.6.1 (Fedora, stable, rev 3)`.
+- `omarchy-version` (overridden in the overlay) reports the package version.
+  As built (stage 4): the payload's Version-Release without the dist tag,
+  `4.6.1-3` or `4.6.1^202612101846git8058f42c-1`, because its callers
+  (snapper's snapshot description, `omarchy rollcall`) want a bare version;
+  `omarchy-version-channel` names the channel beside it.
 
 ## 4. How updates work after Phase 2
 
@@ -182,6 +185,16 @@ dependencies), and points `OMARCHY_PATH` at a tree built from a checkout:
 `omarchy-update-dev` already runs only when `OMARCHY_PATH` is not
 `/usr/share/omarchy`. The Fedora override of it does `git pull --ff-only` and
 rebuilds the tree, so the Phase 1 auto-pull logic lives on there.
+
+As built (stage 4): `omarchy-channel-set`, `omarchy-channel-current`,
+`omarchy-version` and `omarchy-version-channel` are whole-file overrides in
+`fedora/overlay/bin` (tested by `fedora/tests/channel.sh`). `channel set`
+checks the target package is available before anything (which covers Rawhide
+and a Fedora release the COPR does not build yet), asks before moving to
+Stable, then runs `dnf swap` and `omarchy update -y` under upstream's update
+log. `rc` and `dev` are refused with a reason; the menu still lists them,
+because the menu is upstream's file. The dev channel (`dev-link.sh`) is not
+built yet.
 
 ## 6. Build and sync automation
 
@@ -317,7 +330,8 @@ Each step ships on its own and is tested before the next:
    the Stable package. Test: fresh F45 VM on Stable, plus an Edge-to-Stable swap
    on the second laptop.
 4. **Channels and docs.** The `channel set/current` overrides, `dev-link.sh`,
-   README install instructions (Stable as the default), UPDATING.md.
+   README install instructions (Stable as the default), UPDATING.md. (As built:
+   everything but `dev-link.sh`, which is left for later.)
 
 ## Open questions
 

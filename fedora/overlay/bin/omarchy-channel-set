@@ -1,0 +1,95 @@
+#!/bin/bash
+
+# omarchy:summary=Switch Omarchy for Fedora between the Stable and Edge packages
+
+# omarchy-fedora overlay (docs/CHANNELS_DESIGN.md, section 5). Upstream points
+# pacman at another mirror and swaps omarchy <-> omarchy-dev. Here the channel
+# is the installed package, both from the whelanh/omarchy COPR:
+#
+#   stable  omarchy-fedora        upstream's latest release (not on Rawhide)
+#   edge    omarchy-fedora-edge   upstream's quattro branch, rebuilt on every change
+#
+# They conflict, so the switch is one atomic `dnf swap`, then `omarchy update`
+# reconciles the machine with the new tree. Fedora has no RC channel, and no
+# dev channel yet.
+
+set -euo pipefail
+
+# Exit on a signal even while a child survives it, so the switch never runs on.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+usage() { echo "Usage: omarchy-channel-set [stable|edge]"; }
+fail() { echo -e "\e[31mError: $*\e[0m" >&2; exit 1; }
+
+(( $# == 1 )) || { usage >&2; exit 1; }
+
+channel="$1"
+case "$channel" in
+  stable) package=omarchy-fedora ;;
+  edge) package=omarchy-fedora-edge ;;
+  rc) fail "Omarchy for Fedora has no RC channel. Choose stable or edge." ;;
+  dev) fail "The dev channel is not available on Fedora yet. Choose stable or edge." ;;
+  *)
+    echo "Unknown channel: $channel" >&2
+    usage >&2
+    exit 1
+    ;;
+esac
+
+# sudo remembers a password per terminal and script(1) opens a new one, so start
+# the update's log here (as upstream does): the update this hands off to then
+# asks no second time.
+if [[ -z ${OMARCHY_UPDATE_LOGGED:-} ]] && command -v script >/dev/null 2>&1; then
+  if [[ ${SHELL@a} == *x* ]]; then
+    printf -v script_command 'export SHELL=%q; ' "$SHELL"
+  else
+    script_command='unset SHELL; '
+  fi
+  script_command+="$(printf '%q ' "$0" "$@"); exit \$?"
+  exec env OMARCHY_UPDATE_LOGGED=1 SHELL=/usr/bin/bash \
+    script -qefc "$script_command" "/tmp/omarchy-update.log"
+fi
+
+current=$(omarchy-channel-current)
+case "$current" in
+  stable) installed=omarchy-fedora ;;
+  edge) installed=omarchy-fedora-edge ;;
+  dev) fail "Omarchy runs from a linked checkout ($OMARCHY_PATH). Unlink it first (omarchy-dev-unlink)." ;;
+  *) fail "Neither omarchy-fedora nor omarchy-fedora-edge is installed, so there is no channel to switch from." ;;
+esac
+
+if [[ $current == "$channel" ]]; then
+  echo "Already on the $channel channel ($installed)."
+  exit 0
+fi
+
+# Stable is built for released Fedoras only; asking the repositories covers
+# Rawhide and any release the COPR does not build yet.
+if ! dnf repoquery -q --available --latest-limit=1 "$package" 2>/dev/null | grep -q .; then
+  fail "$package is not available for this Fedora release (Stable is not built for Rawhide). Nothing changed."
+fi
+
+if [[ $channel == "stable" ]]; then
+  cat <<'NOTE'
+
+Stable follows Omarchy's releases, and Edge runs ahead of the latest one, so
+this can install an older Omarchy. Changes Edge's migrations already made stay
+in place: migrations never run backwards.
+
+NOTE
+  if [[ ${OMARCHY_UPDATE_UNATTENDED:-0} != 1 ]] && ! gum confirm "Switch to Stable?"; then
+    echo "Cancelled."
+    exit 0
+  fi
+fi
+
+trap 'echo -e "\nThe channel switch did not complete. Review the error above, then rerun: omarchy-channel-set '"$channel"'" >&2' ERR
+
+echo "Switching $installed to $package..."
+sudo dnf swap -y "$installed" "$package"
+
+# The new package's commands are on PATH now. Keep the reboot prompt
+# interactive: the user is still here.
+OMARCHY_UPDATE_UNATTENDED=0 omarchy-update -y

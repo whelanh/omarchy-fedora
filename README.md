@@ -10,8 +10,9 @@ problems — package acquisition, naming differences, repository/COPR
 configuration, system integration, initramfs, and installation — while keeping
 the desktop/configuration code driven by upstream.
 
-The upstream Omarchy tree is vendored under [`upstream/`](upstream) via git
-subtree and stays authoritative. **This is not intended as an independent fork of
+The upstream Omarchy tree is vendored under [`upstream/`](upstream) (the
+`quattro` branch) and [`upstream-stable/`](upstream-stable) (the latest
+release) via git subtree and stays authoritative. **This is not intended as an independent fork of
 Omarchy -- it is meant to duplicate the Omarchy experience as closely as possible
 .**
 
@@ -56,7 +57,9 @@ update` is deliberately best-effort so a transient conflict never blocks the
 userspace sync.
 
 On a **stable** release the libraries are frozen, so the COPR builds stay
-consistent and this class of conflict does not occur. The trade-off is a package
+consistent and this class of conflict does not occur. (Rawhide also runs only
+the **Edge** channel: the Stable package is built for released Fedoras. See
+[Channels](#channels).) The trade-off is a package
 set a few weeks behind Rawhide and a 6-monthly upgrade cadence (45 → 46 when it
 branches), which the nightly upstream sync, the Fedora migrations, and `omarchy
 update` handle.
@@ -73,35 +76,45 @@ fedora/
   scripts/        bootstrap.sh, install.sh, update.sh, update-system-pkgs.sh,
                   uninstall.sh, lib/
   overlay/        Fedora replacements for upstream's pacman update steps
+  rpm/            RPM specs: the omarchy-fedora payload and the first-party apps
   tests/          static + VM test suites
 patches/          Fedora-specific patches against upstream (documented)
-upstream/         vendored upstream Omarchy quattro (via git subtree)
+upstream/         vendored upstream Omarchy quattro (via git subtree): Edge
+upstream-stable/  vendored upstream Omarchy at its latest release tag: Stable
 docs/             reconnaissance inventory and engineering notes
 ```
 
-## Quick start (MVP)
+## Install
+
+Omarchy for Fedora is an RPM in the `whelanh/omarchy` COPR. On a fresh Fedora
+system:
 
 ```bash
-# On a fresh Fedora system:
-git clone https://github.com/whelanh/omarchy-fedora.git
-cd omarchy-fedora
-
-# Static validation (no system changes):
-bash fedora/tests/static.sh
-
-# Bootstrap (optional on a minimal install), then install:
-sudo ./fedora/scripts/bootstrap.sh
-
-# The --with-session-chooser flag installs an alternative 
-# Omarchy SDDM theme that allows you to select a session at login.  
-# Without this option, you won't be able to log back into 
-# your original desktop environment.  
-sudo ./fedora/scripts/install.sh --with-session-chooser
-
+sudo dnf copr enable whelanh/omarchy
+sudo dnf install omarchy-fedora          # Stable; or omarchy-fedora-edge for Edge
+sudo omarchy-fedora-setup --with-session-chooser
 systemctl reboot
 ```
 
-The installer is **idempotent** — running it again is safe.
+`omarchy-fedora-setup` sets Fedora up for Omarchy: repositories, the package
+set, services, the login screen and your user's config. Its options:
+
+- `--with-session-chooser` installs an Omarchy login theme with a session
+  picker. **Without it, you can't log back into your original desktop**: the
+  stock Omarchy greeter only starts Omarchy. `--without-session-chooser` goes
+  back to the stock greeter.
+- `--keep-display-manager` keeps your existing login screen (GDM on
+  Workstation, Plasma Login on KDE), and you pick Omarchy from its session
+  menu. Use it to keep a GNOME session, whose lock screen needs GDM.
+- `--nvidia` also enables RPM Fusion and the NVIDIA driver; `--user <name>`
+  configures another account; `--dry-run` checks without changing anything.
+
+`omarchy update` keeps both choices; re-running setup without
+`--with-session-chooser` goes back to the stock greeter. See
+[INSTALLATION.md](INSTALLATION.md) for the details. On a minimal install
+without `dnf copr`, run `sudo dnf install dnf5-plugins` first.
+
+Setup is **idempotent**: running it again is safe.
 
 > Note: Omarchy's first-party binaries and plugins (aether, cliamp,
 > disktree-bin, fantasi, flowtunes,
@@ -113,7 +126,7 @@ The installer is **idempotent** — running it again is safe.
 > omarchy-themes-loops, omarchy-tiny-background, omarchy-tiny-launcher,
 > omarchy-tiny-status, omawrite, omasnap, owe, owe-lockfeed,
 > omarchy-pi-coding-agent, plain, playwright-cli, qtengine, signed, ssh-tpm-agent, superwhisper-bin, try, ttfx) are built as Fedora RPMs
-> and installed from the `whelanh/omarchy` COPR by the installer (see
+> and installed from the `whelanh/omarchy` COPR by the setup (see
 > `fedora/rpm/copr/README.md`). Pass `--no-firstparty` to skip.
 > `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are published there
 > for on-demand install from the menu. (Cards and Checkmate are retired: upstream
@@ -132,16 +145,16 @@ minimal — a logo, a lock icon and a password box. It reads the username from
 picker. On a machine converted from KDE, Sway or GNOME that is a one-way door:
 once you log out there is no way back to the desktop you came from.
 
-**`--with-session-chooser`.** Pass the flag to `install.sh` (also shown in
-[Quick start](#quick-start-mvp)) to install the opt-in **omarchy-plus** theme
+**`--with-session-chooser`.** Pass the flag to `omarchy-fedora-setup` (also
+shown in [Install](#install)) to install the opt-in **omarchy-plus** theme
 instead: the same look, plus a session picker and an editable username field. It
 installs *alongside* the stock theme, leaves it untouched, and points SDDM at
-the new one with a single drop-in. Revert with `--without-session-chooser`, or by
-re-running the installer with no flag:
+the new one with a single drop-in. `omarchy update` keeps it. Revert with
+`--without-session-chooser`, or by re-running setup with no flag:
 
 ```bash
-sudo ./fedora/scripts/install.sh --with-session-chooser   # opt in
-sudo ./fedora/scripts/install.sh                          # back to stock
+sudo omarchy-fedora-setup --with-session-chooser   # opt in
+sudo omarchy-fedora-setup                          # back to stock
 ```
 
 **Already installed? (`enable-session-chooser.sh`).** Installs made *before* the
@@ -149,8 +162,7 @@ flag existed have the stock greeter, so the choice is unreachable. Opt in once,
 by hand:
 
 ```bash
-cd omarchy-fedora        # your checkout, updated (git pull, or omarchy update)
-sudo ./fedora/scripts/enable-session-chooser.sh
+sudo /usr/share/omarchy-fedora/fedora/scripts/enable-session-chooser.sh
 ```
 
 That script publishes the omarchy-plus theme, selects it, and **turns SDDM
@@ -158,7 +170,7 @@ autologin off** — while autologin is on, the machine logs straight into Omarch
 and the greeter never appears, so the chooser cannot be reached at boot. It is
 safe to re-run, takes effect at the next login or reboot (it never restarts
 SDDM, which would end your session), and records the choice so `omarchy update`
-keeps it. Undo with `sudo ./fedora/scripts/install.sh` and restore
+keeps it. Undo with `sudo omarchy-fedora-setup` and restore
 `/etc/sddm.conf.omarchy-session-chooser.bak` if your autologin was changed.
 
 See [`fedora/sddm-omarchy-plus/README.md`](fedora/sddm-omarchy-plus/README.md)
@@ -172,31 +184,49 @@ GNOME's lock screen only works under GDM (gnome-shell creates it only when GDM
 answers on the system bus), so GNOME cannot lock under greetd or SDDM.
 
 ```bash
-sudo ./fedora/scripts/install.sh --keep-display-manager      # opt out of the takeover
-sudo ./fedora/scripts/install.sh --no-keep-display-manager   # let the installer take over again
+sudo omarchy-fedora-setup --keep-display-manager      # opt out of the takeover
+sudo omarchy-fedora-setup --no-keep-display-manager   # let setup take over again
 ```
 
 The choice is stored in `/var/lib/omarchy-fedora/keep-display-manager`, and
 unlike the session chooser a plain re-run keeps it. If no display manager is
 enabled at all, the installer still takes over so the machine has a graphical
 login. Already switched? Re-enable yours (`sudo systemctl enable --force
-gdm.service`), then run the installer once with the flag.
+gdm.service`), then run `omarchy-fedora-setup` once with the flag.
 
 The session chooser is an SDDM theme, so it only shows when the display
 manager you keep is SDDM. With GDM or Plasma Login kept, the installer warns
 that the chooser won't appear, and `enable-session-chooser.sh` refuses to
 replace the kept display manager unless you pass `--no-keep-display-manager`.
 
-## Update
-This repo runs a daily workflow to keep it in line with upstream Omarchy.  Users
-run `omarchy update` to update. It is upstream Omarchy's own update, with the same
-screens, snapshot, migrations and restart prompts; only the pacman steps are
-replaced. Its package step fast-forwards your checkout (`git pull --ff-only`),
-runs `dnf upgrade` and reinstalls the Omarchy tree. See [UPDATING.md](UPDATING.md).
+## Channels
 
-> **Installed before this change?** Run `git pull` in your checkout once, then
-> `omarchy update`. After that, `omarchy update` pulls by itself.  You may occasionally get hyprland config errors during an update -- just
-let the update complete and then reboot.
+| Channel | Package | Follows | Fedora |
+|---|---|---|---|
+| **Stable** (default) | `omarchy-fedora` | upstream's latest release (e.g. v4.6.1) | 44, 45 |
+| **Edge** | `omarchy-fedora-edge` | upstream's `quattro` branch, synced nightly | 44, 45, Rawhide |
+
+Both carry the same Fedora layer, so a Fedora fix reaches both. Switch with
+`omarchy channel set stable` or `omarchy channel set edge` (also in the menu
+under Update > Channel), which swaps the package and runs `omarchy update`.
+Moving from Edge to Stable can install an older Omarchy; changes Edge's
+migrations made stay in place. `omarchy channel current` and `omarchy version`
+report what is installed. Fedora has no RC channel, and no dev channel yet.
+
+## Update
+
+This repo runs daily workflows to keep both channels in line with upstream
+Omarchy. Run `omarchy update` to update. It is upstream Omarchy's own update,
+with the same screens, snapshot, migrations and restart prompts; only the
+pacman steps are replaced: `dnf upgrade` brings the new package, then the
+Fedora setup and migrations run. See [UPDATING.md](UPDATING.md).
+
+> **Installed from a git checkout** (before the RPM)? Your next
+> `omarchy update` switches the machine to the `omarchy-fedora-edge` package
+> and removes the old copied files, keeping an archive in
+> `/var/lib/omarchy-fedora/switch-to-rpm/`. Switch to Stable afterwards with
+> `omarchy channel set stable` if you like. You may occasionally get Hyprland
+> config errors during an update: let the update complete, then reboot.
 
 ## Rollback
 In an attempt to emulate Omarchy's Limine rollback structure, the install script sets up `snapper`, `btrfs-assistant` and `grub-btrfs` (from COPR) on btrfs systems.  Snapshots are created pre and post upgrade and on a time-line (with retention limits), and `grub-btrfs` lists them in the GRUB menu so you can boot one.  To actually re-set to a snapshot, follow directions for `snapper`, or use `btrfs-assistant`'s Snapper view to browse, diff and restore.

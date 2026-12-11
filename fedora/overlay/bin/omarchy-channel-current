@@ -1,0 +1,22 @@
+#!/bin/bash
+
+# omarchy:summary=Print the active Omarchy package channel (stable or edge on Fedora)
+
+# omarchy-fedora overlay: the channel is the installed payload package, not a
+# pacman mirror (docs/CHANNELS_DESIGN.md, section 5). omarchy-fedora is
+# Stable, omarchy-fedora-edge is Edge; they conflict, so at most one is
+# installed. Fedora has no RC channel.
+
+set -euo pipefail
+
+# Dev is a linked source checkout, which overrides whatever is installed
+# (as upstream's).
+if [[ ${OMARCHY_PATH:-/usr/share/omarchy} != "/usr/share/omarchy" ]]; then
+  echo dev
+elif rpm -q --quiet omarchy-fedora-edge 2>/dev/null; then
+  echo edge
+elif rpm -q --quiet omarchy-fedora 2>/dev/null; then
+  echo stable
+else
+  echo unknown
+fi
