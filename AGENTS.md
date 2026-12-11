@@ -39,3 +39,6 @@ writing code; cite what you rely on:
   `etc/` files and migrations, testing on the real machine, recovering from a
   bad update): the `omarchy-fedora-maintenance` skill,
   `.claude/skills/omarchy-fedora-maintenance/SKILL.md`.
+- **The routine morning pass** (review the nightly sync PRs, confirm the
+  publish, update the COPR apps): the `omarchy-fedora-morning-update` skill,
+  `.claude/skills/omarchy-fedora-morning-update/SKILL.md`.
