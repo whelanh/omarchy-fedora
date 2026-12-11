@@ -20,17 +20,18 @@ jobs:
     container:
       image: fedora:rawhide
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # the payload tests read the version from git
       - name: Install test dependencies
+        # Before the checkout: without git in the container, actions/checkout
+        # downloads an archive with no .git, and the payload tests need git.
         # What fedora/tests/static.sh calls beyond a bare container: git (the
         # payload version), diff/cmp, jq, find, rpmbuild (make-srpm), setpriv
         # (as_user: tests that must not run as root).
         run: |
           dnf -y --setopt=retries=5 --setopt=timeout=60 install bash python3 python3-pyyaml \
             git-core diffutils jq findutils rpm-build make cpio util-linux >/dev/null
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the payload tests read the version from git
       - name: Static tests
         run: bash fedora/tests/static.sh
       - name: Check package-group consistency
