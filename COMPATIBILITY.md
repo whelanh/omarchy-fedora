@@ -218,7 +218,7 @@ open as `file://` web apps.
 | cliamp | v2.5.0 | Go/CGO, repacked release binary |
 | disktree-bin | v0.11.0 | Rust/GPUI disk-usage treemap; repacked release, Provides disktree |
 | fantasi | v0.3.4 | Qt6/CMake local image model app |
-| gliff | v0.5.0 | Hyprland remote desktop over SSH; Rust, crates vendored |
+| gliff | v0.5.1 | Hyprland remote desktop over SSH; Rust, crates vendored |
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-boot-secure | v1.1.7 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
 | omarchy-folio | v0.8.7 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
@@ -245,10 +245,10 @@ open as `file://` web apps.
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1209.21633 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| openai-codex-desktop | v26.1209.32027 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.21 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.21 | Qt6 QML lock-screen feed module |
-| omarchy-pi-coding-agent | v1.9.1 | Bun standalone binary, repacked from the upstream release |
+| omarchy-pi-coding-agent | v1.10.0 | Bun standalone binary, repacked from the upstream release |
 | plain | v0.4.2 | Qt6/CMake text editor for config files |
 | playwright-cli | v0.1.25 | Microsoft @playwright/cli; npm deps vendored, HELD on npm alpha pins |
 | qtengine | v0.2.4 | Qt6 platform theme (replaces `gtk3`); AUR-only, first-party |
