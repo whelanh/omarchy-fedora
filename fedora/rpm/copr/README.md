@@ -185,6 +185,26 @@ with web pages inside Game Vibes (64c0b627c): their specs are gone and
   `check-updates.sh --rebuilds` compares the latest successful COPR builds and
   flags stale dependents; `auto-update.sh` bumps `Release:` and resubmits them
   automatically (skip with `--no-rebuilds`).
+- **`omarchy-folio`, `qtengine`**: link Qt's private API, so each build requires
+  that exact Qt minor (`Qt_6.11_PRIVATE_API`), and a new Fedora Qt cannot
+  install until they are rebuilt (dnf holds Qt back instead). nett00n's
+  `quickshell` has the same pin. Rebuilding ours before it catches up lets dnf
+  satisfy the new Qt by downgrading quickshell to Fedora's old snapshot, which
+  cannot load the shell (Qt 6.12.1, Dec 2026). So they declare:
+
+  ```yaml
+  rebuild_on:
+    - fedora: qt6-qtbase          # newest stable update, from Bodhi
+    - fedora: qt6-qtdeclarative
+    - copr: nett00n/hyprland
+      package: quickshell
+      gate: true                  # holds the rebuild, never starts one
+  ```
+
+  `check-updates.sh --rebuilds` reports WAIT while Qt is newer than our build
+  but quickshell has not been rebuilt since, and REBUILD once it has;
+  `auto-update.sh` then rebuilds them. The port's `dnf upgrade` also passes
+  `allow_downgrade=False`, so a held update stays held instead of downgrading.
 
 ## Retiring / removing a package
 

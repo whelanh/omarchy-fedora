@@ -519,8 +519,38 @@ for n, p in d.items():
     assert isinstance(trig, list) and trig, n
     for t in trig:
         assert isinstance(t, dict), n
+        if 'fedora' in t:
+            assert t['fedora'] and set(t) == {'fedora'}, n
+            continue
         assert t.get('copr', '').count('/') == 1, n
         assert t.get('package'), n
+        assert set(t) <= {'copr', 'package', 'gate'}, n
+    assert any(not (isinstance(t, dict) and t.get('gate')) for t in trig), n + ': only gates'
+"
+# Apps linking Qt's private API (Qt_6.N_PRIVATE_API) block Fedora's next Qt
+# update until rebuilt, and so does nett00n's quickshell. Rebuilding ours first
+# let dnf downgrade quickshell to Fedora's old snapshot (Qt 6.12.1, Dec 2026),
+# so they rebuild only once Qt and quickshell have both moved.
+t "Qt private-API apps rebuild for Qt only after quickshell" python3 -c "
+import yaml
+d = yaml.safe_load(open('fedora/rpm/manifest.yaml'))['packages']
+for n in ('omarchy-folio', 'qtengine'):
+    trig = d[n].get('rebuild_on') or []
+    assert {'fedora': 'qt6-qtbase'} in trig, n
+    assert {'fedora': 'qt6-qtdeclarative'} in trig, n
+    assert {'copr': 'nett00n/hyprland', 'package': 'quickshell', 'gate': True} in trig, n
+"
+# A plain dnf upgrade downgrades a package to satisfy the rest: with folio
+# rebuilt for Qt 6.12, it swapped nett00n's quickshell 0.3.2 for Fedora's
+# 0.2.1 snapshot, which cannot load the Omarchy shell. Hold instead.
+t "omarchy_pkg_upgrade never downgrades to resolve an upgrade" python3 -c "
+import re
+s = open('fedora/scripts/lib/pkg.sh').read()
+body = s[s.index('omarchy_pkg_upgrade() {'):]
+body = body[:body.index('\\n}')]
+calls = re.findall(r'upgrade -y.*', body)
+assert len(calls) == 3, calls
+assert all('allow_downgrade=False' in c for c in calls), calls
 "
 t "titlebars declares its hyprland rebuild trigger" python3 -c "
 import yaml
