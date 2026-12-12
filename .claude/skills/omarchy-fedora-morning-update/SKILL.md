@@ -121,7 +121,11 @@ Pull `main` in the checkout (`git pull --ff-only`). Then confirm the publish run
 gh run list -R whelanh/omarchy-fedora -L 6 --json workflowName,status,conclusion,headSha
 ```
 
-- `copr-edge` and `copr-stable` both run on every push to `main`.
+- `copr-edge` runs when a push changes `upstream/` or the Fedora layer;
+  `copr-stable` when it changes `upstream-stable/` or the Fedora layer (see
+  the `paths:` in each workflow; `fedora/tests/` and the other `fedora/rpm/`
+  specs count for neither). So an Edge sync PR publishes only Edge, and a
+  docs-only merge publishes nothing.
 - `integration-test` should pass.
 - Edge machines, the owner's laptop included, get the change on their next `omarchy update`. Say what that update will do: the migrations that will run, and the files that will be installed.
 
