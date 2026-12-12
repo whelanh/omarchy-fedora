@@ -364,12 +364,12 @@ omarchy_pkg_update() {
 omarchy_pkg_upgrade() {
   if [ -d /run/systemd/system ] && [ ! -L /run/systemd/system ] && command -v systemd-run >/dev/null 2>&1; then
     if (( EUID == 0 )); then
-      systemd-run --scope --quiet --collect dnf --refresh upgrade -y
+      systemd-run --scope --quiet --collect dnf --refresh upgrade -y --setopt=allow_downgrade=False
     else
-      sudo systemd-run --scope --quiet --collect dnf --refresh upgrade -y
+      sudo systemd-run --scope --quiet --collect dnf --refresh upgrade -y --setopt=allow_downgrade=False
     fi
   else
-    _omarchy_dnf --refresh upgrade -y
+    _omarchy_dnf --refresh upgrade -y --setopt=allow_downgrade=False
   fi
 }
 

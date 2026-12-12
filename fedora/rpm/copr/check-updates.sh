@@ -37,6 +37,15 @@
 # rebuild is cheap insurance rather than a proof of ABI drift. `--porcelain`
 # prints one `package<TAB>trigger` line per stale package.
 #
+# A trigger is either a COPR package ({copr: owner/project, package: name}) or
+# a Fedora package ({fedora: name}), whose newest stable update comes from
+# Bodhi. A trigger marked `gate: true` (quickshell, for the Qt apps) does not
+# start a rebuild; it holds one back (WAIT) until its own build is newer than
+# the trigger that started it.
+# The Fedora form is for apps that link Qt's private API
+# (Qt_6.N_PRIVATE_API): Fedora's Qt 6.12.1 update could not install while
+# omarchy-folio and qtengine still required 6.11's, so dnf held Qt back.
+#
 # Usage:
 #   bash fedora/rpm/copr/check-updates.sh
 #   bash fedora/rpm/copr/check-updates.sh --packages
@@ -152,7 +161,7 @@ if [ "${1:-}" = "--rebuilds" ]; then
   PORCELAIN=0
   [ "${2:-}" = "--porcelain" ] && PORCELAIN=1
   python3 - "$MANIFEST" "$PORCELAIN" <<'PY'
-import datetime, json, sys, urllib.parse, urllib.request, yaml
+import datetime, json, re, sys, urllib.parse, urllib.request, yaml
 
 manifest, porcelain = sys.argv[1], sys.argv[2] == "1"
 COPR_OWNER, COPR_PROJECT = "whelanh", "omarchy"
@@ -171,6 +180,30 @@ def latest_success(owner, project, package):
     items = api(f"build/list/?{qs}").get("items") or []
     good = [b for b in items if b.get("state") == "succeeded"]
     return max(good, key=lambda b: b.get("ended_on") or b.get("submitted_on") or 0) if good else None
+
+def fedora_latest(package):
+    """The newest Fedora update of `package` that went stable, from Bodhi,
+    shaped like a COPR build (ended_on, source_package.version) so the
+    comparison below treats both kinds of trigger alike. Only Fedora releases
+    (F<n>) count: ELN and EPEL updates do not reach the COPR chroots."""
+    qs = urllib.parse.urlencode({"packages": package, "status": "stable",
+                                 "rows_per_page": 20})
+    req = urllib.request.Request(f"https://bodhi.fedoraproject.org/updates/?{qs}", headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        updates = json.load(r).get("updates") or []
+    best = None
+    for u in updates:
+        rel = (u.get("release") or {}).get("name", "")
+        if not re.fullmatch(r"F\d+", rel) or not u.get("date_stable"):
+            continue
+        ts = datetime.datetime.strptime(u["date_stable"], "%Y-%m-%d %H:%M:%S") \
+            .replace(tzinfo=datetime.timezone.utc).timestamp()
+        nvr = next((b["nvr"] for b in u.get("builds") or []
+                    if b.get("nvr", "").startswith(package + "-")), package)
+        if best is None or ts > best["ended_on"]:
+            best = {"ended_on": ts,
+                    "source_package": {"version": nvr[len(package) + 1:]}}
+    return best
 
 def when(build):
     ts = (build or {}).get("ended_on") or (build or {}).get("submitted_on")
@@ -191,41 +224,67 @@ rows, stale = [], []
 for name, p in sorted(dependent.items()):
     own = latest_success(COPR_OWNER, COPR_PROJECT, name)
     triggers = p["rebuild_on"] if isinstance(p["rebuild_on"], list) else [p["rebuild_on"]]
-    newest, newest_name = None, ""
+    found, gates, missing = [], [], []
     for trig in triggers:
         if isinstance(trig, str):
-            owner, project, package = "nett00n", "hyprland", trig
+            package = trig
+            b = latest_success("nett00n", "hyprland", package)
+        elif "fedora" in trig:
+            # A Fedora package (Qt, for an app built against its private
+            # API): its newest stable update in any Fedora release.
+            package = trig["fedora"]
+            b = fedora_latest(package)
         else:
             owner, project = trig["copr"].split("/", 1)
             package = trig["package"]
-        b = latest_success(owner, project, package)
-        if b and (newest is None or (b.get("ended_on") or 0) > (newest.get("ended_on") or 0)):
-            newest, newest_name = b, f"{package} {version(b)}"
-    if not newest:
-        rows.append((name, "unknown", f"{version(own)} ({when(own)})", "UNKNOWN"))
+            b = latest_success(owner, project, package)
+        if not b:
+            missing.append(package)
+        elif isinstance(trig, dict) and trig.get("gate"):
+            gates.append((b, f"{package} {version(b)}"))
+        else:
+            found.append((b, f"{package} {version(b)}"))
+    if not found or missing:
+        rows.append((name, ("unknown: " + ", ".join(missing)) if missing else "unknown",
+                     f"{version(own)} ({when(own)})", "UNKNOWN"))
         continue
+
+    def end(b):
+        return (b or {}).get("ended_on") or 0
+    newest, newest_name = max(found, key=lambda f: end(f[0]))
+    # A gate is a package that pins the same dependency and must be rebuilt
+    # for it first: folio rebuilt for Qt 6.12 before nett00n's quickshell was,
+    # and dnf then downgraded quickshell to Fedora's snapshot to satisfy both.
+    behind = [g for g in gates if end(g[0]) <= end(newest)]
 
     # A build that finished after the trigger's build did may still have
     # resolved the older headers, but the window is tiny; flag conservatively.
+    shown, shown_b = newest_name, newest
     if own is None:
         status = "MISSING"
         stale.append(name)
-    elif (newest.get("ended_on") or 0) > (own.get("ended_on") or 0):
-        status = "REBUILD"
-        stale.append(name)
+    elif end(newest) > end(own):
+        if behind:
+            status = "WAIT"
+            shown, shown_b = behind[0][1], behind[0][0]
+        else:
+            status = "REBUILD"
+            stale.append(name)
     else:
         status = "ok"
-    rows.append((name, f"{newest_name} ({when(newest)})", f"{version(own)} ({when(own)})", status))
+    rows.append((name, f"{shown} ({when(shown_b)})", f"{version(own)} ({when(own)})", status))
 
 if porcelain:
     trig_by_name = {name: trig for name, trig, own, status in rows}
     print("\n".join(f"{name}\t{trig_by_name[name]}" for name in stale))
 else:
-    print(f"{'package':32} {'trigger build':32} {'package build':24}  status")
+    print(f"{'package':28} {'trigger build':42} {'package build':24}  status")
     print("-" * 100)
     for name, trig, own, status in rows:
-        print(f"{name:32} {trig:32} {own:24}  {status}")
+        print(f"{name:28} {trig:42} {own:24}  {status}")
     print()
+    if any(r[3] == "WAIT" for r in rows):
+        print("WAIT: a trigger moved; the rebuild waits for the gate shown to be rebuilt after it")
     if stale:
         print(f"{len(stale)} package(s) need a rebuild: bump Release: (Version: stays put),")
         print("add a %changelog entry, then submit:")

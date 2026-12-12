@@ -98,6 +98,12 @@ packages:
     deps: [bsdtar, fontconfig, glib2, zlib, qt6-qtbase, qt6-qtdeclarative, qt6-qtimageformats, qt6-qtmultimedia, qt6-qtsvg, qt6-qtwayland, hicolor-icon-theme, xdg-utils]
     status: verified
     version: 0.8.7
+    rebuild_on:
+      - fedora: qt6-qtbase
+      - fedora: qt6-qtdeclarative
+      - copr: nett00n/hyprland
+        package: quickshell
+        gate: true
     note: >
       Files: Omarchy's file manager and the inode/directory handler, replacing
       Nautilus (upstream migration 1794330979.sh). Qt6/CMake, QML compiled into
@@ -369,6 +375,12 @@ packages:
     deps: [qt6-qtbase, qt6-qtdeclarative, kf6-kconfig, kf6-kcolorscheme, kf6-kiconthemes]
     status: verified
     version: 0.2.4
+    rebuild_on:
+      - fedora: qt6-qtbase
+      - fedora: qt6-qtdeclarative
+      - copr: nett00n/hyprland
+        package: quickshell
+        gate: true
     note: >
       Qt platform theme behind QT_QPA_PLATFORMTHEME=qtengine (upstream
       migrations/1792902457.sh). Installs the platformtheme + style plugins into

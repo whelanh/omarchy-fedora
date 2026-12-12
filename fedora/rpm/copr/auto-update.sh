@@ -591,9 +591,9 @@ if ! bash "$COP_DIR/check-updates.sh" --pins; then
   echo "      entry, and resubmit that package."
 fi
 
-# Native plugins (titlebars) are tied to their trigger's headers, not just their
-# own version. Rebuild them when the trigger's latest successful COPR build is
-# newer; a package already in the version plan is rebuilt by that bump anyway.
+# Native plugins (titlebars) and apps on Qt's private API (folio, qtengine) are
+# tied to their trigger's ABI, not just their own version. Rebuild them when
+# the trigger's latest COPR build or stable Fedora update is newer; a package already in the version plan is rebuilt by that bump anyway.
 if [ "$REBUILD_DEPENDENTS" = 1 ]; then
   echo
   echo "== checking rebuild_on dependents =="
@@ -817,7 +817,7 @@ for name, trigger in rebuilds:
         continue
 
     entry = (f"* {date_str} {maintainer} - {version}-{newrel}\n"
-             f"- Automatic rebuild against {trigger}: native plugin ABI follows its COPR build dependency\n\n")
+             f"- Automatic rebuild against {trigger}: the binary follows its build dependency's ABI\n\n")
     nl = new_src.find("\n", idx)
     new_src = new_src[:nl + 1] + entry + new_src[nl + 1:]
 
