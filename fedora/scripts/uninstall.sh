@@ -242,6 +242,9 @@ rm -f /etc/dracut.conf.d/50-omarchy.conf /etc/dracut.conf.d/60-omarchy-kms.conf
 # The port's own udev rule and journald cap (upstream's went with the list above).
 rm -f /etc/udev/rules.d/99-omarchy-framework16-qmk-hid.rules
 rm -f /etc/systemd/journald.conf.d/10-omarchy-fedora.conf
+# The port's display-manager drop-ins (fedora/system/systemd).
+rm -f /etc/systemd/system/sddm.service.d/15-omarchy-fedora-wait-display-gpu.conf \
+      /etc/systemd/system/greetd.service.d/15-omarchy-fedora-wait-display-gpu.conf
 # New accounts: the Omarchy configs setup put in /etc/skel.
 if (( HAVE_RECORD )) && [ -d /etc/skel/.config ]; then
   while IFS= read -r entry; do
