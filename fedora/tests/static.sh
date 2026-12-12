@@ -1718,6 +1718,43 @@ t "the journal keeps more than upstream's 100M, and nothing vacuums it back" bas
     [ "$(omarchy_fedora_upstream_migration_decision "$m")" = skip ] || { echo "$m vacuums the journal and runs"; exit 1; }
   done
 '
+# Hybrid-graphics laptops: the greeter's Hyprland sometimes asked for the AMD
+# card while another program still held it (EBUSY), ran on the NVIDIA card
+# with no screen, and the login screen never appeared. Both display managers
+# wait for the display GPUs first, and the wait never blocks the login.
+t "both display managers wait for the display GPUs, without blocking login" bash -c '
+  h=fedora/overlay/helpers/omarchy-fedora-wait-display-gpu
+  [ -x "$h" ]
+  python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$h"
+  for dm in sddm greetd; do
+    f=fedora/system/systemd/$dm.service.d/15-omarchy-fedora-wait-display-gpu.conf
+    grep -qx "ExecStartPre=-/usr/bin/omarchy-fedora-wait-display-gpu" "$f"
+    grep -qF "$dm.service.d/15-omarchy-fedora-wait-display-gpu.conf" fedora/scripts/uninstall.sh
+  done
+  grep -q "^  install_systemd_units$" fedora/scripts/install.sh
+  sed -n "/^restorecon_paths() {/,/^}/p" fedora/scripts/install.sh | grep -q "/etc/systemd/system$"
+'
+t "wait-display-gpu picks connected cards, names holders, and never hangs" bash -c '
+  h=$PWD/fedora/overlay/helpers/omarchy-fedora-wait-display-gpu
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  mkdir -p $d/sys/card0-eDP-2 $d/sys/card1-eDP-1 $d/sys/card1-DP-1 $d/sys/card0 $d/sys/card1 $d/dev $d/proc/42/fd
+  echo disconnected >$d/sys/card0-eDP-2/status
+  echo disconnected >$d/sys/card1-DP-1/status
+  export OMARCHY_WAIT_GPU_SYSFS=$d/sys OMARCHY_WAIT_GPU_DEV=$d/dev OMARCHY_WAIT_GPU_PROC=$d/proc OMARCHY_WAIT_GPU_TIMEOUT=0.2
+  echo disconnected >$d/sys/card1-eDP-1/status
+  out=$("$h"); grep -q "nothing to wait for" <<<"$out"
+  echo connected >$d/sys/card1-eDP-1/status
+  : >$d/dev/card1
+  out=$("$h"); grep -q "^wait-display-gpu: card1 (?): cannot check" <<<"$out"
+  ! grep -q card0 <<<"$out"
+  ln -s $d/dev/card1 $d/proc/42/fd/7; echo plymouthd >$d/proc/42/comm
+  [ "$(PYTHONDONTWRITEBYTECODE=1 python3 -c "
+import importlib.machinery, importlib.util, sys
+l = importlib.machinery.SourceFileLoader(\"w\", sys.argv[1])
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader(\"w\", l)); l.exec_module(m)
+print(m.holders(\"card1\"))" "$h")" = "[\x27plymouthd[42]\x27]" ]
+  rm $d/dev/card1; "$h" >/dev/null
+'
 t "Arch-only and Fedora-breaking etc/ files are not installed" bash -c '
   . fedora/scripts/lib/upstream-etc.sh
   for f in mkinitcpio.conf.d/omarchy_hooks.conf limine-entry-tool.d/omarchy-defaults.conf \

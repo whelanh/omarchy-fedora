@@ -1,0 +1,161 @@
+#!/usr/bin/python3 -I
+# omarchy:summary=Wait until no other program holds the display GPUs, before the login screen starts
+# omarchy:hidden=true
+
+# omarchy-fedora: run by the display manager (sddm.service and greetd.service,
+# fedora/system/systemd/*.service.d/15-omarchy-fedora-wait-display-gpu.conf)
+# before the login screen's Hyprland starts.
+#
+# On a hybrid-graphics laptop (ASUS, AMD iGPU driving the panel, NVIDIA dGPU)
+# the greeter's Hyprland asked logind for card1, the AMD card, about 2 ms after
+# plymouth-quit.service finished. On roughly half the boots logind refused
+# ("Could not take device: Device or resource busy": another program was still
+# DRM master), so aquamarine skipped card1 and ran on the NVIDIA card, whose
+# outputs are all disconnected. The login screen never appeared. Waiting about
+# half a second fixed it.
+#
+# Rather than guess the holder, this waits for the condition itself: for every
+# card with a connected output, become DRM master for a moment (root, so only
+# possible while nobody else is), then let go. It logs who held a busy card
+# and for how long, and it always exits 0: a timeout starts the login screen
+# anyway, as before.
+
+import errno
+import fcntl
+import os
+import sys
+import time
+
+SYSFS = os.environ.get("OMARCHY_WAIT_GPU_SYSFS", "/sys/class/drm")
+DEV = os.environ.get("OMARCHY_WAIT_GPU_DEV", "/dev/dri")
+PROC = os.environ.get("OMARCHY_WAIT_GPU_PROC", "/proc")
+TIMEOUT = float(os.environ.get("OMARCHY_WAIT_GPU_TIMEOUT", "10"))
+INTERVAL = 0.05
+
+DRM_IOCTL_SET_MASTER = 0x641E  # _IO('d', 0x1e)
+DRM_IOCTL_DROP_MASTER = 0x641F  # _IO('d', 0x1f)
+
+
+def log(msg):
+    print(f"wait-display-gpu: {msg}", flush=True)
+
+
+def display_cards():
+    """Cards with at least one connected output (cardN-<connector>/status)."""
+    try:
+        names = os.listdir(SYSFS)
+    except OSError:
+        return []
+    cards = sorted(n for n in names if n.startswith("card") and n[4:].isdigit())
+    found = []
+    for card in cards:
+        for conn in names:
+            if not conn.startswith(card + "-"):
+                continue
+            try:
+                with open(os.path.join(SYSFS, conn, "status")) as f:
+                    if f.read().strip() == "connected":
+                        found.append(card)
+                        break
+            except OSError:
+                pass
+    return found
+
+
+def driver(card):
+    try:
+        return os.path.basename(os.readlink(os.path.join(SYSFS, card, "device", "driver")))
+    except OSError:
+        return "?"
+
+
+def free(card):
+    """True when the card can be taken (nobody else is master), False when
+    another program holds it, None when it cannot be told (not a DRM node)."""
+    try:
+        fd = os.open(os.path.join(DEV, card), os.O_RDWR | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        try:
+            fcntl.ioctl(fd, DRM_IOCTL_SET_MASTER)
+        except OSError as e:
+            # Another master: EBUSY (EINVAL on older kernels). EACCES/EPERM
+            # (not root) cannot tell.
+            if e.errno in (errno.EBUSY, errno.EINVAL):
+                return False
+            return None
+        try:
+            fcntl.ioctl(fd, DRM_IOCTL_DROP_MASTER)
+        except OSError:
+            pass
+        return True
+    finally:
+        os.close(fd)
+
+
+def holders(card):
+    """Processes with the card open, as name[pid]."""
+    target = os.path.join(DEV, card)
+    out = []
+    try:
+        pids = [p for p in os.listdir(PROC) if p.isdigit()]
+    except OSError:
+        return out
+    for pid in pids:
+        fd_dir = os.path.join(PROC, pid, "fd")
+        try:
+            fds = os.listdir(fd_dir)
+        except OSError:
+            continue
+        for fd in fds:
+            try:
+                if os.readlink(os.path.join(fd_dir, fd)) == target:
+                    with open(os.path.join(PROC, pid, "comm")) as f:
+                        out.append(f"{f.read().strip()}[{pid}]")
+                    break
+            except OSError:
+                continue
+    return out
+
+
+def main():
+    cards = display_cards()
+    if not cards:
+        log("no card has a connected output; nothing to wait for")
+        return
+    start = time.monotonic()
+    pending, checked = {}, []
+    for card in cards:
+        state = free(card)
+        if state is True:
+            checked.append(card)
+        elif state is False:
+            who = holders(card)
+            pending[card] = who
+            log(f"{card} ({driver(card)}) is held by {', '.join(who) or 'an unknown program'}; waiting")
+        elif state is None:
+            log(f"{card} ({driver(card)}): cannot check; not waiting for it")
+    if not pending:
+        if checked:
+            log("display GPUs free: " + ", ".join(f"{c} ({driver(c)})" for c in checked))
+        return
+    while pending and time.monotonic() - start < TIMEOUT:
+        time.sleep(INTERVAL)
+        for card in list(pending):
+            if free(card) is not False:
+                ms = int((time.monotonic() - start) * 1000)
+                log(f"{card} ({driver(card)}) free after {ms} ms")
+                del pending[card]
+    for card in pending:
+        who = holders(card)
+        log(f"{card} ({driver(card)}) still held by {', '.join(who) or 'an unknown program'} "
+            f"after {TIMEOUT:g} s; starting the login screen anyway")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:  # never keep the login screen from starting
+        log(f"error: {e}")
+    sys.exit(0)
