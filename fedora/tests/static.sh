@@ -2132,13 +2132,35 @@ echo "== omarchy update is upstream's omarchy-update with a Fedora overlay =="
 # the overlay applies the system's groups with grubby, refuses when booted into
 # a snapshot (/boot is outside the snapshots), and leaves scratch dirs alone.
 t "omarchy-boot-cmdline applies groups with grubby (fake grubby)" bash fedora/tests/boot-cmdline.sh
+# The GPU memory cap: upstream's migrations run now that omarchy-boot-cmdline
+# reaches GRUB; machines that skipped them get the Fedora migration, new
+# installs get install_gpu_memory, and a snapshot boot defers (75).
+t "GPU memory cap reaches existing machines, new installs, and waits out snapshot boots" bash -c '
+  m=fedora/migrations/1797161747-gpu-memory.sh
+  [ -x "$m" ]
+  rc=0; OMARCHY_BOOT_ROOT_FSTYPE=overlay bash "$m" >/dev/null || rc=$?
+  [ "$rc" = 75 ]
+  grep -q "omarchy-apply-gpu-memory" "$m"
+  grep -q "HOME=\"\$home\"" "$m"
+  grep -q "^  \[ \"\$UPDATE_MODE\" = 1 \] || install_gpu_memory$" fedora/scripts/install.sh
+  . fedora/scripts/lib/upstream-migrations.sh
+  for n in 1794855305 1795354093 1796559010; do
+    [ "$(omarchy_fedora_upstream_migration_decision upstream/migrations/$n.sh)" = run ]
+  done
+'
 t "boot-cmdline-only migrations are reported for review, not silently skipped" bash -c '
-  out=$(bash fedora/scripts/lib/upstream-migrations.sh report upstream/migrations/1794855305.sh)
+  d=$(mktemp -d); trap "rm -rf $d" EXIT; mkdir $d/migrations; : >$d/empty.conf
+  printf "echo \"Set a parameter\"\nsudo omarchy-boot-cmdline set fix foo=1\nsudo omarchy-boot-rebuild\n" >$d/migrations/1.sh
+  printf "echo \"Sync\"\nsudo omarchy-boot-sync sync\n" >$d/migrations/2.sh
+  export OMARCHY_FEDORA_UPSTREAM_MIGRATIONS_CONF=$d/empty.conf
+  out=$(bash fedora/scripts/lib/upstream-migrations.sh report $d/migrations/1.sh)
   [[ $out == review\ * ]]
+  out=$(bash fedora/scripts/lib/upstream-migrations.sh report $d/migrations/2.sh)
+  [[ $out == skip\ * ]]
   out=$(bash fedora/scripts/lib/upstream-migrations.sh report upstream/migrations/1796950673.sh)
   [[ $out == skip\ * ]]
   . fedora/scripts/lib/upstream-migrations.sh
-  [ "$(omarchy_fedora_upstream_migration_decision upstream/migrations/1794855305.sh)" = skip ]
+  [ "$(omarchy_fedora_upstream_migration_decision $d/migrations/1.sh)" = skip ]
 '
 t "overlay covers every pacman step of upstream's update" python3 fedora/scripts/lib/overlay.py check
 t "overlay overrides take their metadata from upstream (a Fedora summary aside)" bash -c '
