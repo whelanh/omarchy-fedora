@@ -1,0 +1,130 @@
+#!/bin/bash
+
+# omarchy:summary=Set, remove or show a named group of kernel command line parameters (applied with grubby on Fedora)
+
+# omarchy-fedora overlay. Upstream writes each group as a drop-in for the boot
+# loader Omarchy manages (Limine or systemd-boot) and leaves the rebuild to
+# omarchy-boot-rebuild. Fedora boots GRUB with BLS entries, which Omarchy does
+# not manage (omarchy-boot-backend says none), so upstream's drop-in reached no
+# kernel: hardware fixes that set parameters marked themselves done and
+# changed nothing.
+#
+# Here the group is still written exactly as upstream writes it on a machine
+# without a managed loader, a Limine drop-in in /etc/limine-entry-tool.d, so
+# `get`, the test seams and the commands that read that file
+# (omarchy-apply-gpu-memory, omarchy-local-ai) keep working. Then the change
+# is applied with grubby --update-kernel=ALL, which edits every BLS entry in
+# /boot/loader/entries, GRUB_CMDLINE_LINUX in /etc/default/grub (what
+# grub-btrfs gives the snapshot entries it generates) and /etc/kernel/cmdline
+# (what kernels installed later get). The change applies at the next boot; no
+# boot image needs rebuilding.
+#
+# Snapshots (snapper, grub-btrfs): /boot is a separate partition, outside the
+# snapshots. Booted into a snapshot, / is a throwaway overlay but /boot is
+# real, so a change would rewrite the real boot entries while the /etc half
+# vanished at the next boot. set and unset refuse there and exit 1, so a
+# migration stays pending until the next normal boot. The snapshot entries
+# grub-btrfs already generated keep the parameters they were made with; new
+# ones get the new GRUB_CMDLINE_LINUX.
+#
+# Only the system's own groups (/etc/limine-entry-tool.d) reach the boot
+# entries. A caller that points OMARCHY_BOOT_LIMINE_DROPINS somewhere else gets
+# upstream's files and nothing more: migrations 1795354093 and 1796559010 work
+# out what omarchy-apply-gpu-memory would set by running it, without root, into
+# a scratch directory.
+#
+# A parameter the group drops is removed unless another group still sets it.
+# grubby cannot tell a parameter the owner added by hand from the group's, so
+# unsetting a group removes its parameters either way.
+
+set -euo pipefail
+
+SYSTEM_DIR=${OMARCHY_BOOT_SYSTEM_DROPINS:-/etc/limine-entry-tool.d}
+LIMINE_DIR=${OMARCHY_BOOT_LIMINE_DROPINS:-$SYSTEM_DIR}
+GRUBBY=${OMARCHY_BOOT_GRUBBY:-grubby}
+PROC_CMDLINE=${OMARCHY_BOOT_PROC_CMDLINE:-/proc/cmdline}
+ROOT_FSTYPE=${OMARCHY_BOOT_ROOT_FSTYPE:-}
+
+usage() {
+  echo "Usage: omarchy-boot-cmdline set NAME PARAMS... | unset NAME | get NAME" >&2
+  exit 2
+}
+
+(($# >= 2)) || usage
+action=$1 name=$2
+shift 2
+[[ $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Invalid group name: $name" >&2; exit 2; }
+
+# The parameters a group's drop-in sets, one line, space separated.
+group_params() {
+  [[ -f $1 ]] || return 0
+  sed -n 's/^KERNEL_CMDLINE\[default\]+="[[:space:]]*\(.*\)"[[:space:]]*$/\1/p' "$1" | paste -sd' ' -
+}
+
+# Booted into a snapper snapshot (grub-btrfs): the subvolume in the kernel
+# command line (as upstream's omarchy-snapshot reads it), or the overlay
+# grub-btrfs puts over a read-only snapshot.
+booted_into_snapshot() {
+  local fstype=$ROOT_FSTYPE
+  [[ -n $fstype ]] || fstype=$(findmnt -no FSTYPE / 2>/dev/null || true)
+  [[ $fstype == overlay ]] && return 0
+  grep -qE 'rootflags=[^ ]*subvol=[^ ,]*/\.snapshots/[0-9]+/snapshot' "$PROC_CMDLINE" 2>/dev/null
+}
+
+# Applies old -> new for this group to the boot entries with grubby.
+apply() {
+  local old=$1 new=$2 p f other=" " remove=() add=()
+  [[ $(realpath -m -- "$LIMINE_DIR") == "$(realpath -m -- "$SYSTEM_DIR")" ]] || return 0
+  for f in "$LIMINE_DIR"/*.conf; do
+    [[ -f $f && $f != "$LIMINE_DIR/$name.conf" ]] || continue
+    other+="$(group_params "$f") "
+  done
+  for p in $old; do
+    [[ " $new " == *" $p "* || $other == *" $p "* ]] || remove+=("$p")
+  done
+  for p in $new; do
+    add+=("$p")
+  done
+  ((${#remove[@]} + ${#add[@]})) || return 0
+  if booted_into_snapshot; then
+    # Setting a group to what it already is changes nothing to refuse.
+    [[ $old == "$new" ]] && return 0
+    echo "Booted into a snapshot: not changing the kernel command line ($name). Boot normally and run this again." >&2
+    exit 1
+  fi
+  command -v "$GRUBBY" >/dev/null 2>&1 || { echo "grubby is not installed: cannot change the kernel command line" >&2; exit 1; }
+  local args=(--update-kernel=ALL)
+  ((${#remove[@]})) && args+=("--remove-args=${remove[*]}")
+  ((${#add[@]})) && args+=("--args=${add[*]}")
+  "$GRUBBY" "${args[@]}"
+}
+
+drop_in=$LIMINE_DIR/$name.conf
+
+case $action in
+set)
+  (($#)) || usage
+  params="$*"
+  [[ $params != *'"'* && $params != *$'\n'* ]] || { echo "Parameters cannot contain quotes or newlines" >&2; exit 2; }
+  # apply runs before the drop-in is written, so a refusal or a grubby
+  # failure leaves the group as it was.
+  apply "$(group_params "$drop_in")" "$params"
+  mkdir -p "$LIMINE_DIR"
+  printf 'KERNEL_CMDLINE[default]+=" %s"\n' "$params" >"$drop_in.new"
+  mv -f "$drop_in.new" "$drop_in"
+  ;;
+unset)
+  (($# == 0)) || usage
+  apply "$(group_params "$drop_in")" ""
+  rm -f "$drop_in"
+  ;;
+get)
+  (($# == 0)) || usage
+  if [[ -f $drop_in ]]; then
+    group_params "$drop_in"
+  fi
+  ;;
+*)
+  usage
+  ;;
+esac
