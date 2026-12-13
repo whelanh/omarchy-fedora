@@ -2196,6 +2196,36 @@ t "rerun-upstream-migrations: every listed migration exists and is run" bash -c 
   ! grep -vE "^[[:space:]]*(#|\$)" $m | grep -E "rm |rm$" | grep -v "rm -f -- \"\$state/\$name\""
 '
 
+# fedora/migrations/1797180000-rerun-deferring-migrations.sh does the same for
+# the exit-75 backlog. Two of its migrations are newer than Stable, so only the
+# Edge tree must have each; every one must be run, and every file a run
+# migration waits for must be one install.sh installs from both trees.
+t "rerun-deferring-migrations: every listed migration exists in Edge and is run" bash -c '
+  set -e
+  m=fedora/migrations/1797180000-rerun-deferring-migrations.sh
+  [ -x $m ]
+  names=$(sed -n "/^rerun=(/,/^)/p" $m | grep -oE "[0-9]{10}\.sh")
+  [ "$(echo "$names" | wc -l)" = 20 ]
+  . fedora/scripts/lib/upstream-migrations.sh
+  for n in $names; do
+    [ -f upstream/migrations/$n ]
+    [ "$(omarchy_fedora_upstream_migration_decision upstream/migrations/$n)" = run ]
+  done
+  ! grep -vE "^[[:space:]]*(#|\$)" $m | grep -E "rm |rm$" | grep -v "rm -f -- \"\$state/\$name\""
+  for t in upstream upstream-stable; do
+    for f in etc/systemd/user/session.slice.d/10-omarchy.conf etc/systemd/user/app-models.slice \
+      etc/systemd/logind.conf.d/30-lid-external-power.conf etc/tmpfiles.d/omarchy-intel-hwp-boost.conf \
+      etc/tmpfiles.d/omarchy-power-profiles.conf etc/sysctl.d/99-omarchy-nmi-watchdog.conf \
+      etc/intel_lpmd/omarchy-mtl.xml etc/systemd/system/user@.service.d/20-omarchy-memory.conf \
+      etc/sysctl.d/99-omarchy-desktop.conf etc/tmpfiles.d/omarchy-thp.conf \
+      etc/udev/rules.d/60-omarchy-nvme-tuning.rules default/systemd/user/omarchy-clock-resync.timer \
+      default/systemd/system/omarchy-mt7925-bluetooth-shutdown.service default/udev/shure-mv7plus.rules \
+      config/cliamp/config.toml; do
+      [ -f $t/$f ] || { echo "missing $t/$f"; exit 1; }
+    done
+  done
+'
+
 t "GPU memory cap reaches existing machines, new installs, and waits out snapshot boots" bash -c '
   m=fedora/migrations/1797161747-gpu-memory.sh
   [ -x "$m" ]
