@@ -46,11 +46,12 @@ Read the PR body and its file list:
 gh pr view <n> -R whelanh/omarchy-fedora --json body,files,statusCheckRollup
 ```
 
-The body reports four things:
+The body reports five things:
 - the classification;
 - the overlay check ("every pacman step of upstream's update is covered");
 - **new upstream migrations**, with their run/skip/review decision;
-- **new upstream `etc/` files**, with their verdict.
+- **new upstream `etc/` files**, with their verdict;
+- **new hardware leaves** in `install/hardware/all.sh`, with their verdict.
 
 ### New `etc/` files
 
@@ -58,6 +59,15 @@ The body reports four things:
 - `unlisted` needs a line.
 - For an `install`, check that what the file names exists on Fedora. Example: a sudoers rule's binary path. `/usr/sbin` is a symlink to `bin` on Fedora 42 and later, so `/usr/bin/iw` exists.
 - See the maintenance skill's `etc/` section.
+
+### New hardware leaves
+
+Upstream's per-machine fixes. A leaf upstream marks aarch64 needs nothing. Any other leaf shows as `unlisted` and needs a line in `fedora/mappings/upstream-hardware.conf`:
+- `run` when it works on Fedora: its packages resolve through `menu-packages.conf` (check them as for migrations, below), and its files and boot parameters have Fedora equivalents;
+- `first-install` for a default rather than a fix;
+- `skip`, with the reason, otherwise.
+
+New machines get a `run` leaf from install.sh. Existing ones get it only through upstream's own migration for it. That migration usually just sources the leaf, so when the leaf is `run`, add a `run` line for the migration as well.
 
 ### New migrations
 

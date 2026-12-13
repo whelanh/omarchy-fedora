@@ -744,19 +744,23 @@ packages:
     package: null
     source: unavailable
     note: the i965 VA-API driver (GM45 to Haswell) is only in RPM Fusion free, not Fedora
-  linux-firmware-marvell: { package: linux-firmware-marvell, source: fedora }
+  linux-firmware-marvell:
+    package: linux-firmware
+    source: substitute
+    note: Fedora keeps the Marvell Wi-Fi firmware in linux-firmware
   libvpl:                { package: libvpl, source: fedora }
   thermald:              { package: thermald, source: fedora }
   qmk-hid:
-    package: qmk-hid
-    source: fedora
+    package: null
+    source: unavailable
+    note: not packaged for Fedora (upstream/install/hardware/framework16.sh is skipped)
   vulkan-intel:
-    package: mesa-vulkan-drivers-intel
-    source: fedora
-    note: Fedora ships Vulkan drivers in mesa-vulkan-drivers-*
+    package: mesa-vulkan-drivers
+    source: substitute
+    note: Fedora ships every Mesa Vulkan driver in mesa-vulkan-drivers
   vulkan-radeon:
-    package: mesa-vulkan-drivers-amd
-    source: fedora
+    package: mesa-vulkan-drivers
+    source: substitute
   amdsmi:                { package: amdsmi, source: fedora, note: AMD SMI library for ROCm; upstream lists it with the AMD GPU extras }
   rocminfo:              { package: rocminfo, source: fedora }
   rocm-smi-lib:

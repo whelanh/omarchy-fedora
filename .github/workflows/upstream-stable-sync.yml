@@ -132,6 +132,21 @@ jobs:
             else
               echo 'None.'
             fi
+            echo
+            echo '### New upstream hardware leaves (install/hardware/all.sh)'
+            echo
+            mapfile -t hw_new < <(comm -13 \
+              <(git show "$BASE:upstream-stable/install/hardware/all.sh" 2>/dev/null | grep -oE 'hardware/[^"]+\.sh' | sort -u) \
+              <(grep -oE 'hardware/[^"]+\.sh' upstream-stable/install/hardware/all.sh | sort -u))
+            if (( ${#hw_new[@]} )); then
+              echo 'Each one that is not aarch64 needs a verdict in `fedora/mappings/upstream-hardware.conf` (`unlisted` fails the static tests):'
+              echo
+              echo '```'
+              bash fedora/scripts/lib/upstream-hardware.sh list upstream-stable/install | grep -F -f <(printf '%s\n' "${hw_new[@]}")
+              echo '```'
+            else
+              echo 'None.'
+            fi
             echo 'NOTES_EOF'
           } >> "$GITHUB_OUTPUT"
 
