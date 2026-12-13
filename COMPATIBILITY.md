@@ -117,7 +117,7 @@ definition, as Google ships no `.repo`), swap `chromium` for
 only for machines without Chrome.
 
 ### First-party Omarchy binaries (FIRST_PARTY, COPR `whelanh/omarchy`)
-44 Omarchy packages (`aether`, `cliamp`, `disktree-bin`, `fantasi`,
+48 Omarchy packages (`aether`, `antigravity-cli`, `claude-code`, `cliamp`, `disktree-bin`, `fantasi`,
 `flowtunes`, `gliff`, `herdr`, `hype`, `hyprland-preview-share-picker`,
 `maplemono-nf-cn-basic`, `monologue`, `omacalc`, `omacut`, `omapresent`,
 `omaview`, `omarchy-boot-secure`, `omarchy-emacs`,
@@ -125,7 +125,7 @@ only for machines without Chrome.
 `omarchy-screensaver`, `omarchy-speedtest`, `omarchy-splashd`, `omarchy-themes-backgrounds`, `omarchy-themes-intros`,
 `omarchy-themes-loops`,
 `omarchy-tiny-background`, `omarchy-tiny-launcher`, `omarchy-tiny-status`,
-`omawrite`, `omasnap`, `openai-codex-desktop`, `owe`, `owe-lockfeed`,
+`omawrite`, `omasnap`, `openai-codex`, `openai-codex-desktop`, `opencode`, `owe`, `owe-lockfeed`,
 `omarchy-pi-coding-agent`, `plain`, `playwright-cli`,
 `qtengine`, `signed`, `ssh-tpm-agent`, `superwhisper-bin`, `tobi-try → try`, `ttfx`,
 `voxtype-bin`) are

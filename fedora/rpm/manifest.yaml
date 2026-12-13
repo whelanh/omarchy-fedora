@@ -29,6 +29,28 @@ packages:
     status: verified
     version: 5.0.0
     note: Repack of aether-linux-amd64; desktop + aether:// url-handler + icons. Container-built OK.
+  antigravity-cli:
+    repo: https://github.com/google-antigravity/antigravity-cli
+    language: binary
+    build: repack-release (vendor binary)
+    binary: agy
+    license: LicenseRef-proprietary
+    deps: [glibc]
+    status: verified
+    version: 1.5.30
+    omarchy_pkg: antigravity-cli
+    note: Google Antigravity CLI. Upstream moved the coding agents from mise to packages (1795441383); the installed binary is agy, not antigravity, which the desktop app owns. Installed on demand from Install > AI > CLI and by that migration for a user who had agy through mise. Version follows Omarchy's PKGBUILD.
+  claude-code:
+    repo: https://code.claude.com
+    language: binary
+    build: repack-release (Bun standalone binary, checked against the OpenPGP-signed release manifest)
+    binary: claude
+    license: LicenseRef-proprietary
+    deps: [glibc]
+    status: verified
+    version: 2.1.346
+    omarchy_pkg: claude-code
+    note: Claude Code. Upstream moved the coding agents from mise to packages (1795441383). /usr/bin/claude is upstream's wrapper that turns off Claude Code's own updater. Strip disabled (appended JavaScript). Installed on demand from Install > AI > CLI and by that migration for a user who had claude through mise. Version follows Omarchy's PKGBUILD (Anthropic publishes no GitHub release).
   cliamp:
     repo: https://github.com/bjarneo/cliamp
     language: go
@@ -231,6 +253,28 @@ packages:
     status: verified
     version: 1.10.1
     note: Omarchy Emacs integration (theme/font sync) behind the SUPER+SPACE Install > Editor > Emacs row; installs /usr/bin/omarchy-* helpers + /usr/share/omarchy-emacs. Opt-in, not in the default install set. Container-built OK.
+  openai-codex:
+    repo: https://github.com/openai/codex
+    language: binary
+    build: repack-release (upstream's standalone musl package)
+    binary: codex
+    license: Apache-2.0
+    deps: [glibc]
+    status: verified
+    version: 0.177.4
+    omarchy_pkg: openai-codex
+    note: OpenAI Codex CLI, unpacked into /usr/lib/openai-codex with its sandbox, ripgrep and voice runtime (bundled libraries kept out of Provides/Requires). Upstream moved the coding agents from mise to packages (1795441383). Installed on demand from Install > AI > CLI and by that migration for a user who had codex through mise. Version follows Omarchy's PKGBUILD (upstream's tags are rust-v*).
+  opencode:
+    repo: https://github.com/anomalyco/opencode
+    language: binary
+    build: repack-release (Bun standalone binary, baseline x86_64 build)
+    binary: opencode
+    license: MIT
+    deps: [glibc, ripgrep]
+    status: verified
+    version: 2.5.1
+    omarchy_pkg: opencode
+    note: opencode CLI only (Arch's split opencode-desktop is not packaged). Upstream moved the coding agents from mise to packages (1795441383). Strip disabled (appended JavaScript). Installed on demand from Install > AI > CLI and by that migration for a user who had opencode through mise. Version follows Omarchy's PKGBUILD.
   voxtype-bin:
     repo: https://github.com/peteonrails/voxtype
     language: rust

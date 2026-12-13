@@ -753,6 +753,10 @@ packages:
     package: python3-pyyaml
     source: substitute
     note: Fedora package name (upstream migration 1795799308 adds it for udiskie YAML configs)
+  github-cli:
+    package: gh
+    source: substitute
+    note: Fedora package name (upstream migration 1795441383 and Install > Git add it when gh was in use through mise)
   thermald:              { package: thermald, source: fedora }
   qmk-hid:
     package: null

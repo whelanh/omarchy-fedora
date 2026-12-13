@@ -373,8 +373,9 @@ omarchy_fedora_install_applications() {
 # cards and checkmate are retired: in 64c0b627c upstream replaced those desktop
 # apps with games inside Game Vibes and dropped them from omarchy-base.packages,
 # so their RPMs are gone and retired-packages.conf prunes them.
-# omarchy-emacs, openai-codex-desktop and voxtype-bin are published in the same
-# COPR but installed on demand; elsewhen, openai-codex-bin and tensaku retired
+# omarchy-emacs, openai-codex-desktop, voxtype-bin and the coding agents
+# (antigravity-cli, claude-code, openai-codex, opencode) are published in the
+# same COPR but installed on demand; elsewhen, openai-codex-bin and tensaku retired
 # upstream, pruned via retired-packages.conf.
 # Requires the COPR enabled (install.sh does this in install_repos). They are
 # `source: copr` in packages.yaml; resolve.py --copr whelanh/omarchy emits the
