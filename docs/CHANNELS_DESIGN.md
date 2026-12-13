@@ -79,7 +79,7 @@ same code, which the layer already handles. CI enforces it (section 6).
 
 ## 2. The packages
 
-Both live in `whelanh/omarchy` beside the 44 first-party apps. Every current
+Both live in `whelanh/omarchy` beside the 48 first-party apps. Every current
 user already has that COPR enabled.
 
 | Package | Built from | Chroots |
@@ -234,7 +234,7 @@ the chroots per package:
 - a change under `upstream-stable/` or `fedora/` rebuilds Stable.
 
 A Fedora fix therefore ships to both channels from one merge. `auto-update.sh`
-and the 44 first-party app specs are untouched.
+and the 48 first-party app specs are untouched.
 
 As built (stage 3): `copr-edge.yml` and `copr-stable.yml` hold only the path
 triggers and call `copr-publish.yml`. Stable passes `exclude_chroots:

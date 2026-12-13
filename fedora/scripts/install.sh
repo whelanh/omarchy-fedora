@@ -301,9 +301,9 @@ install_repos() {
   # ttfx) live in the whelanh/omarchy COPR (see fedora/rpm/copr/README.md) and
   # are installed by default. cards and checkmate
   # are retired (upstream replaced them with games inside Game Vibes, 64c0b627c),
-  # and omarchy-emacs, openai-codex-desktop and
-  # voxtype-bin are published there too, but installed
-  # on demand from Omarchy's Install menu. The retired elsewhen, openai-codex-bin
+  # and omarchy-emacs, openai-codex-desktop, voxtype-bin and the coding agents
+  # (antigravity-cli, claude-code, openai-codex, opencode) are published there
+  # too, but installed on demand from Omarchy's Install menu. The retired elsewhen, openai-codex-bin
   # and tensaku RPMs are excluded via retired-packages.conf (upstream moved
   # Elsewhen in-tree, the Codex CLI to mise, and screenshots to omasnap).
   if [ "$INSTALL_FIRSTPARTY" = 1 ]; then
@@ -745,8 +745,8 @@ install_omarchy_tree() {
        "fedora/rpm/copr/README.md). cards and checkmate are retired: upstream" \
        "moved those games into Game Vibes as web pages (64c0b627c), so their" \
        "RPMs are no longer built and omarchy update removes them if present." \
-       "omarchy-emacs, openai-codex-desktop and" \
-       "voxtype-bin are also published there for on-demand install from the" \
+       "omarchy-emacs, openai-codex-desktop, voxtype-bin and the coding agents" \
+       "(antigravity-cli, claude-code, openai-codex, opencode) are also published there for on-demand install from the" \
        "menu. The retired elsewhen, openai-codex-bin and tensaku RPMs are no" \
        "longer installed (upstream moved Elsewhen in-tree, the Codex CLI to" \
        "mise, and screenshots to omasnap)."

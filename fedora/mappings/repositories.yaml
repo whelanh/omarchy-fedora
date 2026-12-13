@@ -142,6 +142,8 @@ repositories:
     mandatory: false
     packages:
       - aether
+      - antigravity-cli
+      - claude-code
       - cliamp
       - disktree-bin
       - fantasi
@@ -171,7 +173,9 @@ repositories:
       - omarchy-tiny-status
       - omasnap
       - omawrite
+      - openai-codex
       - openai-codex-desktop
+      - opencode
       - owe
       - owe-lockfeed
       - omarchy-pi-coding-agent

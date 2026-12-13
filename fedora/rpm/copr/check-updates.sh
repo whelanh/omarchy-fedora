@@ -304,7 +304,7 @@ import glob, os, re, sys, urllib.request
 rpm_dir = sys.argv[1]
 # Source URLs that pin a file inside omacom/omarchy-pkgs at a commit SHA.
 PIN_RE = re.compile(
-    r"raw\.githubusercontent\.com/omacom/omarchy-pkgs/([0-9a-f]{7,40})/pkgbuilds/([^/]+)/([^/\s#]+)")
+    r"raw\.githubusercontent\.com/omacom/omarchy-pkgs/([0-9a-f]{7,40})/pkgbuilds/([^/]+)/([^\s#]+)")
 
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "omarchy-fedora-check"})

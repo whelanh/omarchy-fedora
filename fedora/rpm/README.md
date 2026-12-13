@@ -51,6 +51,8 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | Package | Repo | Build | License | Status |
 |---------|------|-------|---------|--------|
 | aether | omacom/aether | prebuilt-repack | MIT | verified |
+| antigravity-cli | google-antigravity/antigravity-cli | repack-release (vendor binary, installed as agy) | LicenseRef-proprietary | verified |
+| claude-code | code.claude.com | repack-release (Bun binary, signed manifest) | LicenseRef-proprietary | verified |
 | cliamp | bjarneo/cliamp | prebuilt-repack | MIT | verified |
 | flowtunes | omacom/flowtunes | Qt6 / CMake | MIT | verified |
 | disktree-bin | tobi/disktree | prebuilt-repack | MIT | verified |
@@ -77,7 +79,9 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | omarchy-tiny-status | omacom/omarchy-tiny-status | make (C, Wayland) | MIT | verified |
 | omasnap | tobi/omasnap | cmake (Qt6, source) | MIT | verified |
 | omaview | omacom/omaview | Qt6 / CMake | MIT | verified |
+| openai-codex | openai/codex | repack-release (standalone musl package) | Apache-2.0 | verified |
 | openai-codex-desktop | chatgpt.com/codex | Debian .deb repack | LicenseRef-proprietary | verified |
+| opencode | anomalyco/opencode | repack-release (Bun binary, baseline build) | MIT | verified |
 | signed | omacom/signed | Qt6 / CMake | MIT | verified |
 | owe | omacom/owe | meson (C) | MIT | verified |
 | omarchy-pi-coding-agent | earendil-works/pi | repack-tarball | MIT | verified |

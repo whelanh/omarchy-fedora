@@ -1,6 +1,6 @@
 # whelanh/omarchy COPR publishing
 
-This directory holds the tooling that publishes the 44 first-party Omarchy
+This directory holds the tooling that publishes the 48 first-party Omarchy
 RPMs (specs in `fedora/rpm/<pkg>/`) to the **`whelanh/omarchy`** COPR, so a
 stock Fedora install gets them with a plain `dnf install` — no local builds.
 
@@ -13,9 +13,9 @@ secret (the whole `~/.config/copr` file); when COPR rejects the token, renew
 it at https://copr.fedorainfracloud.org/api/ and run
 `gh secret set COPR_API_TOKEN -R whelanh/omarchy-fedora < ~/.config/copr`.
 
-## The 44 packages
+## The 48 packages
 
-aether, cliamp, disktree-bin, fantasi, flowtunes, gliff, herdr, hype,
+aether, antigravity-cli, claude-code, cliamp, disktree-bin, fantasi, flowtunes, gliff, herdr, hype,
 hyprland-preview-share-picker, maplemono-nf-cn-basic, monologue, omacalc,
 omacut, omapresent, omaview,
 omarchy-boot-secure, omarchy-emacs, omarchy-hyprland-titlebars,
@@ -25,14 +25,15 @@ omarchy-themes-backgrounds,
 omarchy-themes-intros, omarchy-themes-loops,
 omarchy-tiny-background, omarchy-tiny-launcher, omarchy-tiny-status,
 omawrite,
-omasnap, openai-codex-desktop, owe,
+omasnap, openai-codex, openai-codex-desktop, opencode, owe,
 owe-lockfeed, omarchy-pi-coding-agent, plain, playwright-cli, qtengine, signed, ssh-tpm-agent, superwhisper-bin,
 try (tobi-try), ttfx,
 voxtype-bin. All are `status: verified` in
 `fedora/rpm/manifest.yaml` and built green end-to-end on `fedora:rawhide`
 via `fedora/rpm/build-rpm-in-ci.sh`. (`elsewhen` and `openai-codex-bin` are
 `status: retired`: upstream moved Elsewhen in-tree as `omarchy.elsewhen`, and
-installs the Codex CLI through mise rather than pacman, so neither is built or
+installed the Codex CLI through mise when it was retired (the CLI is now
+`openai-codex`, which Obsoletes it), so neither is built or
 published; their specs are kept only for the migrations that clean existing
 machines. `tensaku` is retired too: upstream replaced it with `omasnap`, so its
 spec and manifest entry are gone and `delete-retired.sh` drops the COPR copy.
@@ -43,7 +44,8 @@ entries are gone and the COPR copies are pruned.)
 > `omapresent` is the successor to `hype`; upstream still lists `hype` in
 > `omarchy-base.packages`, so both are published for now.
 
-> `omarchy-emacs`, `voxtype-bin` and `openai-codex-desktop`
+> `omarchy-emacs`, `voxtype-bin`, `openai-codex-desktop` and the coding
+> agents `claude-code`, `openai-codex`, `opencode` and `antigravity-cli`
 > are published in the COPR but installed **on demand** (from the SUPER+SPACE
 > Install menu), not by the default first-party set.
 

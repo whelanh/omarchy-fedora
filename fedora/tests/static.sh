@@ -2226,6 +2226,53 @@ t "rerun-deferring-migrations: every listed migration exists in Edge and is run"
   done
 '
 
+# Upstream moved the coding agents from mise to packages. The four the port's
+# mise setup installed are COPR packages, named as omarchy-install-ai-cli
+# --package names them, so 1795441383 and Install > AI > CLI find them; gh comes
+# from Fedora through the github-cli map line. The marker removal reruns the
+# three migrations only for users whose mise agents all have a package.
+t "coding agents: the four COPR packages are what upstream installs, tracked by its PKGBUILDs" bash -c '
+  set -e
+  for agent in claude codex opencode agy; do
+    pkg=$(bash upstream/bin/omarchy-install-ai-cli --package $agent)
+    [ -f fedora/rpm/$pkg/$pkg.spec ] || { echo "no spec for $pkg"; exit 1; }
+    python3 -c "import yaml,sys; m=yaml.safe_load(open(\"fedora/rpm/manifest.yaml\"))[\"packages\"][sys.argv[1]]; assert m[\"status\"]==\"verified\" and m[\"omarchy_pkg\"]==sys.argv[1], m" $pkg
+    grep -qxF "      - $pkg" fedora/mappings/repositories.yaml
+  done
+  grep -q "gpgverify" fedora/rpm/claude-code/claude-code.spec
+  grep -q "checksum" fedora/rpm/claude-code/claude-code.spec
+  grep -q "__requires_exclude_from ^%{_prefix}/lib/openai-codex/" fedora/rpm/openai-codex/openai-codex.spec
+  grep -qxF "github-cli|fedora|gh||||" fedora/mappings/menu-packages.conf
+'
+t "agents-as-packages: reruns the three agent migrations only where every mise agent is packaged" bash -c '
+  set -e
+  m=fedora/migrations/1797190000-agents-as-packages.sh
+  [ -x $m ]
+  . fedora/scripts/lib/upstream-migrations.sh
+  for n in 1791382872 1792504295 1795441383; do
+    [ -f upstream/migrations/$n.sh ] && [ -f upstream-stable/migrations/$n.sh ]
+    [ "$(omarchy_fedora_upstream_migration_decision upstream/migrations/$n.sh)" = run ]
+    grep -q "$n.sh" $m
+  done
+  # Every agent 1795441383 converts is listed, and each one the gate lets
+  # through has a package here.
+  for tool in $(sed -n "/^while read -r tool agent; do/,/^EOF/p" upstream/migrations/1795441383.sh | grep -E "^[a-z:@/-]+ [a-z-]+$" | cut -d" " -f1); do
+    grep -qE "(^|[ (])$tool( |$)" <(sed -n "/^converted=(/,/^)/p" $m) || { echo "unlisted $tool"; exit 1; }
+  done
+  packaged=$(sed -n "s/^packaged=\"\(.*\)\"$/\1/p" $m)
+  for tool in $packaged; do
+    case $tool in
+      gh) grep -qxF "github-cli|fedora|gh||||" fedora/mappings/menu-packages.conf ;;
+      antigravity-cli) [ -f fedora/rpm/antigravity-cli/antigravity-cli.spec ] ;;
+      claude) [ -f fedora/rpm/claude-code/claude-code.spec ] ;;
+      codex) [ -f fedora/rpm/openai-codex/openai-codex.spec ] ;;
+      opencode) [ -f fedora/rpm/opencode/opencode.spec ] ;;
+      *) echo "unexpected $tool"; exit 1 ;;
+    esac
+  done
+  ! grep -vE "^[[:space:]]*(#|\$)" $m | grep -E "rm |rm$" | grep -v "rm -f -- \"\$state/\$name\""
+'
+
 t "GPU memory cap reaches existing machines, new installs, and waits out snapshot boots" bash -c '
   m=fedora/migrations/1797161747-gpu-memory.sh
   [ -x "$m" ]
