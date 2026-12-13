@@ -1505,6 +1505,20 @@ omarchy_kms_modules_for() {
 # Write the per-machine early-KMS drop-in. Re-detected on every install and
 # update, so a GPU swap corrects itself; the file is only rewritten when the
 # driver set changes, which is what triggers the initramfs rebuild.
+# Let an integrated AMD or Intel GPU map all of RAM but 8 GiB, as upstream's
+# installer does (install/hardware/gpu-memory.sh): upstream's
+# omarchy-apply-gpu-memory decides, and the overlay's omarchy-boot-cmdline
+# applies the kernel parameter with grubby. First install only; existing
+# machines get it from fedora/migrations/1797161747-gpu-memory.sh. Runs after
+# the overlay and the omarchy-* commands are in /usr/share/omarchy/bin.
+install_gpu_memory() {
+  local bin=/usr/share/omarchy/bin sudo_cmd=()
+  [ -x "$bin/omarchy-apply-gpu-memory" ] || return 0
+  (( EUID == 0 )) || sudo_cmd=(sudo)
+  "${sudo_cmd[@]}" env PATH="$bin:$PATH" "$bin/omarchy-apply-gpu-memory" \
+    || warn "could not raise the GPU memory cap (omarchy-apply-gpu-memory)"
+}
+
 install_omarchy_kms_drivers() {
   local conf=/etc/dracut.conf.d/60-omarchy-kms.conf
   local -a modules=()
@@ -1902,6 +1916,7 @@ main() {
   configure_sddm_login
   [ "$PACKAGED" = 1 ] || install_omarchy_update_overlay
   [ "$PACKAGED" = 1 ] || install_omarchy_bin
+  [ "$UPDATE_MODE" = 1 ] || install_gpu_memory
   install_omarchy_lock_pam
   [ "$PACKAGED" = 1 ] || install_omarchy_pkg_shims
   install_uwsm_app_shim
