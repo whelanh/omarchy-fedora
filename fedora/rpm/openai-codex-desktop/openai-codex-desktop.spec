@@ -16,7 +16,7 @@
 %global __requires_exclude_from ^/usr/lib/chatgpt/.*$
 
 Name:           openai-codex-desktop
-Version:        26.1209.32027
+Version:        26.1209.41427
 Release:        1%{?dist}
 Summary:        Official ChatGPT desktop app with Codex
 
@@ -111,6 +111,9 @@ fi
 %{_datadir}/swcatalog/xml/com.openai.chatgpt.xml
 
 %changelog
+* Sun Dec 13 2026 whelanh <brickhousedevelopers@gmail.com> - 26.1209.41427-1
+- Automatic update to upstream v26.1209.41427
+
 * Sat Dec 12 2026 whelanh <brickhousedevelopers@gmail.com> - 26.1209.32027-1
 - Automatic update to upstream v26.1209.32027
 
