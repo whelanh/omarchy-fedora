@@ -214,7 +214,7 @@ open as `file://` web apps.
 
 | Package | Version | Notes |
 |---------|---------|-------|
-| aether | v4.33.0 | Go/Wails, repacked release binary |
+| aether | v5.0.0 | Go/Wails, repacked release binary |
 | cliamp | v2.5.0 | Go/CGO, repacked release binary |
 | disktree-bin | v0.11.0 | Rust/GPUI disk-usage treemap; repacked release, Provides disktree |
 | fantasi | v0.3.4 | Qt6/CMake local image model app |
@@ -245,7 +245,7 @@ open as `file://` web apps.
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1209.32027 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| openai-codex-desktop | v26.1209.41427 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.21 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.21 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.10.0 | Bun standalone binary, repacked from the upstream release |
