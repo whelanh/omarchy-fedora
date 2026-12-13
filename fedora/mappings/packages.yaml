@@ -749,6 +749,10 @@ packages:
     source: substitute
     note: Fedora keeps the Marvell Wi-Fi firmware in linux-firmware
   libvpl:                { package: libvpl, source: fedora }
+  python-yaml:
+    package: python3-pyyaml
+    source: substitute
+    note: Fedora package name (upstream migration 1795799308 adds it for udiskie YAML configs)
   thermald:              { package: thermald, source: fedora }
   qmk-hid:
     package: null

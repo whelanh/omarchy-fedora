@@ -2177,6 +2177,25 @@ L
   awk "/install_omarchy_pkg_shims\$/ {s=1} s && /\|\| install_hardware\$/ {f=1} END {exit !f}" fedora/scripts/install.sh
 '
 
+# fedora/migrations/1797175000-rerun-upstream-migrations.sh removes the done
+# markers of upstream migrations Fedora used to skip, so omarchy-migrate runs
+# them: each must exist in both vendored trees and be decided run, or the
+# marker removal would do nothing (or run something Fedora skips). It only
+# touches users' migration state, and a user with no state is left alone.
+t "rerun-upstream-migrations: every listed migration exists and is run" bash -c '
+  set -e
+  m=fedora/migrations/1797175000-rerun-upstream-migrations.sh
+  [ -x $m ]
+  names=$(sed -n "/^rerun=(/,/^)/p" $m | grep -oE "[0-9]{10}\.sh")
+  [ "$(echo "$names" | wc -l)" = 11 ]
+  . fedora/scripts/lib/upstream-migrations.sh
+  for n in $names; do
+    [ -f upstream/migrations/$n ] && [ -f upstream-stable/migrations/$n ]
+    [ "$(omarchy_fedora_upstream_migration_decision upstream/migrations/$n)" = run ]
+  done
+  ! grep -vE "^[[:space:]]*(#|\$)" $m | grep -E "rm |rm$" | grep -v "rm -f -- \"\$state/\$name\""
+'
+
 t "GPU memory cap reaches existing machines, new installs, and waits out snapshot boots" bash -c '
   m=fedora/migrations/1797161747-gpu-memory.sh
   [ -x "$m" ]
