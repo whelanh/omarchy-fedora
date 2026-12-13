@@ -2128,6 +2128,18 @@ assert 'OMARCHY_FEDORA_UPDATE_UPSTREAM:-0' in src, 'live pull must be opt-in'
 "
 
 echo "== omarchy update is upstream's omarchy-update with a Fedora overlay =="
+# Fedora boots GRUB/BLS, which upstream's omarchy-boot-cmdline never reached:
+# the overlay applies the system's groups with grubby, refuses when booted into
+# a snapshot (/boot is outside the snapshots), and leaves scratch dirs alone.
+t "omarchy-boot-cmdline applies groups with grubby (fake grubby)" bash fedora/tests/boot-cmdline.sh
+t "boot-cmdline-only migrations are reported for review, not silently skipped" bash -c '
+  out=$(bash fedora/scripts/lib/upstream-migrations.sh report upstream/migrations/1794855305.sh)
+  [[ $out == review\ * ]]
+  out=$(bash fedora/scripts/lib/upstream-migrations.sh report upstream/migrations/1796950673.sh)
+  [[ $out == skip\ * ]]
+  . fedora/scripts/lib/upstream-migrations.sh
+  [ "$(omarchy_fedora_upstream_migration_decision upstream/migrations/1794855305.sh)" = skip ]
+'
 t "overlay covers every pacman step of upstream's update" python3 fedora/scripts/lib/overlay.py check
 t "overlay overrides take their metadata from upstream (a Fedora summary aside)" bash -c '
   set -e

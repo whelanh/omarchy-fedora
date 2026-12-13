@@ -68,9 +68,17 @@ OMARCHY_FEDORA_ARCH_COMMAND_RE='pacman|paccache|makepkg|\byay\b|\bparu\b|arch-ch
 # the Fedora overlay replaces or rewrites them, install.sh shims them, or
 # (omarchy-migrate) the mention is a wait on pacman's lock file that is never
 # there.
+#
+# omarchy-boot-rebuild rebuilds Limine or systemd-boot images; with neither
+# managed on Fedora it does nothing and succeeds, and a kernel parameter set
+# through the overlay's omarchy-boot-cmdline (grubby) needs no rebuild. It is
+# harmless, not proof that a migration works: one that relies on it to rebuild
+# an initramfs still needs a person's review. omarchy-apply-gpu-memory
+# mentions Limine only as its drop-in's default path, which it writes through
+# omarchy-boot-cmdline.
 _omarchy_fedora_command_is_fedora_safe() {
   case "$1" in
-    omarchy-migrate|omarchy-pkg-*) return 0 ;;
+    omarchy-migrate|omarchy-pkg-*|omarchy-boot-rebuild|omarchy-apply-gpu-memory) return 0 ;;
   esac
   [ -e "$_UPSTREAM_MIG_LIB_DIR/../../overlay/bin/$1" ] \
     || grep -q "^    \"$1\":" "$_UPSTREAM_MIG_LIB_DIR/../../overlay/rewrites.py"
@@ -95,6 +103,28 @@ omarchy_fedora_upstream_migration_indirect() {
     [ -f "$other" ] && grep -qE "$OMARCHY_FEDORA_ARCH_MIGRATION_RE" "$other" && found+="$(basename "$other") "
   done
   printf '%s' "${found% }"
+}
+
+# True when a migration's skip reasons are only the omarchy-pkg-/omarchy-boot-
+# tokens and the omarchy-boot-* commands it runs are only omarchy-boot-cmdline
+# and omarchy-boot-rebuild.
+#   _omarchy_fedora_boot_cmdline_only <file> <reasons>
+_omarchy_fedora_boot_cmdline_only() {
+  local file="$1" why="$2" tok cmd seen=0
+  for tok in $why; do
+    case "$tok" in
+      omarchy-boot-) seen=1 ;;
+      omarchy-pkg-) ;;
+      *) return 1 ;;
+    esac
+  done
+  [ "$seen" = 1 ] || return 1
+  for cmd in $(grep -v '^[[:space:]]*#' "$file" | grep -oE '\bomarchy-boot-[a-z0-9-]+' | sort -u); do
+    case "$cmd" in
+      omarchy-boot-cmdline|omarchy-boot-rebuild) ;;
+      *) return 1 ;;
+    esac
+  done
 }
 
 # Marks every pending migration Fedora skips as done.
@@ -240,6 +270,12 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = report ]; then
       # so a person decides (a .conf line) instead of the skip passing
       # unnoticed. The decision itself stays "skip".
       if [ "$_d" = skip ] && [ "${_why% }" = omarchy-pkg- ]; then
+        _d=review
+      fi
+      # The same when the only boot tooling it uses is omarchy-boot-cmdline
+      # (applied with grubby by the overlay) and omarchy-boot-rebuild (a
+      # no-op here): a hardware fix that sets kernel parameters may now work.
+      if [ "$_d" = skip ] && _omarchy_fedora_boot_cmdline_only "$_f" "${_why% }"; then
         _d=review
       fi
     fi
