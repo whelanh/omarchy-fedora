@@ -2134,7 +2134,49 @@ echo "== omarchy update is upstream's omarchy-update with a Fedora overlay =="
 t "omarchy-boot-cmdline applies groups with grubby (fake grubby)" bash fedora/tests/boot-cmdline.sh
 # The GPU memory cap: upstream's migrations run now that omarchy-boot-cmdline
 # reaches GRUB; machines that skipped them get the Fedora migration, new
-# installs get install_gpu_memory, and a snapshot boot defers (75).
+# installs get it from install_hardware (gpu-memory.sh), and a snapshot boot
+# defers (75).
+# Upstream's hardware leaves (install/hardware/all.sh): every one that is not
+# aarch64 has a verdict in upstream-hardware.conf, in both vendored trees, and
+# no line names a leaf neither tree has. The runner keeps all.sh's order, skips
+# aarch64 leaves and skip lines, and runs first-install ones only when asked;
+# install.sh runs it after the pkg shims; the catch-up migration defers in a
+# snapshot and never asks for first-install leaves.
+t "upstream hardware leaves: every one has a verdict, and the runner honours it" bash -c '
+  set -e
+  lib=fedora/scripts/lib/upstream-hardware.sh conf=fedora/mappings/upstream-hardware.conf
+  bash $lib check upstream/install upstream-stable/install
+  ! grep -vE "^[[:space:]]*(#|\$)" $conf | awk "{print \$2}" | grep -vxE "run|skip|first-install"
+  for l in $(grep -vE "^[[:space:]]*(#|\$)" $conf | awk "{print \$1}"); do
+    grep -qF "hardware/$l\"" upstream/install/hardware/all.sh upstream-stable/install/hardware/all.sh
+  done
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  mkdir -p $d/install/hardware/x $d/install/helpers $d/out
+  cat >$d/install/helpers/logging.sh <<"L"
+omarchy_leaf_platform() { local -n _p=$2; case $1 in hardware/arm.sh) _p=aarch64; return 0;; esac; return 1; }
+L
+  for n in a arm b c x/d; do echo "echo $n >>\$OUT/log" >$d/install/hardware/$n.sh; done
+  echo "exit 3" >>$d/install/hardware/c.sh
+  printf "run_logged \"\$OMARCHY_INSTALL/hardware/%s.sh\"\n" b arm a c x/d >$d/install/hardware/all.sh
+  printf "a.sh run\narm.sh run\nb.sh first-install\nc.sh run\n" >$d/conf
+  export OMARCHY_FEDORA_UPSTREAM_HARDWARE_CONF=$d/conf OUT=$d/out
+  . $lib
+  [ "$(_omarchy_fedora_hardware_list $d/install | tr "\n" ";")" = "first-install any hardware/b.sh;skip aarch64 hardware/arm.sh;run any hardware/a.sh;run any hardware/c.sh;unlisted any hardware/x/d.sh;" ]
+  rc=0; omarchy_fedora_hardware_apply $d/install 0 >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 1 ] && [ "$(tr "\n" " " <$d/out/log)" = "a c " ]
+  rm $d/out/log
+  omarchy_fedora_hardware_apply $d/install 1 >/dev/null 2>&1 || true
+  [ "$(tr "\n" " " <$d/out/log)" = "b a c " ]
+  grep -qE "^fix-fkeys\.sh +first-install " $conf
+  m=fedora/migrations/1797163269-hardware-fixes.sh
+  [ -x $m ]
+  rc=0; OMARCHY_BOOT_ROOT_FSTYPE=overlay bash $m >/dev/null || rc=$?
+  [ "$rc" = 75 ]
+  grep -q "apply --user \"\$user\" \"\$install\"\$" $m
+  ! grep -q -- "--first-install" $m
+  awk "/install_omarchy_pkg_shims\$/ {s=1} s && /\|\| install_hardware\$/ {f=1} END {exit !f}" fedora/scripts/install.sh
+'
+
 t "GPU memory cap reaches existing machines, new installs, and waits out snapshot boots" bash -c '
   m=fedora/migrations/1797161747-gpu-memory.sh
   [ -x "$m" ]
@@ -2142,7 +2184,7 @@ t "GPU memory cap reaches existing machines, new installs, and waits out snapsho
   [ "$rc" = 75 ]
   grep -q "omarchy-apply-gpu-memory" "$m"
   grep -q "HOME=\"\$home\"" "$m"
-  grep -q "^  \[ \"\$UPDATE_MODE\" = 1 \] || install_gpu_memory$" fedora/scripts/install.sh
+  grep -qE "^gpu-memory\.sh +run " fedora/mappings/upstream-hardware.conf
   . fedora/scripts/lib/upstream-migrations.sh
   for n in 1794855305 1795354093 1796559010; do
     [ "$(omarchy_fedora_upstream_migration_decision upstream/migrations/$n.sh)" = run ]
