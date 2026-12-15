@@ -5,4 +5,9 @@
 # omarchy-fedora overlay: Fedora has no AUR. Packages Omarchy takes from the
 # AUR come from Fedora, RPM Fusion or the whelanh/omarchy COPR, and the
 # package step's dnf upgrade already updated them.
+#
+# Upstream's omarchy-update asks `--pending` whether there is anything to
+# update, and asks for authorization only when it exits 0. There never is
+# anything here, so report none instead of prompting for a no-op.
+[[ ${1:-} == --pending ]] && exit 1
 exit 0
