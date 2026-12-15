@@ -4,7 +4,7 @@
 # Repack of the upstream release binary (cliamp-linux-amd64), mirroring the
 # Arch PKGBUILD's package layout. No Go toolchain needed.
 Name:           cliamp
-Version:        2.5.0
+Version:        3.0.1
 Release:        1%{?dist}
 Summary:        A retro terminal music player inspired by Winamp 2.x
 
@@ -43,6 +43,9 @@ install -Dm644 LICENSE %{buildroot}%{_datadir}/licenses/%{name}/LICENSE
 %{_datadir}/pixmaps/cliamp.png
 
 %changelog
+* Tue Dec 15 2026 whelanh <brickhousedevelopers@gmail.com> - 3.0.1-1
+- Automatic update to upstream v3.0.1
+
 * Wed Dec 2 2026 whelanh <brickhousedevelopers@gmail.com> - 2.5.0-1
 - Automatic update to upstream v2.5.0
 

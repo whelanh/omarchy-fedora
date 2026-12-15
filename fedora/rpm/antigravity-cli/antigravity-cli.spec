@@ -15,7 +15,7 @@
 %global __strip /bin/true
 
 Name:           antigravity-cli
-Version:        1.5.30
+Version:        1.5.31
 Release:        1%{?dist}
 Summary:        Google Antigravity CLI (agy), a terminal coding agent
 
@@ -43,6 +43,9 @@ install -Dm644 %{SOURCE1} %{buildroot}%{_datadir}/licenses/%{name}/LICENSE
 %{_bindir}/agy
 
 %changelog
+* Tue Dec 15 2026 whelanh <brickhousedevelopers@gmail.com> - 1.5.31-1
+- Automatic update to upstream v1.5.31
+
 * Sun Dec 13 2026 whelanh <brickhousedevelopers@gmail.com> - 1.5.30-1
 - Initial Fedora package: repack of upstream's release binary, as
   omacom/omarchy-pkgs does
