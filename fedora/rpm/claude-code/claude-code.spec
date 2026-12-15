@@ -12,7 +12,7 @@
 %global __strip /bin/true
 
 Name:           claude-code
-Version:        2.1.346
+Version:        2.1.347
 Release:        1%{?dist}
 Summary:        Claude Code, Anthropic's agentic coding tool for the terminal
 
@@ -66,6 +66,9 @@ chmod 755 %{buildroot}%{_bindir}/claude
 %{_prefix}/lib/claude-code
 
 %changelog
+* Tue Dec 15 2026 whelanh <brickhousedevelopers@gmail.com> - 2.1.347-1
+- Automatic update to upstream v2.1.347
+
 * Sun Dec 13 2026 whelanh <brickhousedevelopers@gmail.com> - 2.1.346-1
 - Initial Fedora package: repack of Anthropic's release binary, verified
   against the signed release manifest, as omacom/omarchy-pkgs does
