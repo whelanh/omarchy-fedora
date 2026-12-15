@@ -2381,7 +2381,10 @@ t "overlay builds with the checkout path substituted" bash -c '
   test -x "$out/omarchy-fedora-kernel-current"
   rc=0; grep -q "pacman -Qo" "$out/omarchy-update-restart" || rc=$?
   [ "$rc" = 1 ] || { echo "pacman ownership check left in (or grep error: $rc)"; exit 1; }
-  grep -q "{ omarchy-cmd-present pacman && pacman -Qem; }" "$out/omarchy-update"
+  grep -q "omarchy-update-aur-pkgs --pending" "$out/omarchy-update"
+  rc=0; "$out/omarchy-update-aur-pkgs" --pending || rc=$?
+  [ "$rc" = 1 ] || { echo "the AUR stub must report nothing pending (exit 1), got $rc"; exit 1; }
+  "$out/omarchy-update-aur-pkgs"
   # everything else in omarchy-update is upstream verbatim
   test "$(diff upstream/bin/omarchy-update "$out/omarchy-update" | grep -c "^>")" -le 6
 '
