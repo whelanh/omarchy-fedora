@@ -13,6 +13,18 @@
 %global omarchy_version @OMARCHY_VERSION@
 %global upstream_dir @UPSTREAM_DIR@
 
+# Do not clamp the payload's file mtimes to SOURCE_DATE_EPOCH. Fedora rpmbuild
+# takes that epoch from the newest changelog entry, and this spec has a single
+# frozen one, so clamping stamps every published version with the same mtime
+# and mtime-keyed caches never notice an update. Quickshell's QML disk cache
+# (~/.cache/quickshell/qmlcache) is one: after an update it kept running the
+# previous release's compiled Model.js for Elsewhen, breaking the panel until
+# the cache was deleted. The source tarball is `git archive` output, so every
+# file already carries HEAD's commit time: leaving it alone moves the mtimes
+# with each commit and is still reproducible for a given commit.
+%global source_date_epoch_from_changelog 0
+%global clamp_mtime_to_source_date_epoch 0
+
 %if "%{channel}" == "stable"
 Name:           omarchy-fedora
 %global other_name omarchy-fedora-edge
