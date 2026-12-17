@@ -696,6 +696,21 @@ t "make-srpm fills the Edge spec: snapshot version, upstream commit, Recommends"
   [ "$(readlink fedora/rpm/omarchy-fedora/omarchy-fedora-edge.spec)" = omarchy-fedora.spec ]
   grep -q "filter omarchy-fedora.spec" .copr/Makefile
 '
+# Fedora rpmbuild clamps every file's mtime to SOURCE_DATE_EPOCH, taken from
+# the newest changelog entry. With this spec's single frozen entry every
+# release would ship the same mtimes and mtime-keyed caches would keep old
+# code: Quickshell's ~/.cache/quickshell/qmlcache did, running the previous
+# release's compiled Model.js after Elsewhen changed. The tarball is
+# git archive output, so its file mtimes are HEAD's commit time; the spec
+# must let them through.
+t "payload spec does not clamp mtimes to the changelog SOURCE_DATE_EPOCH" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  OMARCHY_FEDORA_TAG=v4.6.1 OMARCHY_FEDORA_SPEC_ONLY=1 bash fedora/rpm/omarchy-fedora/make-srpm.sh edge "$d" >/dev/null
+  s=$d/omarchy-fedora.spec
+  grep -qx "%global source_date_epoch_from_changelog 0" "$s"
+  grep -qx "%global clamp_mtime_to_source_date_epoch 0" "$s"
+'
 # The payload owns /usr/bin/omarchy-* for every upstream command; a COPR app
 # that ships one of those names would conflict with it.
 t "no first-party RPM installs a /usr/bin name the payload owns" bash -c '
