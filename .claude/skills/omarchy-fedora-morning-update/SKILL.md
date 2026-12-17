@@ -11,8 +11,17 @@ A routine pass, usually once a day. It has four steps:
 3. Confirm the packages published.
 4. Update the first-party COPR apps.
 
+**Not on the owner's Fedora laptop?** This also runs from a regular Arch
+Omarchy laptop with a Fedora distrobox. Read `docs/REMOTE_MORNING_UPDATE.md`
+first: it has the one-time setup (tools, `gh` and `copr-cli` logins, the
+reference clones), the steps that cannot be done there, and the standing
+holds. Everything below applies unchanged otherwise. `<scratchpad>` below is
+any temporary directory outside the checkout.
+
 The always-on rules are in `AGENTS.md`:
 - Never merge a PR.
+- Run every migration that can work on an x86_64 Fedora machine, even if it
+  does nothing on the owner's laptop (see `AGENTS.md`).
 - Do the work in worktrees in the scratchpad, and leave the checkout on `main`.
 - There is no passwordless sudo.
 
@@ -172,7 +181,25 @@ It edits the bumped specs, `fedora/rpm/manifest.yaml` and `COMPATIBILITY.md`, an
 3. Commit the edits ("chore(copr): update <apps>").
 4. Push and open a PR that lists each version change and the COPR build results.
 
+Before starting, check that an earlier run has not already left a PR:
+`gh pr list --state open` and `git ls-remote --heads origin copr-app-updates`.
+If a session ends after the builds succeed but before the commit, COPR has the
+builds and `main` still has the old specs: run it again on a fresh branch (it
+rebuilds the same versions, which is harmless). A build COPR still lists as
+`running` after its builder log says `RPMResults finished` is COPR lagging;
+wait rather than resubmit.
+
 Without the commit, the next run tries the same bumps again. The PR does not rebuild anything on merge: the builds already ran from the worktree.
+
+### Standing holds
+
+Check these on each pass and report any change (details, and the command for
+the Qt check, in `docs/REMOTE_MORNING_UPDATE.md`):
+- `playwright-cli`: held in the manifest.
+- Qt 6.12 is blocked by nett00n's `quickshell` (still built for Qt 6.11 on
+  17 December 2026). The owner chose to wait until about 20 December before
+  building it in our COPR. Do not build it without their say-so.
+- The `github-cli` and `python-yaml` "stale mappings" are false positives.
 
 ## 5. Report to the owner
 

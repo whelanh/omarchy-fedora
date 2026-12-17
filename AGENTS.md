@@ -36,6 +36,15 @@ writing code; cite what you rely on:
   real machine, and say what was and was not tested.
 - **No passwordless sudo.** For root-only state, give the owner the exact
   command, or a script in their home directory for anything longer.
+- **Run every migration that can work on an x86_64 Fedora machine.** In a
+  sync PR, give a migration a `run` line whenever it could work on some
+  Fedora install of the port, even if it does nothing on the owner's AMD plus
+  NVIDIA laptop. `skip` only when it cannot work on Fedora at all (pacman,
+  Arch boot tooling, aarch64, a file the port never installs). Prefer
+  installing upstream's `etc/` files that work on Fedora to leaving them out.
+- **Running from another machine.** The morning update can run from an Arch
+  Omarchy laptop through a Fedora distrobox: `docs/REMOTE_MORNING_UPDATE.md`.
+  Never run the port's `install.sh` or its update commands on a non-Fedora host.
 - **Procedures** (a failed upstream sync, adding a COPR package, upstream
   `etc/` files and migrations, testing on the real machine, recovering from a
   bad update): the `omarchy-fedora-maintenance` skill,
