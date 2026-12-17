@@ -27,7 +27,7 @@ packages:
     license: MIT
     deps: [webkit2gtk4.1, gtk3]
     status: verified
-    version: 5.0.2
+    version: 5.1.0
     note: Repack of aether-linux-amd64; desktop + aether:// url-handler + icons. Container-built OK.
   antigravity-cli:
     repo: https://github.com/google-antigravity/antigravity-cli
@@ -37,7 +37,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [glibc]
     status: verified
-    version: 1.5.31
+    version: 1.5.32
     omarchy_pkg: antigravity-cli
     note: Google Antigravity CLI. Upstream moved the coding agents from mise to packages (1795441383); the installed binary is agy, not antigravity, which the desktop app owns. Installed on demand from Install > AI > CLI and by that migration for a user who had agy through mise. Version follows Omarchy's PKGBUILD.
   claude-code:
@@ -48,7 +48,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [glibc]
     status: verified
-    version: 2.1.347
+    version: 2.1.351
     omarchy_pkg: claude-code
     note: Claude Code. Upstream moved the coding agents from mise to packages (1795441383). /usr/bin/claude is upstream's wrapper that turns off Claude Code's own updater. Strip disabled (appended JavaScript). Installed on demand from Install > AI > CLI and by that migration for a user who had claude through mise. Version follows Omarchy's PKGBUILD (Anthropic publishes no GitHub release).
   cliamp:
@@ -59,7 +59,7 @@ packages:
     license: MIT
     deps: [alsa-lib, /usr/bin/ffmpeg, yt-dlp]
     status: verified
-    version: 3.0.1
+    version: 3.0.2
     note: Repack of cliamp-linux-amd64; desktop + Cliamp.png. Container-built OK.
   disktree-bin:
     repo: https://github.com/tobi/disktree
@@ -228,7 +228,7 @@ packages:
     license: MIT
     deps: [efibootmgr, sbsigntools]
     status: verified
-    version: 1.1.7
+    version: 1.1.8
     note: Opt-in UEFI Secure Boot setup, teardown and posture checks for Omarchy's signed systemd-boot; upstream ships it by default on x86_64 (66392e2e3, base and x86_64-only lists). Repacked from the static release binary because the module declares go 1.27 and Fedora 44 still ships Go 1.26. sbctl and systemd-boot-omarchy-signed have no Fedora package; the tool checks its preconditions and stops without them, and the port boots GRUB by default, so it is inert on a stock install. Container-built OK.
   omarchy-hyprland-titlebars:
     repo: https://github.com/omacom/omarchy-hyprland-titlebars
@@ -261,7 +261,7 @@ packages:
     license: Apache-2.0
     deps: [glibc]
     status: verified
-    version: 0.177.4
+    version: 0.178.0
     omarchy_pkg: openai-codex
     note: OpenAI Codex CLI, unpacked into /usr/lib/openai-codex with its sandbox, ripgrep and voice runtime (bundled libraries kept out of Provides/Requires). Upstream moved the coding agents from mise to packages (1795441383). Installed on demand from Install > AI > CLI and by that migration for a user who had codex through mise. Version follows Omarchy's PKGBUILD (upstream's tags are rust-v*).
   opencode:
@@ -272,7 +272,7 @@ packages:
     license: MIT
     deps: [glibc, ripgrep]
     status: verified
-    version: 2.5.1
+    version: 2.6.0
     omarchy_pkg: opencode
     note: opencode CLI only (Arch's split opencode-desktop is not packaged). Upstream moved the coding agents from mise to packages (1795441383). Strip disabled (appended JavaScript). Installed on demand from Install > AI > CLI and by that migration for a user who had opencode through mise. Version follows Omarchy's PKGBUILD.
   voxtype-bin:
@@ -343,7 +343,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [gtk3, mesa-libEGL, mesa-libgbm, nss, xdg-utils]
     status: verified
-    version: 26.1212.32238
+    version: 26.1212.42035
     # OpenAI ships no GitHub release for the desktop app, so the version is
     # tracked from the omacom/omarchy-pkgs PKGBUILD's pkgver= (same value the
     # Arch package builds from). Deliberately Omarchy's published version, even

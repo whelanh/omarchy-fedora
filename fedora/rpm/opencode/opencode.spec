@@ -13,7 +13,7 @@
 %global __strip /bin/true
 
 Name:           opencode
-Version:        2.5.1
+Version:        2.6.0
 Release:        1%{?dist}
 Summary:        The open source AI coding agent
 
@@ -57,6 +57,9 @@ install -Dm644 %{SOURCE1} %{buildroot}%{_datadir}/licenses/%{name}/LICENSE
 %{_prefix}/lib/opencode
 
 %changelog
+* Thu Dec 17 2026 whelanh <brickhousedevelopers@gmail.com> - 2.6.0-1
+- Automatic update to upstream v2.6.0
+
 * Sun Dec 13 2026 whelanh <brickhousedevelopers@gmail.com> - 2.5.1-1
 - Initial Fedora package: repack of upstream's baseline CLI build, as
   omacom/omarchy-pkgs does
