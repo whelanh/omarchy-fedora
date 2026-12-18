@@ -63,6 +63,39 @@ if (( EUID != 0 )); then
   exec sudo "$0" "$@" || die "need root (or sudo) to install the session chooser"
 fi
 
+# Restore root ownership and SELinux labels on a system path written from the
+# home checkout. `cp -a` carries the invoking user's owner and user_home_t
+# label; confined daemons (SDDM, PID 1) must be able to read these trees.
+# Only entries not already root:root are chowned, so a clean tree's ctimes
+# stay untouched.
+restore_root_path() {
+  local path="$1"
+  [ -e "$path" ] || [ -L "$path" ] || return 0
+  find "$path" \( ! -uid 0 -o ! -gid 0 \) \
+    -exec chown --no-dereference root:root {} + >/dev/null 2>&1 || true
+  if command -v restorecon >/dev/null 2>&1; then
+    restorecon -R "$path" >/dev/null 2>&1 || true
+  fi
+}
+
+# Copy a checkout directory's entries into a system directory without copying
+# the source directory's own metadata onto the destination (which a home
+# checkout owned by the desktop user would transfer), then root-own and label
+# the result before anything reads it.
+copy_system_tree() {
+  local src="$1" dest="$2" old_shopt
+  local -a entries=()
+  old_shopt="$(shopt -p dotglob nullglob || true)"
+  shopt -s dotglob nullglob
+  entries=("$src"/*)
+  eval "$old_shopt"
+  mkdir -p "$dest"
+  if (( ${#entries[@]} )); then
+    cp -a --no-preserve=ownership,context "${entries[@]}" "$dest"/
+  fi
+  restore_root_path "$dest"
+}
+
 plus_src="$OMARCHY_ROOT/fedora/sddm-omarchy-plus"
 plus_dir=/usr/share/sddm/themes/omarchy-plus
 stock_dir=/usr/share/sddm/themes/omarchy
@@ -112,13 +145,13 @@ fi
 # before the plus theme symlinks the artwork. Idempotent when already there.
 if [ -d "$stock_src" ]; then
   log "Installing the stock Omarchy SDDM theme + config from $stock_src"
-  mkdir -p "$stock_dir" /etc/sddm.conf.d /usr/share/sddm
-  cp -a "$stock_src"/. "$stock_dir"/
-  [ -d "$conf_src" ] && cp -a "$conf_src"/. /etc/sddm.conf.d/
-  [ -f "$lua_src" ] && cp -a "$lua_src" /usr/share/sddm/hyprland.lua
-  chown -R root:root "$stock_dir"
-  [ -d "$conf_src" ] && chown -R root:root /etc/sddm.conf.d
-  [ -f "$lua_src" ] && chown root:root /usr/share/sddm/hyprland.lua
+  copy_system_tree "$stock_src" "$stock_dir"
+  [ -d "$conf_src" ] && copy_system_tree "$conf_src" /etc/sddm.conf.d
+  if [ -f "$lua_src" ]; then
+    mkdir -p /usr/share/sddm
+    cp -a --no-preserve=ownership,context "$lua_src" /usr/share/sddm/hyprland.lua
+    restore_root_path /usr/share/sddm/hyprland.lua
+  fi
 fi
 [ -d "$stock_dir" ] || die "stock omarchy SDDM theme missing at $stock_dir; run 'omarchy update' (or install.sh) first, then retry"
 
@@ -129,22 +162,28 @@ mkdir -p "$plus_dir"
 # project's `make install` writes a different Main.qml) must not linger. Artwork
 # stays symlinked to the stock theme so omarchy-plymouth-set recolors track.
 rm -f "$plus_dir/Main.qml" "$plus_dir/metadata.desktop" "$plus_dir/theme.conf"
-cp -a "$plus_src/Main.qml" "$plus_src/metadata.desktop" "$plus_src/theme.conf" "$plus_dir"/
+cp -a --no-preserve=ownership,context "$plus_src/Main.qml" "$plus_src/metadata.desktop" "$plus_src/theme.conf" "$plus_dir"/
 for art in logo.png lock.png lock-failed.png entry.png entry-failed.png bullet.png; do
   ln -sfn "$stock_dir/$art" "$plus_dir/$art"
 done
-chown -R root:root "$plus_dir"
+restore_root_path "$plus_dir"
 
 # --- 2. select it and record the opt-in -----------------------------------
 mkdir -p /etc/sddm.conf.d
 printf '[Theme]\nCurrent=omarchy-plus\n' > "$dropin"
-chown root:root "$dropin"
+restore_root_path /etc/sddm.conf.d
+restore_root_path "$dropin"
 mkdir -p /var/lib/omarchy-fedora
 printf 'plus\n' > "$marker"
+restore_root_path "$marker"
 
 # --- 2b. make SDDM the display manager again ------------------------------
 # greetd (the Omarchy login screen) is the default; the chooser is an SDDM
 # theme, so take the display-manager alias back and stop greetd starting.
+# Older install.sh copies from a home checkout could leave /etc/systemd/system
+# user-owned or user_home_t (denying PID 1 the drop-ins and alias); heal it
+# before asking systemd to switch.
+restore_root_path /etc/systemd/system
 log "Switching the display manager from greetd to SDDM"
 if systemctl enable --force sddm.service; then
   systemctl disable greetd.service 2>/dev/null || true

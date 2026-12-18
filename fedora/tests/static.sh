@@ -1595,6 +1595,40 @@ assert 'restorecon_paths()' in src, 'missing restorecon_paths helper'
 assert 'restorecon -R' in src, 'restorecon_paths must call restorecon'
 assert src.count('restorecon_paths') >= 2, 'restorecon_paths must be defined and called'
 "
+# cp -a "$src"/. "$dest"/ also copies the source directory's own owner and
+# label onto $dest: from a home checkout this made /etc/systemd/system owned by
+# the desktop user and user_home_t, so PID 1 could not read the new drop-ins and
+# the display-manager switch failed before the old end-of-install relabel ran.
+t "system copies root-own and relabel before systemctl switches the DM" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+assert 'cp -a \"\$src\"/. /etc/systemd/system/' not in src, 'units must not copy source dir metadata onto /etc/systemd/system'
+i = src.index('copy_system_tree() {')
+helper = src[i:src.index('\n}', i)]
+for needle in ('--no-preserve=ownership,context', '_root_own_path', '_restorecon_path'):
+    assert needle in helper, needle
+assert helper.index('_root_own_path') < helper.index('_restorecon_path'), 'root-own and relabel before returning'
+assert 'entries=(\"\$src\"/*)' in helper, 'copy child entries, not the source directory itself'
+own = src.index('_root_own_path() {')
+own = src[own:src.index('\n}', own)]
+assert 'find ' in own and 'chown --no-dereference root:root' in own, 'only chown entries not already root-owned'
+units = src[src.index('install_systemd_units() {'):src.index('_systemctl_daemon_reload() {')]
+assert 'copy_system_tree \"\$src\" /etc/systemd/system' in units
+assert units.index('copy_system_tree') < units.index('_systemctl_daemon_reload'), 'must relabel before daemon-reload'
+cp = src[src.index('cp_system_files() {'):src.index('_reload_udev() {')]
+assert 'copy_system_tree \"\$1\" \"\$2\"' in cp, 'udev/dracut copies must use the safe helper'
+chooser = open('fedora/scripts/enable-session-chooser.sh').read()
+assert 'cp -a --no-preserve=ownership,context \"\$stock_src\"/. \"\$stock_dir\"/' not in chooser, 'chooser must not copy source dir metadata onto theme'
+assert 'copy_system_tree \"\$stock_src\" \"\$stock_dir\"' in chooser, 'chooser must use the safe tree copy'
+assert chooser.index('restore_root_path /etc/systemd/system') < chooser.index('systemctl enable --force sddm.service'), 'chooser must heal the unit tree before switching'
+"
+t "restorecon_paths heals root ownership as well as labels, including /etc/skel" python3 -c "
+src = open('fedora/scripts/install.sh').read()
+fn = src[src.index('restorecon_paths() {'):]
+fn = fn[:fn.index('\n}')]
+assert '_root_own_path' in fn, 'must repair user-owned system trees'
+assert '_restorecon_path' in fn, 'must relabel system trees'
+assert '/etc/skel/.config' in fn, 'must repair the seeded skel config'
+"
 t "tree copy skips unchanged files (no per-update reload)" python3 -c "
 src = open('fedora/scripts/install.sh').read()
 assert 'cp -au --remove-destination \"\$UPSTREAM\"/*' in src, 'install_omarchy_tree must use cp -au'
