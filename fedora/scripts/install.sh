@@ -376,14 +376,62 @@ backfill_packages() {
 # Phase D - System configuration (services, udev, sysctl, dracut)
 # ---------------------------------------------------------------------------
 
+# Re-apply the policy's SELinux labels to a path this installer wrote.
+# Best-effort: a no-op without SELinux/restorecon.
+_restorecon_path() {
+  local path="$1"
+  command -v restorecon >/dev/null 2>&1 || return 0
+  as_root restorecon -R "$path" >/dev/null 2>&1 || true
+}
+
+# Root-own a path and everything below it, touching only entries not already
+# root:root. chown updates ctime even when ownership is unchanged, and files
+# under /usr/share/omarchy are watched across updates.
+_root_own_path() {
+  local path="$1"
+  [ -e "$path" ] || [ -L "$path" ] || return 0
+  as_root find "$path" \( ! -uid 0 -o ! -gid 0 \) \
+    -exec chown --no-dereference root:root {} + >/dev/null 2>&1
+}
+
+# Copy the contents of a checkout directory ($1) into a root-owned system
+# destination ($2). `cp -a "$src"/. "$dest"/` also copies $src's own metadata
+# onto $dest; from a home checkout this left /etc/systemd/system itself owned
+# by the desktop user and labelled user_home_t. PID 1 (init_t) then could not
+# read the new drop-ins or switch display-manager.service, and the desktop user
+# could modify unit files. Copy only the entries, root-own the destination, and
+# restore its labels before returning so the caller's immediate reload or
+# service switch sees a valid tree.
+copy_system_tree() {
+  local src="$1" dest="$2" rc=0 old_shopt
+  local -a entries=()
+  old_shopt="$(shopt -p dotglob nullglob || true)"
+  shopt -s dotglob nullglob
+  entries=("$src"/*)
+  eval "$old_shopt"
+  as_root mkdir -p "$dest" || return 1
+  if (( ${#entries[@]} )); then
+    as_root cp -a --no-preserve=ownership,context "${entries[@]}" "$dest/" || rc=$?
+  fi
+  _root_own_path "$dest" || rc=1
+  _restorecon_path "$dest"
+  return "$rc"
+}
+
+# Copy one file into a root-owned system path, with the source's mode.
+copy_system_file() {
+  local src="$1" dest="$2" rc=0 mode
+  mode="$(stat -c '%a' "$src")"
+  as_root install -D -m "$mode" -o root -g root "$src" "$dest" || rc=$?
+  _restorecon_path "$dest"
+  return "$rc"
+}
+
 install_systemd_units() {
   local src="$OMARCHY_ROOT/fedora/system/systemd"
   [ -d "$src" ] || return 0
-  if (( EUID == 0 )); then
-    cp -a "$src"/. /etc/systemd/system/ 2>/dev/null || true
-  else
-    sudo cp -a "$src"/. /etc/systemd/system/ 2>/dev/null || true
-  fi
+  copy_system_tree "$src" /etc/systemd/system \
+    || warn "could not copy Omarchy systemd units into /etc/systemd/system"
   _systemctl_daemon_reload
 }
 
@@ -437,12 +485,7 @@ install_dracut() {
 }
 
 cp_system_files() {
-  local src="$1" dest="$2"
-  if (( EUID == 0 )); then
-    cp -a "$src"/. "$dest/"
-  else
-    sudo cp -a "$src"/. "$dest/"
-  fi
+  copy_system_tree "$1" "$2"
 }
 
 _reload_udev() {
@@ -450,19 +493,20 @@ _reload_udev() {
   else sudo udevadm control --reload >/dev/null 2>&1 || true; fi
 }
 
-# Relabel the system paths this installer writes. `cp -a` copies the checkout's
-# SELinux label (user_home_t, because the checkout lives in $HOME) as the
-# security.selinux xattr, so copied files stay user_home_t under /etc and
-# /usr/share. Confined readers cannot open those: sddm (xdm_t) is denied
+# Relabel and restore root ownership of the system paths this installer writes.
+# `cp -a` copies the checkout's SELinux label (user_home_t, because the checkout
+# lives in $HOME) as the security.selinux xattr and can apply the checkout
+# directory's owner to a destination directory too, so copied files stay
+# user_home_t under /etc and /usr/share and destinations can become user-owned.
+# Confined readers cannot open mislabelled files: sddm (xdm_t) is denied
 # /usr/share/sddm and /etc/sddm.conf.d, udevd (udev_t) is denied
 # /etc/udev/rules.d, and the system/user managers are denied their unit files.
 # (Unconfined readers such as Hyprland/quickshell are unaffected, but the copy
 # window can still surface as a transient "Permission denied" reload error.)
-# restorecon applies the policy's fcontext labels and is idempotent; the pass
-# also heals installs that predate the fix. Best-effort: a no-op without
-# SELinux/restorecon.
+# restorecon applies the policy's fcontext labels and is idempotent; root-owning
+# also heals installs that predate copy_system_tree's fix. The relabel is
+# best-effort: a no-op without SELinux/restorecon.
 restorecon_paths() {
-  command -v restorecon >/dev/null 2>&1 || return 0
   local -a paths=(
     /usr/share/omarchy
     /usr/lib/systemd/user
@@ -480,15 +524,13 @@ restorecon_paths() {
     /usr/share/fonts/omarchy
     /usr/share/fonts/jetbrainsmono-nerd
     /usr/share/plymouth/themes/omarchy
+    /etc/skel/.config
   )
   local path
   for path in "${paths[@]}"; do
     [ -e "$path" ] || continue
-    if (( EUID == 0 )); then
-      restorecon -R "$path" >/dev/null 2>&1 || true
-    else
-      sudo restorecon -R "$path" >/dev/null 2>&1 || true
-    fi
+    _root_own_path "$path" || true
+    _restorecon_path "$path"
   done
 }
 
@@ -722,11 +764,11 @@ install_omarchy_tree() {
   if (( EUID == 0 )); then
     mkdir -p "$dest"
     cp -au --remove-destination "$UPSTREAM"/* "$dest/"
-    chown -R root:root "$dest"
+    _root_own_path "$dest"
   else
     sudo mkdir -p "$dest"
     sudo cp -au --remove-destination "$UPSTREAM"/* "$dest/"
-    sudo chown -R root:root "$dest"
+    _root_own_path "$dest"
   fi
   log "Omarchy tree installed to $dest"
   log "NOTE: the 41 first-party packages (aether, cliamp, disktree-bin," \
@@ -765,15 +807,7 @@ install_omarchy_user_units() {
   [ -d "$src" ] || { warn "no user units dir at $src; skipping"; return 0; }
 
   log "== Installing Omarchy user systemd units =="
-  if (( EUID == 0 )); then
-    mkdir -p /usr/lib/systemd/user
-    cp -a "$src"/. /usr/lib/systemd/user/
-    chown -R root:root /usr/lib/systemd/user
-  else
-    sudo mkdir -p /usr/lib/systemd/user
-    sudo cp -a "$src"/. /usr/lib/systemd/user/
-    sudo chown -R root:root /usr/lib/systemd/user
-  fi
+  copy_system_tree "$src" /usr/lib/systemd/user
 }
 
 # Install the login-manager session entry so the greeter (SDDM on the Fedora
@@ -786,28 +820,12 @@ install_omarchy_session() {
   local uwsm_env_src="$UPSTREAM/default/uwsm/env.d"
   if [ -f "$ws_src" ]; then
     log "== Installing Omarchy login session =="
-    if (( EUID == 0 )); then
-      mkdir -p /usr/share/wayland-sessions
-      cp -a "$ws_src" /usr/share/wayland-sessions/omarchy.desktop
-      chown root:root /usr/share/wayland-sessions/omarchy.desktop
-    else
-      sudo mkdir -p /usr/share/wayland-sessions
-      sudo cp -a "$ws_src" /usr/share/wayland-sessions/omarchy.desktop
-      sudo chown root:root /usr/share/wayland-sessions/omarchy.desktop
-    fi
+    copy_system_file "$ws_src" /usr/share/wayland-sessions/omarchy.desktop
   else
     warn "no session desktop entry at $ws_src; Omarchy won't appear at the greeter"
   fi
   if [ -d "$uwsm_env_src" ]; then
-    if (( EUID == 0 )); then
-      mkdir -p /usr/share/uwsm/env.d
-      cp -a "$uwsm_env_src"/. /usr/share/uwsm/env.d/
-      chown -R root:root /usr/share/uwsm/env.d
-    else
-      sudo mkdir -p /usr/share/uwsm/env.d
-      sudo cp -a "$uwsm_env_src"/. /usr/share/uwsm/env.d/
-      sudo chown -R root:root /usr/share/uwsm/env.d
-    fi
+    copy_system_tree "$uwsm_env_src" /usr/share/uwsm/env.d
   else
     warn "no uwsm env dir at $uwsm_env_src"
   fi
@@ -835,29 +853,13 @@ install_omarchy_sddm_config() {
 
   if [ -d "$conf_src" ]; then
     log "== Installing SDDM theme/Wayland config =="
-    if (( EUID == 0 )); then
-      mkdir -p /etc/sddm.conf.d
-      cp -a "$conf_src"/. /etc/sddm.conf.d/
-      chown -R root:root /etc/sddm.conf.d
-    else
-      sudo mkdir -p /etc/sddm.conf.d
-      sudo cp -a "$conf_src"/. /etc/sddm.conf.d/
-      sudo chown -R root:root /etc/sddm.conf.d
-    fi
+    copy_system_tree "$conf_src" /etc/sddm.conf.d
   else
     warn "no SDDM config at $conf_src; greeter keeps its distro default theme"
   fi
 
   if [ -f "$lua_src" ]; then
-    if (( EUID == 0 )); then
-      mkdir -p /usr/share/sddm
-      cp -a "$lua_src" /usr/share/sddm/hyprland.lua
-      chown root:root /usr/share/sddm/hyprland.lua
-    else
-      sudo mkdir -p /usr/share/sddm
-      sudo cp -a "$lua_src" /usr/share/sddm/hyprland.lua
-      sudo chown root:root /usr/share/sddm/hyprland.lua
-    fi
+    copy_system_file "$lua_src" /usr/share/sddm/hyprland.lua
   else
     warn "no SDDM Hyprland config at $lua_src; the Wayland greeter compositor will fail to start"
   fi
@@ -879,15 +881,7 @@ install_omarchy_sddm_theme() {
   [ -d "$theme_src" ] || { warn "no SDDM theme assets at $theme_src; greeter keeps its default theme"; return 0; }
 
   log "== Installing SDDM Omarchy theme assets =="
-  if (( EUID == 0 )); then
-    mkdir -p /usr/share/sddm/themes/omarchy
-    cp -a "$theme_src"/. /usr/share/sddm/themes/omarchy/
-    chown -R root:root /usr/share/sddm/themes/omarchy
-  else
-    sudo mkdir -p /usr/share/sddm/themes/omarchy
-    sudo cp -a "$theme_src"/. /usr/share/sddm/themes/omarchy/
-    sudo chown -R root:root /usr/share/sddm/themes/omarchy
-  fi
+  copy_system_tree "$theme_src" /usr/share/sddm/themes/omarchy
 }
 
 # Opt-in omarchy-plus greeter: stock Omarchy look + session/username choice.
@@ -916,26 +910,34 @@ install_omarchy_sddm_chooser() {
     log "== Installing omarchy-plus SDDM greeter (opt-in session chooser) =="
     if (( EUID == 0 )); then
       mkdir -p "$plus_dir"
-      cp -a "$plus_src/Main.qml" "$plus_src/metadata.desktop" "$plus_src/theme.conf" "$plus_dir"/
+      cp -a --no-preserve=ownership,context "$plus_src/Main.qml" "$plus_src/metadata.desktop" "$plus_src/theme.conf" "$plus_dir"/
       for art in logo.png lock.png lock-failed.png entry.png entry-failed.png bullet.png; do
         ln -sfn "$stock_dir/$art" "$plus_dir/$art"
       done
-      chown -R root:root "$plus_dir"
+      _root_own_path "$plus_dir"
       printf '[Theme]\nCurrent=omarchy-plus\n' > "$dropin"
-      chown root:root "$dropin"
+      _root_own_path "$dropin"
       mkdir -p /var/lib/omarchy-fedora
       printf 'plus\n' > "$marker"
+      _root_own_path "$marker"
+      _restorecon_path "$plus_dir"
+      _restorecon_path "$dropin"
+      _restorecon_path "$marker"
     else
       sudo mkdir -p "$plus_dir"
-      sudo cp -a "$plus_src/Main.qml" "$plus_src/metadata.desktop" "$plus_src/theme.conf" "$plus_dir"/
+      sudo cp -a --no-preserve=ownership,context "$plus_src/Main.qml" "$plus_src/metadata.desktop" "$plus_src/theme.conf" "$plus_dir"/
       for art in logo.png lock.png lock-failed.png entry.png entry-failed.png bullet.png; do
         sudo ln -sfn "$stock_dir/$art" "$plus_dir/$art"
       done
-      sudo chown -R root:root "$plus_dir"
+      _root_own_path "$plus_dir"
       printf '[Theme]\nCurrent=omarchy-plus\n' | sudo tee "$dropin" >/dev/null
-      sudo chown root:root "$dropin"
+      _root_own_path "$dropin"
       sudo mkdir -p /var/lib/omarchy-fedora
       printf 'plus\n' | sudo tee "$marker" >/dev/null
+      _root_own_path "$marker"
+      _restorecon_path "$plus_dir"
+      _restorecon_path "$dropin"
+      _restorecon_path "$marker"
     fi
   else
     if (( EUID == 0 )); then
@@ -1426,15 +1428,7 @@ install_omarchy_plymouth_theme() {
     log "== Omarchy Plymouth theme already installed =="
   else
     log "== Installing the Omarchy Plymouth theme =="
-    if (( EUID == 0 )); then
-      mkdir -p "$dest"
-      cp -a "$src"/. "$dest"/
-      chown -R root:root "$dest"
-    else
-      sudo mkdir -p "$dest"
-      sudo cp -a "$src"/. "$dest"/
-      sudo chown -R root:root "$dest"
-    fi
+    copy_system_tree "$src" "$dest"
     PLYMOUTH_THEME_CHANGED=1
   fi
 
@@ -1627,10 +1621,14 @@ configure_user() {
     # Seed /etc/skel so future users get the same desktop.
     if (( EUID == 0 )); then
       mkdir -p /etc/skel/.config
-      cp -a "$cfg_src"/. /etc/skel/.config/ 2>/dev/null || true
+      cp -a -n --no-preserve=ownership,context "$cfg_src"/. /etc/skel/.config/ 2>/dev/null || true
+      _root_own_path /etc/skel/.config
+      _restorecon_path /etc/skel/.config
     else
       sudo mkdir -p /etc/skel/.config
-      sudo cp -a "$cfg_src"/. /etc/skel/.config/ 2>/dev/null || true
+      sudo cp -a -n --no-preserve=ownership,context "$cfg_src"/. /etc/skel/.config/ 2>/dev/null || true
+      _root_own_path /etc/skel/.config
+      _restorecon_path /etc/skel/.config
     fi
   else
     warn "no config tree at $cfg_src; user configs not seeded"
