@@ -173,15 +173,23 @@ Update this section when one resolves.
   COPR. To check, from the distrobox:
 
   ```sh
-  dnf repoquery --refresh -q --requires quickshell | grep -o 'Qt_6\.[0-9]*_PRIVATE' | sort -u
+  dnf repoquery -q --refresh --disablerepo='*' \
+    --enablerepo=copr:copr.fedorainfracloud.org:nett00n:hyprland \
+    --latest-limit=1 --requires quickshell | grep -o 'Qt_6\.[0-9]*_PRIVATE' | sort -u
   ```
 
-  `Qt_6.12_PRIVATE` alone (or in the newest build) means nett00n has caught
-  up. Report the result to the owner; do not build `quickshell` yourself
-  without their say-so.
+  Restrict it to nett00n's repo and its newest build, as above: Fedora's own
+  `quickshell` (a 0.2.1 snapshot) supports Qt 6.12 and shows up in an
+  unrestricted query, which gave a false "caught up" on 18 December.
+  `Qt_6.12_PRIVATE` in this output means nett00n has caught up. Report the
+  result to the owner; do not build `quickshell` yourself without their
+  say-so.
 - **Two "stale" mappings in the drift report** (`github-cli`, `python-yaml`)
   are false positives: upstream still uses both through `omarchy-pkg-add`.
   Leave them mapped.
+  If the report lists many more stale mappings (`sudo`, `curl`, `perl`,
+  `omarchy-speedtest`...), the fetch of upstream's own package dependencies
+  failed (as on 18 December); do not retire anything because of it.
 
 ## If something is wrong
 
