@@ -14,7 +14,7 @@
 %global debug_package %{nil}
 
 Name:           plain
-Version:        0.4.2
+Version:        0.4.3
 Release:        1%{?dist}
 Summary:        Omarchy's text editor for config files
 
@@ -60,6 +60,9 @@ install -Dm644 pkgbuild/plain.desktop \
 %{_datadir}/applications/plain.desktop
 
 %changelog
+* Fri Dec 18 2026 whelanh <brickhousedevelopers@gmail.com> - 0.4.3-1
+- Automatic update to upstream v0.4.3
+
 * Tue Nov 24 2026 whelanh <brickhousedevelopers@gmail.com> - 0.4.2-1
 - Automatic update to upstream v0.4.2
 
