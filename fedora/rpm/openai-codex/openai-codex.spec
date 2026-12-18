@@ -16,7 +16,7 @@
 %global __requires_exclude_from ^%{_prefix}/lib/openai-codex/.*$
 
 Name:           openai-codex
-Version:        0.178.0
+Version:        0.179.0
 Release:        1%{?dist}
 Summary:        OpenAI's coding agent that runs in your terminal
 
@@ -64,6 +64,9 @@ install -Dm644 %{SOURCE2} %{buildroot}%{_datadir}/licenses/%{name}/NOTICE
 %{_prefix}/lib/openai-codex
 
 %changelog
+* Fri Dec 18 2026 whelanh <brickhousedevelopers@gmail.com> - 0.179.0-1
+- Automatic update to upstream v0.179.0
+
 * Thu Dec 17 2026 whelanh <brickhousedevelopers@gmail.com> - 0.178.0-1
 - Automatic update to upstream v0.178.0
 
