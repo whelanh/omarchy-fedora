@@ -1804,6 +1804,35 @@ m = importlib.util.module_from_spec(importlib.util.spec_from_loader(\"w\", l)); 
 print(m.holders(\"card1\"))" "$h")" = "[\x27plymouthd[42]\x27]" ]
   rm $d/dev/card1; "$h" >/dev/null
 '
+# The card tested free 20 ms before the greeter was refused it (EBUSY), so a
+# single free reading is not enough: the card must stay free for a window.
+t "wait-display-gpu needs a stable free window and gives up at the timeout" bash -c '
+  h=$PWD/fedora/overlay/helpers/omarchy-fedora-wait-display-gpu
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  mkdir -p $d/sys/card1-eDP-1 $d/sys/card1
+  echo connected >$d/sys/card1-eDP-1/status
+  export OMARCHY_WAIT_GPU_SYSFS=$d/sys
+  out=$(python3 -IB - "$h" <<PY
+import importlib.machinery, importlib.util, sys, time
+l = importlib.machinery.SourceFileLoader("w", sys.argv[1])
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader("w", l)); l.exec_module(m)
+m.STABLE, m.TIMEOUT = 0.3, 2
+calls = []
+def fake(card):
+    calls.append(time.monotonic())
+    return False if len(calls) == 4 else True  # busy once mid-window
+m.free = fake
+m.holders = lambda c: ["plymouthd[1]"]
+t0 = time.monotonic(); m.main()
+assert time.monotonic() - t0 >= 0.3 + 0.05 * 3
+m.free = lambda c: False; m.TIMEOUT = 0.3
+t0 = time.monotonic(); m.main(); assert time.monotonic() - t0 < 1
+PY
+)
+  grep -q "was taken again" <<<"$out"
+  grep -q "display GPUs free: card1 (?) (stable 300 ms" <<<"$out"
+  grep -q "not stably free after 0.3 s, held by plymouthd" <<<"$out"
+'
 t "Arch-only and Fedora-breaking etc/ files are not installed" bash -c '
   . fedora/scripts/lib/upstream-etc.sh
   for f in mkinitcpio.conf.d/omarchy_hooks.conf limine-entry-tool.d/omarchy-defaults.conf \

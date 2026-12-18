@@ -14,6 +14,9 @@
 # outputs are all disconnected. The login screen never appeared. Waiting about
 # half a second fixed it.
 #
+# Being free once is not enough: the check passed 20 ms before the greeter was
+# refused the same card, so each card must stay free for 0.3 s in a row.
+#
 # Rather than guess the holder, this waits for the condition itself: for every
 # card with a connected output, become DRM master for a moment (root, so only
 # possible while nobody else is), then let go. It logs who held a busy card
@@ -31,6 +34,7 @@ DEV = os.environ.get("OMARCHY_WAIT_GPU_DEV", "/dev/dri")
 PROC = os.environ.get("OMARCHY_WAIT_GPU_PROC", "/proc")
 TIMEOUT = float(os.environ.get("OMARCHY_WAIT_GPU_TIMEOUT", "10"))
 INTERVAL = 0.05
+STABLE = float(os.environ.get("OMARCHY_WAIT_GPU_STABLE", "0.3"))
 
 DRM_IOCTL_SET_MASTER = 0x641E  # _IO('d', 0x1e)
 DRM_IOCTL_DROP_MASTER = 0x641F  # _IO('d', 0x1f)
@@ -125,32 +129,51 @@ def main():
         log("no card has a connected output; nothing to wait for")
         return
     start = time.monotonic()
-    pending, checked = {}, []
+    checked = []        # cards that could be tested: must stay free for STABLE
+    free_since = {}     # card -> when it last became free
+    announced = set()   # cards already reported as held
     for card in cards:
         state = free(card)
-        if state is True:
-            checked.append(card)
-        elif state is False:
-            who = holders(card)
-            pending[card] = who
-            log(f"{card} ({driver(card)}) is held by {', '.join(who) or 'an unknown program'}; waiting")
-        elif state is None:
+        if state is None:
             log(f"{card} ({driver(card)}): cannot check; not waiting for it")
-    if not pending:
-        if checked:
-            log("display GPUs free: " + ", ".join(f"{c} ({driver(c)})" for c in checked))
+            continue
+        checked.append(card)
+        if state:
+            free_since[card] = time.monotonic()
+        else:
+            announced.add(card)
+            who = holders(card)
+            log(f"{card} ({driver(card)}) is held by {', '.join(who) or 'an unknown program'}; waiting")
+    if not checked:
         return
-    while pending and time.monotonic() - start < TIMEOUT:
+    # A card that tests free is not yet safe: on one ASUS hybrid laptop the
+    # check passed 20 ms before the greeter was refused the same card (EBUSY).
+    # So every card must test free continuously for STABLE seconds, and a card
+    # that is taken again in that window starts its window over.
+    while time.monotonic() - start < TIMEOUT:
+        now = time.monotonic()
+        if all(c in free_since and now - free_since[c] >= STABLE for c in checked):
+            ms = int((now - start) * 1000)
+            log("display GPUs free: " + ", ".join(f"{c} ({driver(c)})" for c in checked)
+                + f" (stable {int(STABLE * 1000)} ms, waited {ms} ms)")
+            return
         time.sleep(INTERVAL)
-        for card in list(pending):
-            if free(card) is not False:
-                ms = int((time.monotonic() - start) * 1000)
-                log(f"{card} ({driver(card)}) free after {ms} ms")
-                del pending[card]
-    for card in pending:
-        who = holders(card)
-        log(f"{card} ({driver(card)}) still held by {', '.join(who) or 'an unknown program'} "
-            f"after {TIMEOUT:g} s; starting the login screen anyway")
+        for card in checked:
+            if free(card) is False:
+                if card in free_since:
+                    del free_since[card]
+                    ms = int((time.monotonic() - start) * 1000)
+                    log(f"{card} ({driver(card)}) was taken again at {ms} ms by "
+                        f"{', '.join(holders(card)) or 'an unknown program'}; waiting")
+                elif card not in announced:
+                    announced.add(card)
+            else:
+                free_since.setdefault(card, time.monotonic())
+    for card in checked:
+        if card not in free_since or time.monotonic() - free_since[card] < STABLE:
+            who = holders(card)
+            log(f"{card} ({driver(card)}) not stably free after {TIMEOUT:g} s, held by "
+                f"{', '.join(who) or 'an unknown program'}; starting the login screen anyway")
 
 
 if __name__ == "__main__":
