@@ -184,12 +184,14 @@ Update this section when one resolves.
   `Qt_6.12_PRIVATE` in this output means nett00n has caught up. Report the
   result to the owner; do not build `quickshell` yourself without their
   say-so.
-- **Two "stale" mappings in the drift report** (`github-cli`, `python-yaml`)
+- **Stale mappings** (`github-cli`, `python-yaml`, `pinta`) are in `package-audit-baseline.conf`; the first two
   are false positives: upstream still uses both through `omarchy-pkg-add`.
   Leave them mapped.
   If the report lists many more stale mappings (`sudo`, `curl`, `perl`,
   `omarchy-speedtest`...), the fetch of upstream's own package dependencies
-  failed (as on 18 December); do not retire anything because of it.
+  failed (as on 18 December), or the parser truncated omarchy-dev's `depends`
+  (fixed 19 December: a `)` in a comment ended the array); do not retire
+  anything because of it.
 
 ## If something is wrong
 
