@@ -38,7 +38,6 @@ moby-engine
 docker-buildx
 docker-compose
 dosfstools
-dotnet-runtime-10.0
 exfatprogs
 eza
 fakeroot
