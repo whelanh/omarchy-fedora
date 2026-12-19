@@ -123,7 +123,7 @@ packages:
     rebuild_on:
       - fedora: qt6-qtbase
       - fedora: qt6-qtdeclarative
-      - copr: nett00n/hyprland
+      - copr: whelanh/omarchy
         package: quickshell
         gate: true
     note: >
@@ -410,6 +410,26 @@ packages:
       COPR build is offline) and patches playwright-core to use /usr/bin/chromium
       when Chrome is absent, mirroring Omarchy's PKGBUILD. Container-built OK on
       Fedora 44/45/rawhide.
+  quickshell:
+    repo: https://github.com/quickshell-mirror/quickshell
+    language: cpp
+    build: cmake (-DCRASH_REPORTER=OFF)
+    binary: quickshell
+    license: LGPL-3.0-or-later
+    deps: [qt6-qtbase, qt6-qtdeclarative, qt6-qtshadertools, qt6-qtwayland, cpptrace, pipewire-libs, libdrm, polkit]
+    status: verified
+    version: 0.3.2
+    rebuild_on:
+      - fedora: qt6-qtbase
+      - fedora: qt6-qtdeclarative
+    note: >
+      The toolkit Omarchy's shell, bar and dock run on. Links Qt's private API
+      (Qt_6.N_PRIVATE), so it must be rebuilt when Fedora bumps the Qt6 minor:
+      nett00n/hyprland's build lagged Qt 6.12 by weeks and held every Qt app on
+      the port at 6.11 (Dec 2026). Fedora's own quickshell is an old 0.2.1
+      snapshot that cannot load the shell. Modelled on nett00n's spec; its
+      cpptrace-devel BuildRequires comes from nett00n/hyprland, which the
+      build chroot has. Release 4 outranks nett00n's 0.3.2-3.
   qtengine:
     repo: https://github.com/kossLAN/qtengine
     language: cpp
@@ -422,7 +442,7 @@ packages:
     rebuild_on:
       - fedora: qt6-qtbase
       - fedora: qt6-qtdeclarative
-      - copr: nett00n/hyprland
+      - copr: whelanh/omarchy
         package: quickshell
         gate: true
     note: >

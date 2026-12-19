@@ -26,7 +26,7 @@ omarchy-themes-intros, omarchy-themes-loops,
 omarchy-tiny-background, omarchy-tiny-launcher, omarchy-tiny-status,
 omawrite,
 omasnap, openai-codex, openai-codex-desktop, opencode, owe,
-owe-lockfeed, omarchy-pi-coding-agent, plain, playwright-cli, qtengine, signed, ssh-tpm-agent, superwhisper-bin,
+owe-lockfeed, omarchy-pi-coding-agent, plain, playwright-cli, qtengine, quickshell, signed, ssh-tpm-agent, superwhisper-bin,
 try (tobi-try), ttfx,
 voxtype-bin. All are `status: verified` in
 `fedora/rpm/manifest.yaml` and built green end-to-end on `fedora:rawhide`
@@ -155,7 +155,7 @@ sudo dnf install aether cliamp disktree-bin fantasi flowtunes gliff herdr hype \
                  omarchy-themes-loops omarchy-tiny-background \
                  omarchy-tiny-launcher omarchy-tiny-status omawrite \
                  omasnap owe owe-lockfeed \
-                 omarchy-pi-coding-agent plain playwright-cli qtengine signed \
+                 omarchy-pi-coding-agent plain playwright-cli qtengine quickshell signed \
                  ssh-tpm-agent superwhisper-bin try ttfx
 ```
 

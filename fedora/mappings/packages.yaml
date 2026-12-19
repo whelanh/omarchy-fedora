@@ -653,8 +653,9 @@ packages:
   quickshell:
     package: quickshell
     source: copr
-    repository: nett00n/hyprland
-    note: quickshell now official in Rawhide (F44+); fall back to COPR if absent
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/quickshell/quickshell.spec
+    note: first-party build so it follows Fedora's Qt the day it moves (nett00n/hyprland lagged weeks; Fedora's own is a 0.2.1 snapshot)
   uwsm:
     package: uwsm
     source: copr
