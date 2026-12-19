@@ -15,7 +15,7 @@
 %global __strip /bin/true
 
 Name:           antigravity-cli
-Version:        1.6.0
+Version:        1.6.1
 Release:        1%{?dist}
 Summary:        Google Antigravity CLI (agy), a terminal coding agent
 
@@ -43,6 +43,9 @@ install -Dm644 %{SOURCE1} %{buildroot}%{_datadir}/licenses/%{name}/LICENSE
 %{_bindir}/agy
 
 %changelog
+* Sat Dec 19 2026 whelanh <brickhousedevelopers@gmail.com> - 1.6.1-1
+- Automatic update to upstream v1.6.1
+
 * Fri Dec 18 2026 whelanh <brickhousedevelopers@gmail.com> - 1.6.0-1
 - Automatic update to upstream v1.6.0
 
