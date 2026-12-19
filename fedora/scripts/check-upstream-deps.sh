@@ -39,10 +39,12 @@ if (( ${#files[@]} == 0 )); then
 fi
 
 # depends=( ... ): one or more names per line, quoted or not, with comments
-# and version constraints (>=, =, <). Prints the bare names.
+# and version constraints (>=, =, <). Prints the bare names. Comments go
+# first: a ")" in one ("package()") must not end the array early.
 deps_of() {
-  sed -n '/^depends=(/,/)/p' "$1" \
-    | sed -e 's/^depends=(//' -e 's/#.*//' -e 's/)//' \
+  sed -e 's/#.*//' "$1" \
+    | sed -n '/^depends=(/,/)/p' \
+    | sed -e 's/^depends=(//' -e 's/)//' \
     | tr -s " \t'\"" '\n' \
     | sed -e 's/[<>=].*//' \
     | grep -E '^[A-Za-z0-9@._+-]+$' || true
