@@ -538,7 +538,7 @@ for n in ('omarchy-folio', 'qtengine'):
     trig = d[n].get('rebuild_on') or []
     assert {'fedora': 'qt6-qtbase'} in trig, n
     assert {'fedora': 'qt6-qtdeclarative'} in trig, n
-    assert {'copr': 'nett00n/hyprland', 'package': 'quickshell', 'gate': True} in trig, n
+    assert {'copr': 'whelanh/omarchy', 'package': 'quickshell', 'gate': True} in trig, n
 "
 # A plain dnf upgrade downgrades a package to satisfy the rest: with folio
 # rebuilt for Qt 6.12, it swapped nett00n's quickshell 0.3.2 for Fedora's

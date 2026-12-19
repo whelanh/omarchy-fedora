@@ -23,7 +23,7 @@
 
 Name:           qtengine
 Version:        0.2.4
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Qt platform theme driven by a KDE color scheme
 
 License:        BSD-2-Clause
@@ -73,5 +73,8 @@ qtengine.colors, so Qt apps follow the desktop palette.
 %{qt6_plugindir}/styles/libqt6engine-style.so
 
 %changelog
+* Sat Dec 19 2026 whelanh <brickhousedevelopers@gmail.com> - 0.2.4-2
+- Automatic rebuild against Qt 6.12 (first-party quickshell is now built for it)
+
 * Tue Nov 10 2026 whelanh <brickhousedevelopers@gmail.com> - 0.2.4-1
 - Initial Fedora package (Qt6 only): upstream Omarchy uses qtengine for Qt theming
