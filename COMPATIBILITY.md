@@ -245,7 +245,7 @@ open as `file://` web apps.
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1215.22330 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| openai-codex-desktop | v26.1215.41732 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.21 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.21 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.10.0 | Bun standalone binary, repacked from the upstream release |
