@@ -13,7 +13,7 @@
 %global __strip /bin/true
 
 Name:           opencode
-Version:        2.6.4
+Version:        2.6.6
 Release:        1%{?dist}
 Summary:        The open source AI coding agent
 
@@ -57,6 +57,9 @@ install -Dm644 %{SOURCE1} %{buildroot}%{_datadir}/licenses/%{name}/LICENSE
 %{_prefix}/lib/opencode
 
 %changelog
+* Sun Dec 20 2026 whelanh <brickhousedevelopers@gmail.com> - 2.6.6-1
+- Automatic update to upstream v2.6.6
+
 * Sat Dec 19 2026 whelanh <brickhousedevelopers@gmail.com> - 2.6.4-1
 - Automatic update to upstream v2.6.4
 

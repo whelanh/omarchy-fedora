@@ -272,7 +272,7 @@ packages:
     license: MIT
     deps: [glibc, ripgrep]
     status: verified
-    version: 2.6.4
+    version: 2.6.6
     omarchy_pkg: opencode
     note: opencode CLI only (Arch's split opencode-desktop is not packaged). Upstream moved the coding agents from mise to packages (1795441383). Strip disabled (appended JavaScript). Installed on demand from Install > AI > CLI and by that migration for a user who had opencode through mise. Version follows Omarchy's PKGBUILD.
   voxtype-bin:
