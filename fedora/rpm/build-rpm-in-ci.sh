@@ -93,6 +93,11 @@ PY
   local official
   official="$(dnf -q repoquery --available --qf '%{name} %{repoid}\n' "$pkg" 2>/dev/null \
     | awk -v p="$pkg" '$1 == p && $2 !~ /copr/ { print $2 }' | sort -u || true)"
+  # The exception: a package that is the same software as Fedora's, deliberately
+  # shipped newer or built sooner. quickshell: Fedora has a 0.2.1 snapshot that
+  # cannot load Omarchy's shell; ours is the release it needs, and it outranks
+  # Fedora's by version, so dnf picking either is the intended behaviour.
+  case " quickshell " in *" $pkg "*) official="" ;; esac
   if [ -n "$official" ]; then
     echo "omarchy: '$pkg' is also an official Fedora package ($(tr '\n' ' ' <<<"$official"));" \
          "rename the RPM (see omarchy-folio) so dnf cannot pick the wrong one" >&2
