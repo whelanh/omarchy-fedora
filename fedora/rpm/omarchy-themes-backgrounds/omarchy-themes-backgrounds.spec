@@ -11,7 +11,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-themes-backgrounds
-Version:        2026.12.01
+Version:        2026.12.21
 Release:        1%{?dist}
 Summary:        Background stills for the Omarchy themes
 
@@ -41,6 +41,9 @@ done
 %{_datadir}/omarchy/themes/*/backgrounds/*.*
 
 %changelog
+* Mon Dec 21 2026 whelanh <brickhousedevelopers@gmail.com> - 2026.12.21-1
+- Automatic update to upstream v2026.12.21
+
 * Thu Dec 10 2026 whelanh <brickhousedevelopers@gmail.com> - 2026.12.01-1
 - Initial Fedora package: theme background stills, built from the v2026.12.01
   release tag (upstream's omarchy package depends on it)
