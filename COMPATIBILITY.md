@@ -215,7 +215,7 @@ open as `file://` web apps.
 | Package | Version | Notes |
 |---------|---------|-------|
 | aether | v5.1.0 | Go/Wails, repacked release binary |
-| cliamp | v3.0.2 | Go/CGO, repacked release binary |
+| cliamp | v3.1.0 | Go/CGO, repacked release binary |
 | disktree-bin | v0.11.0 | Rust/GPUI disk-usage treemap; repacked release, Provides disktree |
 | fantasi | v0.3.4 | Qt6/CMake local image model app |
 | gliff | v0.5.1 | Hyprland remote desktop over SSH; Rust, crates vendored |
@@ -238,9 +238,9 @@ open as `file://` web apps.
 | omaview | v0.1.2 | Qt6/CMake picture viewer + media player (replaces imv/mpv) |
 | omawrite | v0.7.9 | Qt6/CMake |
 | omarchy-speedtest | v0.2.4 | Go network speed test client at /usr/lib/omarchy/speedtest |
-| omarchy-themes-backgrounds | v2026.12.01 | noarch theme background stills (built from the release tag) |
-| omarchy-themes-intros | v2026.12.03 | noarch theme intro videos (built from the release tag) |
-| omarchy-themes-loops | v2026.11.30 | noarch theme live background loops |
+| omarchy-themes-backgrounds | v2026.12.21 | noarch theme background stills (built from the release tag) |
+| omarchy-themes-intros | v2026.12.21 | noarch theme intro videos (built from the release tag) |
+| omarchy-themes-loops | v2026.12.21 | noarch theme live background loops |
 | omarchy-tiny-background | v0.1.0 | C/Wayland layer-shell background for the Tiny session |
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
