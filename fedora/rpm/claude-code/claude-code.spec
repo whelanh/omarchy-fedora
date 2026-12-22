@@ -12,7 +12,7 @@
 %global __strip /bin/true
 
 Name:           claude-code
-Version:        2.1.353
+Version:        2.1.355
 Release:        1%{?dist}
 Summary:        Claude Code, Anthropic's agentic coding tool for the terminal
 
@@ -66,6 +66,9 @@ chmod 755 %{buildroot}%{_bindir}/claude
 %{_prefix}/lib/claude-code
 
 %changelog
+* Tue Dec 22 2026 whelanh <brickhousedevelopers@gmail.com> - 2.1.355-1
+- Automatic update to upstream v2.1.355
+
 * Sat Dec 19 2026 whelanh <brickhousedevelopers@gmail.com> - 2.1.353-1
 - Automatic update to upstream v2.1.353
 

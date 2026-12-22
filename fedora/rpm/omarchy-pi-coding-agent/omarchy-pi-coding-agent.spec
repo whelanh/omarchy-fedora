@@ -22,7 +22,7 @@
 %global __strip /bin/true
 
 Name:           omarchy-pi-coding-agent
-Version:        1.10.0
+Version:        1.11.0
 Release:        1%{?dist}
 Summary:        Pi, a terminal coding agent that works with any model provider
 
@@ -69,6 +69,9 @@ chmod 755 %{buildroot}%{_bindir}/pi
 %{_libdir}/pi-coding-agent
 
 %changelog
+* Tue Dec 22 2026 whelanh <brickhousedevelopers@gmail.com> - 1.11.0-1
+- Automatic update to upstream v1.11.0
+
 * Sat Dec 12 2026 whelanh <brickhousedevelopers@gmail.com> - 1.10.0-1
 - Automatic update to upstream v1.10.0
 
