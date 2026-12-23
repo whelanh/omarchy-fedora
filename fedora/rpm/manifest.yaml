@@ -37,7 +37,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [glibc]
     status: verified
-    version: 1.6.2
+    version: 1.6.3
     omarchy_pkg: antigravity-cli
     note: Google Antigravity CLI. Upstream moved the coding agents from mise to packages (1795441383); the installed binary is agy, not antigravity, which the desktop app owns. Installed on demand from Install > AI > CLI and by that migration for a user who had agy through mise. Version follows Omarchy's PKGBUILD.
   claude-code:
@@ -48,7 +48,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [glibc]
     status: verified
-    version: 2.1.355
+    version: 2.1.357
     omarchy_pkg: claude-code
     note: Claude Code. Upstream moved the coding agents from mise to packages (1795441383). /usr/bin/claude is upstream's wrapper that turns off Claude Code's own updater. Strip disabled (appended JavaScript). Installed on demand from Install > AI > CLI and by that migration for a user who had claude through mise. Version follows Omarchy's PKGBUILD (Anthropic publishes no GitHub release).
   cliamp:
@@ -261,7 +261,7 @@ packages:
     license: Apache-2.0
     deps: [glibc]
     status: verified
-    version: 0.179.0
+    version: 0.180.0
     omarchy_pkg: openai-codex
     note: OpenAI Codex CLI, unpacked into /usr/lib/openai-codex with its sandbox, ripgrep and voice runtime (bundled libraries kept out of Provides/Requires). Upstream moved the coding agents from mise to packages (1795441383). Installed on demand from Install > AI > CLI and by that migration for a user who had codex through mise. Version follows Omarchy's PKGBUILD (upstream's tags are rust-v*).
   opencode:
@@ -293,7 +293,7 @@ packages:
     license: LicenseRef-proprietary AND MIT
     deps: [gtk4, gtk4-layer-shell, python3-gobject, pipewire-pulseaudio, foot, /usr/bin/ffmpeg]
     status: verified
-    version: 1.5.0
+    version: 1.5.1
     note: Proprietary Superwhisper dictation; verifies the vendor Minisign signature then installs under /opt/superwhisper (launcher, user service, desktop entries, fcitx5 addon, fonts/icons). Upstream lists it in omarchy-base.packages, so it is in the default first-party set. Container-built OK.
   signed:
     repo: https://github.com/omacom/signed
@@ -343,7 +343,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [gtk3, mesa-libEGL, mesa-libgbm, nss, xdg-utils]
     status: verified
-    version: 26.1215.61830
+    version: 26.1218.51550
     # OpenAI ships no GitHub release for the desktop app, so the version is
     # tracked from the omacom/omarchy-pkgs PKGBUILD's pkgver= (same value the
     # Arch package builds from). Deliberately Omarchy's published version, even
