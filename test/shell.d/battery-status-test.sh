@@ -86,6 +86,28 @@ unknown_rate_output=$(OMARCHY_TEST_NATIVE_PATH=CMB0 OMARCHY_POWER_SUPPLY_PATH="$
 grep -Fx $'rate\t7.3W' <<<"$unknown_rate_output" >/dev/null || fail "an unreadable current_now leaves UPower's rate in place" "$unknown_rate_output"
 pass "battery status keeps UPower's rate when the battery has no live reading"
 
+# The Surface Pro 11's battery reads 0 cycles; its support package writes the
+# Surface EC's count to a file, which stands in for a 0 but never a real count.
+surface_dir="$tmp_dir/surface-pro-11-battery"
+mkdir -p "$surface_dir"
+cycles_output() {
+  OMARCHY_SURFACE_BATTERY_DIR="$surface_dir" OMARCHY_TEST_NATIVE_PATH=CMB0 OMARCHY_POWER_SUPPLY_PATH="$tmp_dir/power" \
+    PATH="$tmp_dir/bin:$PATH" "$ROOT/bin/omarchy-battery-status" --shell
+}
+printf '0\n' >"$tmp_dir/power/CMB0/cycle_count"
+grep -Fx $'cycles\t0' <<<"$(cycles_output)" >/dev/null || fail "a battery's 0 cycles stand without the Surface EC's count"
+printf '148\n' >"$surface_dir/cycle-count"
+grep -Fx $'cycles\t148' <<<"$(cycles_output)" >/dev/null || fail "the Surface EC's cycle count replaces the battery's 0"
+rm "$tmp_dir/power/CMB0/cycle_count"
+grep -Fx $'cycles\t148' <<<"$(cycles_output)" >/dev/null || fail "the Surface EC's cycle count stands in for a missing one"
+printf '212\n' >"$tmp_dir/power/CMB0/cycle_count"
+grep -Fx $'cycles\t212' <<<"$(cycles_output)" >/dev/null || fail "a battery's own cycle count wins over the Surface EC's"
+printf '0\n' >"$tmp_dir/power/CMB0/cycle_count"
+printf 'unknown\n' >"$surface_dir/cycle-count"
+grep -Fx $'cycles\t0' <<<"$(cycles_output)" >/dev/null || fail "an unreadable Surface EC count is ignored"
+rm -r "$surface_dir" "$tmp_dir/power/CMB0/cycle_count"
+pass "battery status takes the Surface EC's cycle count when the battery reports none"
+
 # An 80% hold threshold doesn't trip while the battery is still below it.
 hold_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir" "$hold_dir"' EXIT
@@ -244,6 +266,7 @@ if [[ $1 == "-i" ]]; then
   charge-start-threshold:        75%
   charge-end-threshold:          80%
   charge-threshold-supported:    yes
+  charge-threshold-enabled:      yes
 INFO
   exit 0
 fi
@@ -314,6 +337,26 @@ env "${sleep_env[@]}" "$ROOT/default/systemd/system-sleep/omarchy-sleep-stats" p
 wrap_out=$(OMARCHY_POWER_SUPPLY_PATH="$hwdb_dir/power" OMARCHY_SLEEP_RUN_DIR="$hwdb_dir/sleep-run" OMARCHY_BATTERY_STATE_DIR="$hwdb_dir/bat-state" PATH="$hwdb_dir/bin:$PATH" "$ROOT/bin/omarchy-battery-status" --shell)
 ! grep -q '^sleep_s0ix'$'\t' <<<"$wrap_out" || fail "wrapped S0ix counter is suppressed" "$wrap_out"
 
+# On sleeps longer than 2^32 us (~71.6m), Intel's 32-bit last_hw_sleep counter
+# wraps modulo 2^32 (e.g. 3.76e9 us out of 29.55e9 us = bogus 13%). When the
+# valid 64-bit cpuidle LPI counter proves deep idle exceeded 2^32 us, fall back
+# to LPI instead of reporting the wrapped remainder.
+wrap32_dir=$(mktemp -d)
+mkdir -p "$wrap32_dir/sleep-run" "$wrap32_dir/sleep-state"
+printf '1000.00 0.00\n' >"$hwdb_dir/uptime"
+printf '100000000\n' >"$hwdb_dir/cpuidle/low_power_idle_system_residency_us"
+printf '4800000\n' >"$hwdb_dir/power/BAT1/charge_now"
+env "${sleep_env[@]}" OMARCHY_SLEEP_RUN_DIR="$wrap32_dir/sleep-run" OMARCHY_SLEEP_STATE_DIR="$wrap32_dir/sleep-state" \
+  "$ROOT/default/systemd/system-sleep/omarchy-sleep-stats" pre suspend
+printf '30549.00 0.00\n' >"$hwdb_dir/uptime"
+printf '4680000\n' >"$hwdb_dir/power/BAT1/charge_now"
+printf '3759352432\n' >"$hwdb_dir/suspend_stats/last_hw_sleep"
+printf '29629000000\n' >"$hwdb_dir/cpuidle/low_power_idle_system_residency_us"
+env "${sleep_env[@]}" OMARCHY_SLEEP_RUN_DIR="$wrap32_dir/sleep-run" OMARCHY_SLEEP_STATE_DIR="$wrap32_dir/sleep-state" \
+  "$ROOT/default/systemd/system-sleep/omarchy-sleep-stats" post suspend
+grep -Fx $'s0ix_pct\t100' "$wrap32_dir/sleep-run/last-sleep" >/dev/null || fail "32-bit wrapped last_hw_sleep on >71.6m sleep falls back to 64-bit LPI" "$(cat "$wrap32_dir/sleep-run/last-sleep")"
+rm -rf "$wrap32_dir"
+
 # AC-plugged sleep suppresses sleep drain fields in battery-status --shell.
 printf '1\n' >"$hwdb_dir/power/ACAD/online"
 printf '11800.00 0.00\n' >"$hwdb_dir/uptime"
@@ -347,6 +390,12 @@ if [[ \$1 == "get-property" ]]; then
 fi
 if [[ \$1 == "call" && \$5 == "EnableChargeThreshold" ]]; then
   printf '%s\n' "\$7" >"$hwdb_dir/upower-enabled"
+  [[ -f "$hwdb_dir/power/BAT1/charge_control_end_threshold" ]] || exit 0
+  if [[ \$7 == "true" && ! -f "$hwdb_dir/driver-rejects" ]]; then
+    printf '80\n' >"$hwdb_dir/power/BAT1/charge_control_end_threshold"
+  else
+    printf '100\n' >"$hwdb_dir/power/BAT1/charge_control_end_threshold"
+  fi
   exit 0
 fi
 exit 1
@@ -366,3 +415,15 @@ env "${limit_env[@]}" "$ROOT/bin/omarchy-battery-limit" toggle
 env "${limit_env[@]}" "$ROOT/bin/omarchy-battery-limit" off
 [[ $(env "${limit_env[@]}" "$ROOT/bin/omarchy-battery-limit" status) == "off" ]] || fail "battery-limit disables charge limit"
 pass "omarchy-battery-limit handles status, on, off, once, and toggle"
+# UPower reports the threshold enabled even when the driver refused its values.
+touch "$hwdb_dir/driver-rejects"
+! env "${limit_env[@]}" "$ROOT/bin/omarchy-battery-limit" on 2>/dev/null || fail "battery-limit on succeeds though the kernel kept charging to 100%"
+[[ $(env "${limit_env[@]}" "$ROOT/bin/omarchy-battery-limit" status) == "off" ]] || fail "battery-limit reports on though the kernel kept charging to 100%"
+rm "$hwdb_dir/driver-rejects"
+pass "omarchy-battery-limit trusts the kernel threshold over UPower's enabled flag"
+
+# Firmware-only limits have no sysfs threshold, so UPower's flag stands in.
+rm "$hwdb_dir/power/BAT1/charge_control_end_threshold"
+env "${limit_env[@]}" "$ROOT/bin/omarchy-battery-limit" on
+[[ $(env "${limit_env[@]}" "$ROOT/bin/omarchy-battery-limit" status) == "on" ]] || fail "firmware-only limit follows UPower's enabled flag"
+pass "omarchy-battery-limit follows UPower for firmware-only limits"
