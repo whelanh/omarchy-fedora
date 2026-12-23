@@ -245,7 +245,7 @@ open as `file://` web apps.
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1215.61830 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| openai-codex-desktop | v26.1218.51550 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.21 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.21 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.11.0 | Bun standalone binary, repacked from the upstream release |
@@ -254,7 +254,7 @@ open as `file://` web apps.
 | qtengine | v0.2.4 | Qt6 platform theme (replaces `gtk3`); AUR-only, first-party |
 | signed | v0.3.2 | Qt6/CMake PDF signing app |
 | ssh-tpm-agent | v0.9.0 | Go TPM-backed SSH agent (Foxboron), repacked release binaries; not in Fedora |
-| superwhisper-bin | v1.5.0 | proprietary Superwhisper dictation; vendor Minisign repack |
+| superwhisper-bin | v1.5.1 | proprietary Superwhisper dictation; vendor Minisign repack |
 | try (tobi-try) | v1.10.1 | Ruby gem |
 | ttfx | v0.5.1 | pure Rust/cargo |
 | voxtype-bin | v1.3.2 | Whisper/OSD dictation backend; opt-in |
