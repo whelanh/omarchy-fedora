@@ -44,7 +44,9 @@ for user in $users; do
       || echo "qtengine-qt-theming: could not seed $config" >&2
   fi
   # Renders the theme's qtengine.colors so the palette applies on next login.
-  runuser -u "$user" -- env HOME="$home" omarchy-theme-refresh \
+  # sudo drops OMARCHY_PATH, and without it no packaged theme is found.
+  runuser -u "$user" -- env HOME="$home" OMARCHY_PATH=/usr/share/omarchy \
+    omarchy-theme-refresh \
     || echo "qtengine-qt-theming: theme refresh failed for $user; a theme switch will fix it" >&2
 done
 
