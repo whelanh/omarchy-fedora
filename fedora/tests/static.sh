@@ -1057,6 +1057,15 @@ lists = [l.split('#')[0].strip() for p in glob.glob('fedora/packages/*.txt') for
 assert 'yaru-icon-theme' not in lists, 'yaru-icon-theme must not be installed any more'
 "
 
+t "omarchy-pkg-* accept a package that provides the name, as pacman does" bash -c '
+  . fedora/scripts/lib/pkg.sh
+  rpm() { [ "$*" = "-q --whatprovides nodejs" ]; }        # Fedora 44: nodejs22 provides it
+  _omarchy_dnf() { echo "dnf $*" >&2; exit 1; }
+  omarchy_pkg_present nodejs && ! omarchy_pkg_missing nodejs || exit 1
+  omarchy_pkg_add nodejs || exit 1                       # nothing to install
+  omarchy_pkg_missing nodejs absent-package
+'
+
 echo "== Folio replaces Nautilus; Plain is the config editor (upstream migrations/1794330979.sh) =="
 # Upstream added folio (first-party file manager), plain (first-party editor for
 # config files) and xdg-user-dirs to omarchy-base.packages, and dropped
