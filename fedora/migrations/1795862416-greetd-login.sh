@@ -54,7 +54,8 @@ if [ -f "$CFG" ] && grep -q 'omarchy/default/splash/greeter' "$CFG"; then
 elif systemctl is-enabled --quiet sddm.service 2>/dev/null || [ -f /var/lib/sddm/state.conf ]; then
   bash "$SYSLOGIN" --from-sddm
 else
-  user=$(awk -F: '$3>=1000 && $3<60000 {print $1; exit}' /etc/passwd)
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/users.sh"
+  user="$(omarchy_fedora_human_passwd | sed -n 1p | cut -d: -f1)"
   if [ -n "$user" ]; then bash "$SYSLOGIN" "$user"; else bash "$SYSLOGIN" --reset; fi
 fi
 

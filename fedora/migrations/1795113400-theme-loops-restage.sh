@@ -24,20 +24,10 @@ if ! rpm -q omarchy-themes-loops >/dev/null 2>&1; then
   exit 75
 fi
 
-# All human users (uid 1000-60000), plus SUDO_USER first if set. Theme state is
+# Everyone with an account here (lib/users.sh), SUDO_USER first if set. Theme state is
 # per user, so root must never write into another user's HOME.
-users=""
-if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
-  users="$SUDO_USER"
-fi
-while IFS=: read -r name _ uid _ _ home _; do
-  if [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ]; then
-    case " $users " in
-      *" $name "*) ;;
-      *) users="$users $name" ;;
-    esac
-  fi
-done < /etc/passwd
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/users.sh"
+users="$(omarchy_fedora_human_users)"
 
 for user in $users; do
   home="$(getent passwd "$user" | cut -d: -f6)"
