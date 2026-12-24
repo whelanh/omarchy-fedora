@@ -43,4 +43,5 @@ jobs:
       - name: Install, set up and update
         env:
           PODMAN: sudo podman
+          RUN_ARGS: --privileged   # the runner is disposable; see run.sh
         run: bash fedora/tests/install/run.sh ${{ matrix.release }} ${{ matrix.channel }}

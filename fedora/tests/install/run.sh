@@ -11,6 +11,9 @@
 # desktop session, which need a VM (TESTING.md).
 #
 # Needs podman (PODMAN="sudo podman" for rootful), git and the network.
+# RUN_ARGS adds options to the container under test. CI passes --privileged:
+# under rootful podman /sys is otherwise read-only, and upstream's kernel tuning
+# migration fails on it. Not on your own machine, whose kernel it would tune.
 # Set KEEP=1 to keep the container for a look around.
 set -euo pipefail
 
@@ -22,6 +25,7 @@ case "$channel" in
   *) echo "run.sh: channel must be stable or edge" >&2; exit 2 ;;
 esac
 read -ra podman <<<"${PODMAN:-podman}"
+read -ra run_args <<<"${RUN_ARGS:-}"
 image="registry.fedoraproject.org/fedora:$release"
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"
@@ -48,7 +52,7 @@ mkdir "$work/out"
   cp /tmp/rb/RPMS/noarch/*.rpm /out/' _ "$spec"
 ls "$work/out"
 
-"${podman[@]}" run -d --name "$name" --systemd=always \
+"${podman[@]}" run -d --name "$name" --systemd=always "${run_args[@]}" \
   -v "$work/out:/rpm:ro,z" -v "$here/in-container.sh:/in-container.sh:ro,z" "$image" \
   bash -c 'dnf -y -q install systemd >/dev/null 2>&1; exec /sbin/init' >/dev/null
 for _ in $(seq 90); do
