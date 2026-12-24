@@ -1034,6 +1034,18 @@ assert 'omarchy-theme-refresh' in mig, 'must render the new qtengine.colors temp
 assert 'runuser' in mig, 'must render as the user, never as root'
 assert 'qtengine/config.json' in mig, 'must seed the config when missing'
 "
+# sudo drops OMARCHY_PATH, and without it these commands find no theme or shell.
+t "migrations give theme and shell commands OMARCHY_PATH" python3 -c "
+import glob, re
+seen = 0
+for f in glob.glob('fedora/migrations/*.sh'):
+    code = re.sub(r'(?m)^\s*#.*$', '', open(f).read()).replace('\\\\\n', ' ')
+    for line in code.splitlines():
+        if 'runuser' in line and re.search(r'omarchy-(theme-|shell\b)', line):
+            seen += 1
+            assert 'OMARCHY_PATH=' in line, f + ': ' + line.strip()
+assert seen >= 2, seen
+"
 t "xsetroot no longer installed but kept for existing machines" python3 -c "
 import glob
 lists = [l.split('#')[0].strip() for p in glob.glob('fedora/packages/*.txt') for l in open(p)]

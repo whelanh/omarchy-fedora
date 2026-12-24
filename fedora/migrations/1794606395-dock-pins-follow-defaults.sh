@@ -50,7 +50,7 @@ for user in $users; do
   # Best effort: let a running shell pick the change up without a relogin.
   uid="$(id -u "$user")"
   if [ -x /usr/share/omarchy/bin/omarchy-shell ]; then
-    runuser -u "$user" -- env HOME="$home" \
+    runuser -u "$user" -- env HOME="$home" OMARCHY_PATH=/usr/share/omarchy \
       XDG_RUNTIME_DIR="/run/user/$uid" \
       DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
       PATH="/usr/share/omarchy/bin:/usr/bin:/bin" \
