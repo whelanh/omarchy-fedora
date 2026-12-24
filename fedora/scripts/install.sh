@@ -74,6 +74,11 @@ TAKEOVER_DM=""
 # the end runs only when something actually changed.
 DRACUT_CHANGED=0
 PLYMOUTH_THEME_CHANGED=0
+# There while a rebuild is owed: the config that asked for it is already in
+# place, so a later run would see no change and never try again.
+INITRAMFS_PENDING=/var/lib/omarchy-fedora/initramfs-pending
+# What the user must know about /boot. Printed last, where it is not missed.
+BOOT_WARNING=""
 
 for arg in "$@"; do
   case "$arg" in
@@ -1569,23 +1574,97 @@ install_omarchy_kms_drivers() {
   fi
 }
 
+# Installed kernels, oldest first, and one's initramfs, in either place Fedora
+# keeps it. $1 of the first and $2 of the second: another root, for the tests.
+_boot_kernels() {
+  local dir
+  for dir in "${1:-}"/lib/modules/*/; do
+    if [ -e "$dir/modules.dep" ]; then basename "$dir"; fi
+  done | sort -V
+}
+_boot_initramfs() {
+  local f
+  for f in "${2:-}/boot/initramfs-$1.img" "${2:-}"/boot/*/"$1"/initrd; do
+    [ -f "$f" ] && { printf '%s\n' "$f"; return 0; }
+  done
+  return 1
+}
+
+# MB that /boot must have free to rebuild every initramfs at $1 MB each. dracut
+# writes the new image beside the old one before replacing it, and each kernel
+# keeps what its image grew by.
+_boot_rebuild_needs() {
+  local new="$1" root="${2:-}" need="$1" kernel file old
+  while IFS= read -r kernel; do
+    file="$(_boot_initramfs "$kernel" "$root")" || continue
+    old=$(( ($(stat -c %s "$file") + 1048575) / 1048576 ))
+    (( new > old )) && need=$(( need + new - old ))
+  done < <(_boot_kernels "$root")
+  printf '%s\n' "$need"
+}
+
+_boot_free_mb() { df -Pm /boot | awk 'NR == 2 { print $4 }'; }
+
+# The size in MB of an initramfs with today's config, from building one outside
+# /boot.
+_boot_measure_initramfs() {
+  local kernel="$1" dir size
+  dir="$(as_root mktemp -d /var/tmp/omarchy-initramfs.XXXXXX)" || return 1
+  as_root dracut --force "$dir/image" "$kernel" >/dev/null 2>&1 \
+    && size="$(as_root stat -c %s "$dir/image")" || size=""
+  as_root rm -rf "$dir"
+  [ -n "$size" ] && printf '%s\n' "$(( (size + 1048575) / 1048576 ))"
+}
+
 # A dracut config or Plymouth theme change should apply on the next boot, not at
 # the next kernel upgrade: rebuild every installed kernel's initramfs, and only
-# when one of those steps actually changed something.
+# when one of those steps actually changed something, or an earlier rebuild did
+# not finish. The early KMS drivers make the images larger (upstream loads
+# NVIDIA's early too), and Fedora's /boot is a partition of its own, so check
+# that they fit before starting rather than fill it halfway through.
 regenerate_initramfs_if_needed() {
-  [ "$DRACUT_CHANGED" = 1 ] || [ "$PLYMOUTH_THEME_CHANGED" = 1 ] || return 0
+  [ "$DRACUT_CHANGED" = 1 ] || [ "$PLYMOUTH_THEME_CHANGED" = 1 ] || [ -e "$INITRAMFS_PENDING" ] || return 0
   if ! command -v dracut >/dev/null 2>&1; then
     warn "dracut missing; not rebuilding the initramfs"
     return 0
   fi
-  log "== Rebuilding the initramfs (dracut) =="
-  if (( EUID == 0 )); then
-    dracut --regenerate-all --force \
-      || warn "dracut failed; the initramfs was not rebuilt"
-  else
-    sudo dracut --regenerate-all --force \
-      || warn "dracut failed; the initramfs was not rebuilt"
+  as_root mkdir -p "${INITRAMFS_PENDING%/*}" && as_root touch "$INITRAMFS_PENDING"
+
+  local free need kernel size=""
+  free="$(_boot_free_mb)"
+  kernel="$(_boot_kernels | tail -n 1)"
+  # With 1 GB free, Fedora's three kernels fit whatever the size.
+  if [ -n "$kernel" ] && [ "${free:-0}" -lt 1024 ]; then
+    log "Checking that the new initramfs images fit in /boot (${free} MB free)"
+    size="$(_boot_measure_initramfs "$kernel")" || size=""
   fi
+  if [ -n "$size" ]; then
+    need="$(_boot_rebuild_needs "$size")"
+    if [ "$free" -lt "$need" ]; then
+      BOOT_WARNING="/boot is too full: rebuilding the boot images needs ${need} MB and ${free} MB is free.
+The old images are unchanged and still boot, but without Omarchy's boot splash
+and early graphics. The next kernel update may not fit either."
+      return 0
+    fi
+  fi
+
+  log "== Rebuilding the initramfs (dracut) =="
+  if as_root dracut --regenerate-all --force; then
+    as_root rm -f "$INITRAMFS_PENDING"
+  else
+    BOOT_WARNING="Rebuilding the boot images failed (dracut's message is above), with $(_boot_free_mb) MB free in /boot.
+Images it did not replace are unchanged and still boot."
+  fi
+}
+
+# The last thing setup or an update says, when /boot needs the user.
+report_boot_warning() {
+  [ -n "$BOOT_WARNING" ] || return 0
+  local line
+  while IFS= read -r line; do warn "$line"; done <<<"$BOOT_WARNING
+To make room, see \"/boot is full\" in TROUBLESHOOTING.md
+(https://github.com/whelanh/omarchy-fedora/blob/main/TROUBLESHOOTING.md).
+'omarchy update' tries again."
 }
 
 # ---------------------------------------------------------------------------
@@ -1955,6 +2034,7 @@ main() {
   if [ "$UPDATE_MODE" = 1 ]; then
     # omarchy update decides whether a reboot is needed (omarchy-update-restart).
     log "== Update of the Omarchy tree complete =="
+    report_boot_warning
     return 0
   fi
 
@@ -1971,6 +2051,7 @@ main() {
     echo " After reboot you will log straight into the Omarchy session (it is"
     echo " preselected at the login screen)."
   fi
+  if [ -n "$BOOT_WARNING" ]; then echo; report_boot_warning; fi
 }
 
 main "$@"

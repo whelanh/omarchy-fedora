@@ -13,6 +13,10 @@
 - Network access
 - Root or sudo
 - ~4 GB free disk space
+- Room in `/boot`, which Fedora keeps on a partition of its own. Omarchy loads
+  the graphics drivers early, as on Arch, and that makes each kernel's boot
+  image larger: with NVIDIA's driver, one kernel was measured at about 260 MB.
+  Setup checks before it rebuilds them, and says so if they do not fit.
 
 ## 1. Enable the COPR
 
