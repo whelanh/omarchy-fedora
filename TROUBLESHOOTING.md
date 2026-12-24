@@ -126,6 +126,30 @@ conflicts, stop automatic merge and review manually via the created issue.
   Only remove a number when `btrfs subvolume show` reports that the path is not
   a subvolume (or does not exist). Never remove `/.snapshots` itself.
 
+## /boot is full
+
+Fedora keeps `/boot` on a partition of its own, often about 1 GB, and keeps
+three kernels there. Omarchy's boot images are larger than Fedora's, most of
+all with NVIDIA's driver, so setup, an update or a kernel update can run out of
+room. The images already there keep working. Look at what is in it:
+
+```bash
+df -h /boot
+sudo ls -lhS /boot
+```
+
+Keep two kernels instead of three. The running kernel is never removed:
+
+```bash
+sudo dnf config-manager setopt installonly_limit=2
+sudo dnf remove --oldinstallonly --limit=2
+```
+
+Then run `omarchy update`, which rebuilds the images that did not fit. Your
+older snapshots still list the removed kernel, but it cannot be booted.
+
+---
+
 ## How to report
 
 Provide: Fedora version, `fedora/scripts/lib/resolve.py --package <x>` output,

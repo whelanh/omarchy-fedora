@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# omarchy:summary=Say when Fedora's boot images could not be rebuilt
+
+# omarchy-fedora overlay: upstream's last update step verifies a boot chain that
+# only some ARM platforms register. On Fedora, install.sh --update rebuilds the
+# initramfs in the package step, far up the screen by now, and leaves what went
+# wrong here until a rebuild succeeds. The images it did not replace still
+# boot, so this warns and lets the update finish.
+pending="${OMARCHY_FEDORA_INITRAMFS_PENDING:-/var/lib/omarchy-fedora/initramfs-pending}"
+if [[ -s $pending ]]; then
+  echo -e "\e[33m\n$(<"$pending")\e[0m" >&2
+fi
+exit 0

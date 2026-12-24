@@ -2241,6 +2241,35 @@ assert 'omarchy_kms_modules_for()' in src
 assert 'install_omarchy_kms_drivers()' in src and src.count('install_omarchy_kms_drivers') >= 2
 assert '/etc/dracut.conf.d/60-omarchy-kms.conf' in src
 "
+# The images grow, and a full /boot made dracut fail inside a setup that
+# reported success; with its config in place, no later run tried again.
+t "the initramfs rebuild checks /boot, warns last and is retried" bash -c '
+  set -euo pipefail                                               # as install.sh runs
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  for f in _boot_kernels _boot_initramfs _boot_rebuild_needs regenerate_initramfs_if_needed boot_warning; do
+    eval "$(sed -n "/^$f() {/,/^}/p" fedora/scripts/install.sh)"
+  done
+  for k in 7.3.9 7.3.10; do mkdir -p $d/lib/modules/$k; touch $d/lib/modules/$k/modules.dep; done
+  mkdir -p $d/boot/abc/7.3.10 $d/lib/modules/zz-leftover
+  truncate -s 159M $d/boot/initramfs-7.3.9.img; truncate -s 159M $d/boot/abc/7.3.10/initrd   # both layouts
+  [ "$(_boot_kernels $d | paste -sd" ")" = "7.3.9 7.3.10" ] || exit 1
+  [ "$(_boot_rebuild_needs 231 $d)" = 375 ] || exit 1             # 231, and 72 more for each kernel
+  [ "$(_boot_rebuild_needs 100 $d)" = 100 ] || exit 1             # smaller images free nothing to count on
+  log() { :; }; warn() { echo "$*" >>$d/warned; }; as_root() { "$@"; }
+  dracut() { echo "$*" >>$d/dracut; return $RC; }
+  _boot_kernels() { echo 7.3.10; }; _boot_free_mb() { echo $FREE; }
+  _boot_measure_initramfs() { echo 231; }; _boot_rebuild_needs() { echo 375; }
+  INITRAMFS_PENDING=$d/state/pending DRACUT_CHANGED=1 PLYMOUTH_THEME_CHANGED=0 RC=0
+  go() { BOOT_WARNING=""; rm -f $d/dracut $d/warned; regenerate_initramfs_if_needed
+    # what the last step of omarchy update prints
+    OMARCHY_FEDORA_INITRAMFS_PENDING=$INITRAMFS_PENDING bash fedora/overlay/bin/omarchy-update-boot 2>$d/warned; }
+  FREE=374; go                                                    # does not fit: untouched, said, owed
+  [ ! -e $d/dracut ] && grep -q "needs 375 MB and 374 MB is free" $d/warned && [ -e $INITRAMFS_PENDING ] || exit 1
+  DRACUT_CHANGED=0; FREE=375; RC=1; go                            # config unchanged: tried again; it fails
+  [ -e $d/dracut ] && grep -q failed $d/warned && [ -e $INITRAMFS_PENDING ] || exit 1
+  RC=0; go; [ -e $d/dracut ] && [ ! -s $d/warned ] && [ ! -e $INITRAMFS_PENDING ] || exit 1
+  go; [ ! -e $d/dracut ] || exit 1                                # nothing owed
+'
 t "early KMS follows the GPUs actually present" bash -c '
   eval "$(sed -n "/^omarchy_kms_modules_for() {/,/^}/p" fedora/scripts/install.sh)"
   d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
