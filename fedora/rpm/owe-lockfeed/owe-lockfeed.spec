@@ -3,7 +3,7 @@
 # Built from the same tag archive as `owe`; this SPEC packages only the
 # qml-plugin/ subtree, mirroring Omarchy's separate `owe-lockfeed` package.
 Name:           owe-lockfeed
-Version:        0.2.21
+Version:        0.2.22
 Release:        1%{?dist}
 Summary:        Lock screen video feed module for the OWE wallpaper engine
 
@@ -42,6 +42,9 @@ DESTDIR=%{buildroot} cmake --install build
 %{_libdir}/qt6/qml/Owe/LockFeed/
 
 %changelog
+* Thu Dec 24 2026 whelanh <brickhousedevelopers@gmail.com> - 0.2.22-1
+- Automatic update to upstream v0.2.22
+
 * Mon Dec 7 2026 whelanh <brickhousedevelopers@gmail.com> - 0.2.21-1
 - Automatic update to upstream v0.2.21
 
