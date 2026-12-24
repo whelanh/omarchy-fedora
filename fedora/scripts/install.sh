@@ -115,15 +115,15 @@ as_root() {
 }
 
 # Resolve which account the desktop is being configured for: an explicit
-# --user wins, then the user who invoked sudo, then the first regular
-# (uid 1000+) account. Shared by every install step that needs a username.
+# --user wins, then the user who invoked sudo, then the first person's
+# account (lib/users.sh). Shared by every install step that needs a username.
 resolve_target_user() {
   local user="${TARGET_USER:-}"
   if [ -z "$user" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
     user="$SUDO_USER"
   fi
   if [ -z "$user" ]; then
-    user="$(awk -F: '$3>=1000 && $3<60000 {print $1; exit}' /etc/passwd)"
+    user="$(omarchy_fedora_human_passwd | sed -n 1p | cut -d: -f1)"
   fi
   printf '%s\n' "$user"
 }
@@ -191,6 +191,8 @@ record_setup_end() {
   as_root bash -c '. "$1"; omarchy_fedora_record_setup_end' _ "$SCRIPT_DIR/lib/before.sh" || true
 }
 
+# Who has an account here (resolve_target_user).
+. "$SCRIPT_DIR/lib/users.sh"
 # Source the dnf abstraction + deps libraries.
 . "$SCRIPT_DIR/lib/pkg.sh"
 . "$SCRIPT_DIR/lib/deps.sh"

@@ -30,10 +30,8 @@ after="$(omarchy-boot-cmdline get amd-gpu-memory)"
 [ "$before" != "$after" ] || exit 0
 
 # Upstream's migrations ask for a reboot as the user; this runs as root.
-user="${SUDO_USER:-}"
-if [ -z "$user" ] || [ "$user" = root ]; then
-  user="$(awk -F: '$3>=1000 && $3<60000 {print $1; exit}' /etc/passwd)"
-fi
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/users.sh"
+user="$(omarchy_fedora_first_user)"
 home="$(getent passwd "$user" | cut -d: -f6)"
 if [ -n "$user" ] && [ -d "$home" ]; then
   # omarchy-state writes under $HOME, which runuser -u keeps as root's.

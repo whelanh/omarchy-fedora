@@ -20,10 +20,8 @@ root="$(cd -- "$here/../.." && pwd)"
 
 # Target user: the user who invoked the update (SUDO_USER), else the first
 # regular (uid 1000+) account.
-user="${SUDO_USER:-}"
-if [ -z "$user" ] || [ "$user" = root ]; then
-  user="$(awk -F: '$3>=1000 && $3<60000 {print $1; exit}' /etc/passwd)"
-fi
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/users.sh"
+user="$(omarchy_fedora_first_user)"
 [ -n "$user" ] || { echo "mise-agents: no target user; skipping" >&2; exit 0; }
 
 omarchy_fedora_install_mise_tools "$user" "$root"

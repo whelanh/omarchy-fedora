@@ -66,6 +66,8 @@ before the new one is installed.
 ## Rules
 
 - Scripts run as root (they are invoked with `sudo` from `omarchy update`).
+- For work in users' home directories, take the users from
+  `fedora/scripts/lib/users.sh`: a uid range alone also matches service accounts.
 - Use `set -euo pipefail`; a non-zero exit leaves no marker, so the script
   retries on the next update.
 - Prefer `dnf` for package operations; never `pacman`/`yay`.

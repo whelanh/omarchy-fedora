@@ -23,10 +23,8 @@ lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/upstream-hardw
 install=/usr/share/omarchy/install
 [ -f "$install/hardware/all.sh" ] || { echo "No $install/hardware/all.sh yet" >&2; exit 75; }
 
-user="${SUDO_USER:-}"
-if [ -z "$user" ] || [ "$user" = root ]; then
-  user="$(awk -F: '$3>=1000 && $3<60000 {print $1; exit}' /etc/passwd)"
-fi
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/users.sh"
+user="$(omarchy_fedora_first_user)"
 
 # What needs a reboot to take effect: boot parameters and module options.
 boot_state() {

@@ -18,8 +18,8 @@ rerun=(
   1796190364.sh
 )
 
-while IFS=: read -r user _ uid _ _ home _; do
-  [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] || continue
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/users.sh"
+while IFS=: read -r user _ _ _ _ home _; do
   state="$home/.local/state/omarchy/migrations"
   [ -d "$state" ] || continue
   removed=0
@@ -30,4 +30,4 @@ while IFS=: read -r user _ uid _ _ home _; do
     fi
   done
   (( removed == 0 )) || echo "rerun-upstream-migrations: $removed for $user run in this update's migrations"
-done < /etc/passwd
+done < <(omarchy_fedora_human_passwd)
