@@ -10,6 +10,28 @@ VM you already have in VirtManager (`virt-manager`). It covers:
 5. Building and installing the verified first-party RPMs
 6. Cleanup / uninstall
 
+## Automated install test
+
+`fedora/tests/install/run.sh <release> [stable|edge]` builds the RPM from your
+last commit, installs it in a disposable Fedora container that boots systemd,
+runs setup as README.md describes, and updates. It fails if setup or an update
+fails, if any package of Omarchy's set is missing, or if an upstream migration
+that installs packages does not work on that release. It takes 5 to 10 minutes
+and needs podman; it does not touch the host's packages.
+
+```sh
+fedora/tests/install/run.sh 44          # Stable on Fedora 44
+fedora/tests/install/run.sh 45 edge
+```
+
+The `install-test` workflow runs it on Fedora 44 and 45 for pull requests that
+change what is installed, and every night, because Fedora and the COPRs change
+without a commit here. A red nightly run on an unchanged tree means a repository
+moved. A container has no kernel, `/boot`, GPU, login screen or desktop session
+of its own: those still need the VM below.
+
+---
+
 > **Prereq:** a Fedora VM (ideally Rawhide, matching the CI build target —
 > the verified RPMs are `fc46`), x86_64, with network access.
 

@@ -1,0 +1,47 @@
+name: install-test
+
+# Installs the omarchy-fedora RPM built from this commit on the Fedora releases
+# the README supports, runs setup, and updates (fedora/tests/install/run.sh).
+# Nightly as well as per pull request: Fedora and the COPRs change without a
+# commit here, and a user would otherwise be the first to find out.
+
+on:
+  pull_request:
+    paths:
+      - 'fedora/**'
+      - '!fedora/rpm/**'
+      - 'fedora/rpm/omarchy-fedora/**'
+      - 'upstream/**'
+      - 'upstream-stable/**'
+      - '.copr/**'
+      - '.github/workflows/install-test.yml'
+  schedule:
+    - cron: '0 5 * * *'   # daily at 05:00 UTC, after both upstream syncs
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: ${{ matrix.channel }} on Fedora ${{ matrix.release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [44, 45]
+        channel: [stable, edge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the RPM's version comes from git
+      - name: Install, set up and update
+        env:
+          PODMAN: sudo podman
+          RUN_ARGS: --privileged   # the runner is disposable; see run.sh
+        run: bash fedora/tests/install/run.sh ${{ matrix.release }} ${{ matrix.channel }}
