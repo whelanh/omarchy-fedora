@@ -14,7 +14,7 @@
 %global __requires_exclude ^(libvulkan\.so.*|libgtk-4\.so.*|libgtk4-layer-shell.*)$
 
 Name:           voxtype-bin
-Version:        1.3.2
+Version:        1.4.0
 Release:        1%{?dist}
 Summary:        Push-to-talk voice-to-text for Linux (Whisper; prebuilt binaries)
 
@@ -144,6 +144,9 @@ fi
 %{_datadir}/fish/vendor_completions.d/voxtype.fish
 
 %changelog
+* Thu Dec 24 2026 whelanh <brickhousedevelopers@gmail.com> - 1.4.0-1
+- Automatic update to upstream v1.4.0
+
 * Sat Nov 28 2026 whelanh <brickhousedevelopers@gmail.com> - 1.3.2-1
 - Automatic update to upstream v1.3.2
 

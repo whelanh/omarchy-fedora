@@ -37,7 +37,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [glibc]
     status: verified
-    version: 1.6.3
+    version: 1.6.4
     omarchy_pkg: antigravity-cli
     note: Google Antigravity CLI. Upstream moved the coding agents from mise to packages (1795441383); the installed binary is agy, not antigravity, which the desktop app owns. Installed on demand from Install > AI > CLI and by that migration for a user who had agy through mise. Version follows Omarchy's PKGBUILD.
   claude-code:
@@ -48,7 +48,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [glibc]
     status: verified
-    version: 2.1.357
+    version: 2.1.358
     omarchy_pkg: claude-code
     note: Claude Code. Upstream moved the coding agents from mise to packages (1795441383). /usr/bin/claude is upstream's wrapper that turns off Claude Code's own updater. Strip disabled (appended JavaScript). Installed on demand from Install > AI > CLI and by that migration for a user who had claude through mise. Version follows Omarchy's PKGBUILD (Anthropic publishes no GitHub release).
   cliamp:
@@ -283,7 +283,7 @@ packages:
     license: MIT
     deps: [alsa-lib, curl, glibc, libgcc]
     status: verified
-    version: 1.3.2
+    version: 1.4.0
     note: Dictation backend for the SUPER+SPACE Install > AI > Dictation row (RPM name voxtype-bin, Provides voxtype); repacks only the Whisper (CPU/Vulkan) + OSD binaries, not upstream's ONNX/CUDA/MIGraphX payload. Opt-in, not in the default install set. Container-built OK.
   superwhisper-bin:
     repo: https://github.com/superultrainc/superwhisper-linux-releases
@@ -358,7 +358,7 @@ packages:
     license: MIT
     deps: [mpv, /usr/bin/ffmpeg, socat, wayland-devel, libglvnd-devel, libepoxy-devel, systemd-devel]
     status: verified
-    version: 0.2.21
+    version: 0.2.22
     note: OWE wallpaper engine (owed daemon + owe CLI + owe-render); desktop video backgrounds, feeds the lock screen via owe-lockfeed. Container-built OK.
   owe-lockfeed:
     repo: https://github.com/omacom/owe
@@ -368,7 +368,7 @@ packages:
     license: MIT
     deps: [qt6-qtdeclarative]
     status: verified
-    version: 0.2.21
+    version: 0.2.22
     note: Qt6 QML module Owe.LockFeed from the same omacom/owe tag archive as `owe`; this is the package Omarchy splits out of the AUR owe build. Container-built OK.
   omarchy-pi-coding-agent:
     repo: https://github.com/earendil-works/pi
@@ -490,7 +490,7 @@ packages:
     license: MIT
     deps: [python3, systemd]
     status: verified
-    version: 0.26.0
+    version: 0.27.0
     note: Local model engine and its curated recipe catalog, installed as one tree under /usr/share/omarchy-local-ai with /usr/bin/omarchy-local-ai symlinked into it (the engine reads the catalog beside itself). %check runs upstream's `validate .` offline. The containers that run models use podman + crun, which are base packages since upstream 0c6dc2038.
   omarchy-screensaver:
     repo: https://github.com/omacom/omarchy-screensaver
@@ -530,7 +530,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.21
+    version: 2026.12.23.1
     note: Background stills for the Omarchy themes, built from the release tag (versioned by date). noarch data package (images under /usr/share/omarchy/themes/*/backgrounds/); omarchy-theme-set copies them into the staged theme. Not in omarchy-base.packages, but upstream's omarchy package depends on it, so it is installed by default here. Without it fresh installs had no theme backgrounds.
   omarchy-themes-intros:
     repo: https://github.com/omacom/omarchy-themes-intros
@@ -540,7 +540,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.21
+    version: 2026.12.23.1
     note: Background intro videos for the Omarchy themes, built from the release tag (versioned by date, so the tag always matches the content). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/intros/). Container-built OK.
   omarchy-themes-loops:
     repo: https://github.com/omacom/omarchy-themes-loops
@@ -550,7 +550,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.21
+    version: 2026.12.23.1
     note: Live background loops for the Omarchy themes, built from the release tag (versioned by date). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/loops/); omarchy-theme-set copies them into the staged theme. Added to omarchy-base.packages (installed by default). Container-built OK.
   omarchy-tiny-background:
     repo: https://github.com/omacom/omarchy-tiny-background
