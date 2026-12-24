@@ -345,12 +345,18 @@ upgrade_from_coprs() {
 install_packages() {
   log "== Installing packages =="
   upgrade_from_coprs || die "upgrading packages to their COPR builds failed"
-  omarchy_fedora_install_base || die "base package installation failed"
-  omarchy_fedora_install_desktop || die "desktop package installation failed"
-  omarchy_fedora_install_applications || die "application package installation failed"
+  # One package that cannot be installed today does not stop the others, or
+  # setup: record_missing decides, on what is there afterwards.
+  local -a set_opts=()
+  omarchy_fedora_install_base || warn "some base packages failed to install"
+  omarchy_fedora_install_desktop || warn "some desktop packages failed to install"
+  omarchy_fedora_install_applications || warn "some application packages failed to install"
   if [ "$INSTALL_FIRSTPARTY" = 1 ]; then
-    omarchy_fedora_install_firstparty || die "first-party package installation failed"
+    omarchy_fedora_install_firstparty || warn "some first-party packages failed to install"
+  else
+    set_opts=(--no-firstparty)
   fi
+  omarchy_fedora_record_missing "${set_opts[@]}" || die "package installation failed"
   log "packages installed"
 }
 
@@ -1844,6 +1850,9 @@ validate_install() {
   else
     log "validation: required packages present"
   fi
+  if [ -s "$OMARCHY_FEDORA_MISSING_FILE" ]; then
+    warn "Fedora cannot install these Omarchy packages yet; 'omarchy update' will keep trying: $(paste -sd' ' "$OMARCHY_FEDORA_MISSING_FILE")"
+  fi
 
   # Validate the Omarchy CLI wiring: the omarchy-* commands should be on PATH
   # and OMARCHY_PATH should resolve to a real tree.
@@ -1893,6 +1902,8 @@ main() {
     # the user removed. Retired ones still have to go.
     log "== Removing packages retired from upstream Omarchy =="
     omarchy_fedora_prune_retired || warn "retired-package cleanup failed"
+    # Except those setup could not install.
+    omarchy_fedora_retry_missing || warn "could not retry the packages setup could not install"
   elif [ "$UPDATE_MODE" = 1 ]; then
     log "== Update mode: skipping repository setup (repos persist); backfilling packages =="
     backfill_packages

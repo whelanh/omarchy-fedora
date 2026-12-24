@@ -167,6 +167,10 @@ EOF
 }
 
 # Add a vendor repo (repo=.repo URL) or install a direct RPM (repo=URL).
+# Never downgrades, like omarchy_pkg_upgrade: when Fedora's newest build of a
+# package does not install, dnf would otherwise take an old one and roll back
+# what it is pinned to (fcitx5-qt took all of Qt back to 6.10, and qtengine then
+# failed to install).
 _omarchy_pkg_native_install() {
   local source="$1" pkgs="$2" repo="$3"
   case "$source" in
@@ -180,14 +184,14 @@ _omarchy_pkg_native_install() {
       else
         _omarchy_dnf config-manager --add-repo "$repo" >/dev/null 2>&1 || return 1
       fi
-      _omarchy_dnf install -y --skip-unavailable $pkgs
+      _omarchy_dnf install -y --setopt=allow_downgrade=False --skip-unavailable $pkgs
       ;;
     copr)
       omarchy_pkg_enable_repo copr "$repo" >/dev/null 2>&1 || return 1
-      _omarchy_dnf install -y --skip-unavailable $pkgs
+      _omarchy_dnf install -y --setopt=allow_downgrade=False --skip-unavailable $pkgs
       ;;
     *)
-      _omarchy_dnf install -y --skip-unavailable $pkgs
+      _omarchy_dnf install -y --setopt=allow_downgrade=False --skip-unavailable $pkgs
       ;;
   esac
 }

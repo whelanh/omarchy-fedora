@@ -45,6 +45,9 @@ for an Arch install, which also delivers the new Omarchy tree:
    files Arch gets from the `omarchy-settings` package, minus those
    [`fedora/mappings/upstream-etc.conf`](fedora/mappings/upstream-etc.conf)
    excludes (see "Upstream etc/ files" below).
+   It also retries any package of Omarchy's set that setup could not install
+   because Fedora or a COPR had no working build that day, and names those still
+   missing. They are listed in `/var/lib/omarchy-fedora/missing-packages`.
 3. **Fedora migrations**: `fedora/migrations/*.sh`, once each, as root.
 4. **Skip Arch-only upstream migrations**: they are marked done so that
    upstream's `omarchy-migrate`, the next step, runs only the rest. See
