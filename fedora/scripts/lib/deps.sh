@@ -426,6 +426,89 @@ omarchy_fedora_install_firstparty() {
   return 0
 }
 
+# Every package setup installs, one per line: the port's equivalent of upstream's
+# set, and what the omarchy-fedora RPM recommends (fedora/rpm/omarchy-fedora/
+# recommends.sh). Without package groups (@name). --no-firstparty leaves out
+# the apps from whelanh/omarchy.
+omarchy_fedora_package_set() {
+  local list pkg
+  {
+    for list in base desktop applications; do
+      sed -e 's/#.*//' -e 's/[[:space:]]//g' "$PACKAGES_DIR/$list.txt"
+    done
+    python3 "$RESOLVE" --copr nett00n/hyprland
+    [ "${1:-}" = --no-firstparty ] || python3 "$RESOLVE" --copr whelanh/omarchy
+  } | while IFS= read -r pkg; do
+    case "$pkg" in ''|@*) continue ;; esac
+    omarchy_fedora_is_retired "$pkg" && continue
+    printf '%s\n' "$pkg"
+  done | sort -u
+}
+
+# The desktop, its login screens and what validate_install requires: setup
+# stops without one of these. Without any other package it goes on, because
+# one that Fedora cannot install for a few days (a Qt update published before
+# its rebuilds, say) must not leave the machine half set up.
+OMARCHY_FEDORA_CORE="hyprland quickshell uwsm greetd sddm foot fzf git ripgrep gum git-delta"
+
+# The packages of the set that setup could not install. Omarchy has them, so
+# this is a gap to fill, not a choice: every update retries them and says which
+# are still missing. An update from the RPM adds no other missing package, so
+# one the user removed stays removed.
+OMARCHY_FEDORA_MISSING_FILE="${OMARCHY_FEDORA_MISSING_FILE:-/var/lib/omarchy-fedora/missing-packages}"
+
+# Of the names on stdin, those not installed (nor replaced, as Fedora 45's
+# nodejs replaces nodejs22-bin) nor retired since.
+_omarchy_fedora_not_installed() {
+  local pkg repl
+  while IFS= read -r pkg; do
+    [ -n "$pkg" ] || continue
+    omarchy_fedora_is_retired "$pkg" && continue
+    rpm -q "$pkg" >/dev/null 2>&1 && continue
+    repl="$(_omarchy_manifest_replaced_by "$pkg")"
+    [ -n "$repl" ] && rpm -q "$repl" >/dev/null 2>&1 && continue
+    printf '%s\n' "$pkg"
+  done
+}
+
+# Record the names on stdin as missing; with none, remove the record.
+_omarchy_fedora_write_missing() {
+  local missing
+  local -a sudo_cmd=()
+  (( EUID == 0 )) || sudo_cmd=(sudo)
+  missing="$(cat)"
+  if [ -n "$missing" ]; then
+    "${sudo_cmd[@]}" mkdir -p "${OMARCHY_FEDORA_MISSING_FILE%/*}" || return 1
+    printf '%s\n' "$missing" | "${sudo_cmd[@]}" tee "$OMARCHY_FEDORA_MISSING_FILE" >/dev/null
+  elif [ -e "$OMARCHY_FEDORA_MISSING_FILE" ]; then
+    "${sudo_cmd[@]}" rm -f "$OMARCHY_FEDORA_MISSING_FILE"
+  fi
+}
+
+# After setup's package steps: record what is missing. Fails, naming them, when
+# a core package is. Takes omarchy_fedora_package_set's option.
+omarchy_fedora_record_missing() {
+  local missing pkg
+  local -a core=()
+  missing="$(omarchy_fedora_package_set "$@" | _omarchy_fedora_not_installed)"
+  _omarchy_fedora_write_missing <<<"$missing" || return 1
+  for pkg in $OMARCHY_FEDORA_CORE; do
+    grep -qxF -- "$pkg" <<<"$missing" && core+=("$pkg")
+  done
+  (( ${#core[@]} == 0 )) && return 0
+  echo "omarchy: Omarchy cannot run without: ${core[*]}" >&2
+  return 1
+}
+
+# Update: try again to install what is recorded as missing.
+omarchy_fedora_retry_missing() {
+  local -a pkgs=()
+  [ -f "$OMARCHY_FEDORA_MISSING_FILE" ] || return 0
+  mapfile -t pkgs < <(_omarchy_fedora_not_installed <"$OMARCHY_FEDORA_MISSING_FILE")
+  (( ${#pkgs[@]} == 0 )) || omarchy_pkg_install "${pkgs[@]}" || true
+  _omarchy_fedora_not_installed <"$OMARCHY_FEDORA_MISSING_FILE" | _omarchy_fedora_write_missing
+}
+
 # Install optional packages by category name (e.g. gaming, notes).
 omarchy_fedora_install_optional() {
   local which="$1"; shift

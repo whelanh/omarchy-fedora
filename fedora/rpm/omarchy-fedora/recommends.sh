@@ -13,14 +13,4 @@ set -euo pipefail
 # shellcheck source=../../scripts/lib/deps.sh
 . "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../scripts/lib" && pwd)/deps.sh"
 
-{
-  for list in base desktop applications; do
-    sed -e 's/#.*//' -e 's/[[:space:]]//g' "$PACKAGES_DIR/$list.txt"
-  done
-  python3 "$RESOLVE" --copr nett00n/hyprland
-  python3 "$RESOLVE" --copr whelanh/omarchy
-} | while IFS= read -r pkg; do
-  case "$pkg" in ''|@*) continue ;; esac
-  omarchy_fedora_is_retired "$pkg" && continue
-  printf 'Recommends:     %s\n' "$pkg"
-done | sort -u
+omarchy_fedora_package_set | sed 's/^/Recommends:     /'
