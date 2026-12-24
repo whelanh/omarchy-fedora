@@ -2253,6 +2253,42 @@ assert 'omarchy_kms_modules_for()' in src
 assert 'install_omarchy_kms_drivers()' in src and src.count('install_omarchy_kms_drivers') >= 2
 assert '/etc/dracut.conf.d/60-omarchy-kms.conf' in src
 "
+# omarchy update reads the state directory as the user. On a machine whose root
+# has umask 0077 it saw no keep-display-manager and replaced GDM (issue #210).
+t "the state directory is readable whatever the umask" bash -c '
+  set -euo pipefail
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  export OMARCHY_FEDORA_STATE_DIR=$d/state
+  sudo() { echo "$*" >>$d/sudo; ( umask 077; "$@" ); }
+  . fedora/scripts/lib/state.sh
+  mode() { stat -c %a "$d/state${1:-}"; }
+  umask 077
+  omarchy_fedora_open_state_dir; [ "$(mode)" = 755 ] || exit 1    # created
+  mkdir $d/state/migrations $d/state/before; echo keep >$d/state/keep-display-manager
+  chmod 0700 $d/state
+  omarchy_fedora_open_state_dir                                   # repaired
+  [ "$(mode) $(mode /migrations) $(mode /keep-display-manager) $(mode /before)" = "755 755 644 700" ] || exit 1
+  rm -f $d/sudo; omarchy_fedora_open_state_dir; [ ! -e $d/sudo ]  # nothing to do, no sudo
+'
+t "setup and update open the state directory before reading it" python3 -c "
+main = open('fedora/scripts/install.sh').read().split('main() {')[1]
+assert 0 < main.index('omarchy_fedora_open_state_dir || die') < main.index('record_keep_display_manager')
+upd = open('fedora/scripts/update-system-pkgs.sh').read()
+body = upd.split('omarchy_fedora_migrate() {')[1]
+assert body.index('omarchy_fedora_open_state_dir') < body.index('for file in')
+for f in ('install', 'update-system-pkgs', 'enable-session-chooser'):
+    assert '\numask 022\n' in open('fedora/scripts/' + f + '.sh').read(), f
+"
+t "files an earlier setup left private are opened, and only those" bash -c '
+  set -euo pipefail
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  ( umask 077; mkdir -p $d/usr/bin $d/usr/share/fonts/omarchy $d/etc/pam.d
+    touch $d/usr/bin/uwsm-app $d/usr/bin/other $d/usr/share/fonts/omarchy/a.ttf $d/etc/pam.d/omarchy-lock-password )
+  chmod 0700 $d/usr/bin/uwsm-app
+  OMARCHY_FEDORA_READABLE_ROOT=$d bash fedora/migrations/*-readable-system-files.sh
+  got=$(cd $d && stat -c %a usr/bin/uwsm-app usr/bin/other usr/share/fonts/omarchy usr/share/fonts/omarchy/a.ttf etc/pam.d/omarchy-lock-password | paste -sd" ")
+  [ "$got" = "755 600 755 644 644" ]
+'
 # The images grow, and a full /boot made dracut fail inside a setup that
 # reported success; with its config in place, no later run tried again.
 t "the initramfs rebuild checks /boot, warns last and is retried" bash -c '

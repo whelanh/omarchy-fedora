@@ -42,6 +42,9 @@
 # re-enable autologin.
 
 set -euo pipefail
+# SDDM and `omarchy update` read these files as other users, whatever umask a
+# hardened machine gives root (lib/state.sh).
+umask 022
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OMARCHY_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"

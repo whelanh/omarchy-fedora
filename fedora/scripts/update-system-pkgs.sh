@@ -24,12 +24,17 @@
 # command with sudo.
 
 set -uo pipefail
+# System files are for everyone to read, whatever umask a hardened machine gives
+# root (lib/state.sh).
+umask 022
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OMARCHY_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 INSTALL_SH="$SCRIPT_DIR/install.sh"
 # shellcheck source=lib/pkg.sh
 . "$SCRIPT_DIR/lib/pkg.sh"
+# shellcheck source=lib/state.sh
+. "$SCRIPT_DIR/lib/state.sh"
 # shellcheck source=lib/upstream-migrations.sh
 . "$SCRIPT_DIR/lib/upstream-migrations.sh"
 
@@ -165,6 +170,8 @@ omarchy_fedora_migrate() {
   local state="/var/lib/omarchy-fedora/migrations"
   [ -d "$mdir" ] || return 0
 
+  # Unreadable markers would run every migration again.
+  omarchy_fedora_open_state_dir || { warn "cannot read $OMARCHY_FEDORA_STATE_DIR; not running the Fedora migrations"; return 1; }
   local file name rc
   for file in "$mdir"/*.sh; do
     [ -f "$file" ] || continue
@@ -244,6 +251,8 @@ log "Done. Installer output: $install_log"
 
 # --- 4. Fedora migrations ----------------------------------------------------
 omarchy_fedora_migrate
+
+omarchy_fedora_open_state_dir || true
 
 # --- 5. Upstream migrations Fedora skips -------------------------------------
 # install.sh --update marks them too; doing it here as well keeps the
