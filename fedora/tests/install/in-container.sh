@@ -7,6 +7,7 @@ mkdir -p "$logs"
 fails=0
 ok()   { printf '  \033[32mPASS\033[0m %s\n' "$*"; }
 fail() { printf '  \033[31mFAIL\033[0m %s\n' "$*"; fails=$((fails + 1)); }
+warn() { printf '  \033[33mWARN\033[0m %s\n' "$*"; [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning::$*"; }
 step() { printf '\n== [%4ds] %s ==\n' "$SECONDS" "$*"; }
 # run <name> <command...>: log it, and show the end of the log on a failure.
 run() {
@@ -39,14 +40,18 @@ step "The whole package set is there"
 # Packages the port knows Fedora replaces on some releases count when the
 # replacement is there (_omarchy_manifest_replaced_by).
 . /usr/share/omarchy-fedora/fedora/scripts/lib/deps.sh
-missing=()
+# A gap setup recorded is one it reports and updates retry: a warning, since
+# only Fedora can end it. Any other gap is ours.
+record=/var/lib/omarchy-fedora/missing-packages
+missing=() waiting=()
 while read -r pkg; do
   rpm -q --whatprovides "$pkg" >/dev/null 2>&1 && continue
   repl="$(_omarchy_manifest_replaced_by "$pkg")"
   [ -n "$repl" ] && rpm -q "$repl" >/dev/null 2>&1 && continue
-  missing+=("$pkg")
+  if grep -qxF -- "$pkg" "$record" 2>/dev/null; then waiting+=("$pkg"); else missing+=("$pkg"); fi
 done < <(rpm -q --recommends --whatprovides omarchy-fedora-payload)
-if (( ${#missing[@]} )); then fail "missing: ${missing[*]}"; else ok "nothing missing"; fi
+if (( ${#missing[@]} )); then fail "missing: ${missing[*]}"; else ok "nothing missing unrecorded"; fi
+if (( ${#waiting[@]} )); then warn "not installable today, recorded for updates to retry: ${waiting[*]}"; fi
 
 # What follows would only report the consequences of a setup that stopped early.
 if [ "$setup_ok" = 0 ]; then step "Result: setup failed, $fails failed in all"; exit 1; fi

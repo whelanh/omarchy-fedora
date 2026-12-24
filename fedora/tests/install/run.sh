@@ -59,4 +59,4 @@ for _ in $(seq 90); do
   "${podman[@]}" exec "$name" systemctl is-system-running 2>/dev/null | grep -qE 'running|degraded' && break
   sleep 1
 done
-"${podman[@]}" exec "$name" bash /in-container.sh
+"${podman[@]}" exec -e GITHUB_ACTIONS="${GITHUB_ACTIONS:-}" "$name" bash /in-container.sh
