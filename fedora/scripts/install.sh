@@ -23,6 +23,9 @@
 #   sudo ./install.sh --no-keep-display-manager # let the installer take login over again
 
 set -euo pipefail
+# System files are for everyone to read, whatever umask a hardened machine gives
+# root (lib/state.sh).
+umask 022
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OMARCHY_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -200,6 +203,8 @@ record_setup_end() {
 
 # Who has an account here (resolve_target_user).
 . "$SCRIPT_DIR/lib/users.sh"
+# shellcheck source=lib/state.sh
+. "$SCRIPT_DIR/lib/state.sh"
 # Source the dnf abstraction + deps libraries.
 . "$SCRIPT_DIR/lib/pkg.sh"
 . "$SCRIPT_DIR/lib/deps.sh"
@@ -1979,6 +1984,9 @@ main() {
     return 0
   fi
 
+  # Before the first look at what an earlier run recorded.
+  omarchy_fedora_open_state_dir || die "cannot read $OMARCHY_FEDORA_STATE_DIR, which says which login screen to keep"
+
   # Before anything that can fail: if a package step aborts this run, a plain
   # re-run must still know the login screen is to be kept (issue #196).
   record_keep_display_manager
@@ -2029,6 +2037,8 @@ main() {
   configure_user
   restorecon_paths
   regenerate_initramfs_if_needed
+  # Again, for what this run added where sudo imposes a umask.
+  omarchy_fedora_open_state_dir || true
   validate_install
   [ "$UPDATE_MODE" = 1 ] || record_setup_end
 

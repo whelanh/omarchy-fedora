@@ -71,6 +71,26 @@ else
   ok "service accounts were left alone"
 fi
 
+step "Update on a hardened machine that keeps GDM"
+# Issue #210: with root's umask at 0077 the update, run as the user, could not
+# see the choice to keep GDM. As such a machine was left by an older setup, and
+# with sudo imposing the umask too.
+state_dir=/var/lib/omarchy-fedora
+echo keep >"$state_dir/keep-display-manager"
+chmod 0600 "$state_dir/keep-display-manager"; chmod 0700 "$state_dir" "$state_dir/migrations"
+systemctl disable sddm.service greetd.service 2>/dev/null
+systemctl enable --force gdm.service 2>/dev/null
+echo 'Defaults umask=0077' >/etc/sudoers.d/umask
+run update-hardened as_user "umask 077; omarchy-update-system-pkgs"
+rm /etc/sudoers.d/umask
+dm="$(basename "$(readlink /etc/systemd/system/display-manager.service)")"
+if [ "$dm" = gdm.service ]; then ok "$dm was kept"; else fail "GDM was to be kept, found '$dm'"; fi
+# Some put themselves off in a container and run each time; no others may.
+migrations() { grep -o 'Running Fedora migration [^[:cntrl:]]*' "$logs/$1.log" | sort; }
+again="$(comm -13 <(migrations update-2) <(migrations update-hardened))"
+if [ -z "$again" ]; then ok "no finished migration ran again"; else fail "migrations ran again:"; sed 's/^/      /' <<<"$again"; fi
+rm "$state_dir/keep-display-manager"
+
 step "Upstream migrations that install packages"
 # A fresh install marks every migration done, so nothing above ran these. An
 # older machine does run them, against the package names of its Fedora release.
