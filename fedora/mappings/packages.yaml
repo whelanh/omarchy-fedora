@@ -475,6 +475,10 @@ packages:
     source: substitute
     note: Same 0.30 upstream release as Omarchy's fork; the fork only adds ARM drivers (cppc_cpufreq, RTX Spark/N1x, Snapdragon X), which this x86_64-only port cannot use.
   power-profiles-daemon: { package: power-profiles-daemon, source: fedora }
+  python-cairo:
+    package: python3-cairo
+    source: substitute
+    note: Fedora uses python3-* naming; upstream's cursor renderer (default/cursors/render.py) imports it
   python-gobject:
     package: python3-gobject
     source: substitute
