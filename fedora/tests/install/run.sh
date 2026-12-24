@@ -36,12 +36,14 @@ trap cleanup EXIT
 # The RPM, built in its own container so its build tools are not on the
 # machine under test. A clone, because a worktree's .git is only a pointer.
 echo "== Building the $channel RPM for Fedora $release =="
-git clone -q "$(git -C "$here" rev-parse --show-toplevel)" "$work/src"
+git -c advice.detachedHead=false clone -q "$(git -C "$here" rev-parse --show-toplevel)" "$work/src"
 mkdir "$work/out"
 "${podman[@]}" run --rm -v "$work/src:/src:ro,z" -v "$work/out:/out:z" "$image" bash -euc '
   dnf -y -q install --setopt=install_weak_deps=False git-core make python3 python3-pyyaml rpm-build >/tmp/log 2>&1 || { cat /tmp/log; exit 1; }
-  { git clone -q /src /tmp/src && cd /tmp/src
-    make -f .copr/Makefile srpm outdir=/tmp/srpm "spec=fedora/rpm/omarchy-fedora/$1"
+  # Rootful podman: /src belongs to the user who ran this, not to root.
+  git config --global --add safe.directory "*"
+  { git -c advice.detachedHead=false clone -q /src /tmp/src && cd /tmp/src &&
+    make -f .copr/Makefile srpm outdir=/tmp/srpm "spec=fedora/rpm/omarchy-fedora/$1" &&
     rpmbuild --define "_topdir /tmp/rb" --rebuild /tmp/srpm/*.src.rpm; } >/tmp/log 2>&1 || { tail -40 /tmp/log; exit 1; }
   cp /tmp/rb/RPMS/noarch/*.rpm /out/' _ "$spec"
 ls "$work/out"
