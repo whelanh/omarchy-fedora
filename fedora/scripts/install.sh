@@ -77,7 +77,9 @@ PLYMOUTH_THEME_CHANGED=0
 # There while a rebuild is owed: the config that asked for it is already in
 # place, so a later run would see no change and never try again.
 INITRAMFS_PENDING=/var/lib/omarchy-fedora/initramfs-pending
-# What the user must know about /boot. Printed last, where it is not missed.
+# What the user must know about /boot. Setup prints it last. `omarchy update`
+# goes on for a while after this script, so its last step prints the copy kept
+# in the marker (fedora/overlay/bin/omarchy-update-boot).
 BOOT_WARNING=""
 
 for arg in "$@"; do
@@ -1641,7 +1643,7 @@ regenerate_initramfs_if_needed() {
   if [ -n "$size" ]; then
     need="$(_boot_rebuild_needs "$size")"
     if [ "$free" -lt "$need" ]; then
-      BOOT_WARNING="/boot is too full: rebuilding the boot images needs ${need} MB and ${free} MB is free.
+      boot_warning "/boot is too full: rebuilding the boot images needs ${need} MB and ${free} MB is free.
 The old images are unchanged and still boot, but without Omarchy's boot splash
 and early graphics. The next kernel update may not fit either."
       return 0
@@ -1652,19 +1654,18 @@ and early graphics. The next kernel update may not fit either."
   if as_root dracut --regenerate-all --force; then
     as_root rm -f "$INITRAMFS_PENDING"
   else
-    BOOT_WARNING="Rebuilding the boot images failed (dracut's message is above), with $(_boot_free_mb) MB free in /boot.
+    boot_warning "Rebuilding the boot images failed, with $(_boot_free_mb) MB free in /boot.
+To see why, run: sudo dracut --regenerate-all --force
 Images it did not replace are unchanged and still boot."
   fi
 }
 
-# The last thing setup or an update says, when /boot needs the user.
-report_boot_warning() {
-  [ -n "$BOOT_WARNING" ] || return 0
-  local line
-  while IFS= read -r line; do warn "$line"; done <<<"$BOOT_WARNING
+boot_warning() {
+  BOOT_WARNING="$1
 To make room, see \"/boot is full\" in TROUBLESHOOTING.md
 (https://github.com/whelanh/omarchy-fedora/blob/main/TROUBLESHOOTING.md).
 'omarchy update' tries again."
+  printf '%s\n' "$BOOT_WARNING" | as_root tee "$INITRAMFS_PENDING" >/dev/null
 }
 
 # ---------------------------------------------------------------------------
@@ -2034,7 +2035,6 @@ main() {
   if [ "$UPDATE_MODE" = 1 ]; then
     # omarchy update decides whether a reboot is needed (omarchy-update-restart).
     log "== Update of the Omarchy tree complete =="
-    report_boot_warning
     return 0
   fi
 
@@ -2051,7 +2051,11 @@ main() {
     echo " After reboot you will log straight into the Omarchy session (it is"
     echo " preselected at the login screen)."
   fi
-  if [ -n "$BOOT_WARNING" ]; then echo; report_boot_warning; fi
+  if [ -n "$BOOT_WARNING" ]; then
+    echo
+    local line
+    while IFS= read -r line; do warn "$line"; done <<<"$BOOT_WARNING"
+  fi
 }
 
 main "$@"

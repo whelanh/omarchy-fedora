@@ -2246,7 +2246,7 @@ assert '/etc/dracut.conf.d/60-omarchy-kms.conf' in src
 t "the initramfs rebuild checks /boot, warns last and is retried" bash -c '
   set -euo pipefail                                               # as install.sh runs
   d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
-  for f in _boot_kernels _boot_initramfs _boot_rebuild_needs regenerate_initramfs_if_needed report_boot_warning; do
+  for f in _boot_kernels _boot_initramfs _boot_rebuild_needs regenerate_initramfs_if_needed boot_warning; do
     eval "$(sed -n "/^$f() {/,/^}/p" fedora/scripts/install.sh)"
   done
   for k in 7.3.9 7.3.10; do mkdir -p $d/lib/modules/$k; touch $d/lib/modules/$k/modules.dep; done
@@ -2260,12 +2260,14 @@ t "the initramfs rebuild checks /boot, warns last and is retried" bash -c '
   _boot_kernels() { echo 7.3.10; }; _boot_free_mb() { echo $FREE; }
   _boot_measure_initramfs() { echo 231; }; _boot_rebuild_needs() { echo 375; }
   INITRAMFS_PENDING=$d/state/pending DRACUT_CHANGED=1 PLYMOUTH_THEME_CHANGED=0 RC=0
-  go() { BOOT_WARNING=""; rm -f $d/dracut $d/warned; regenerate_initramfs_if_needed; report_boot_warning; }
+  go() { BOOT_WARNING=""; rm -f $d/dracut $d/warned; regenerate_initramfs_if_needed
+    # what the last step of omarchy update prints
+    OMARCHY_FEDORA_INITRAMFS_PENDING=$INITRAMFS_PENDING bash fedora/overlay/bin/omarchy-update-boot 2>$d/warned; }
   FREE=374; go                                                    # does not fit: untouched, said, owed
   [ ! -e $d/dracut ] && grep -q "needs 375 MB and 374 MB is free" $d/warned && [ -e $INITRAMFS_PENDING ] || exit 1
   DRACUT_CHANGED=0; FREE=375; RC=1; go                            # config unchanged: tried again; it fails
   [ -e $d/dracut ] && grep -q failed $d/warned && [ -e $INITRAMFS_PENDING ] || exit 1
-  RC=0; go; [ -e $d/dracut ] && [ ! -e $d/warned ] && [ ! -e $INITRAMFS_PENDING ] || exit 1
+  RC=0; go; [ -e $d/dracut ] && [ ! -s $d/warned ] && [ ! -e $INITRAMFS_PENDING ] || exit 1
   go; [ ! -e $d/dracut ] || exit 1                                # nothing owed
 '
 t "early KMS follows the GPUs actually present" bash -c '
