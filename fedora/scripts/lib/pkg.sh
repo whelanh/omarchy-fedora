@@ -205,12 +205,15 @@ _omarchy_pkg_group_installed() {
 }
 
 # Success if one resolved dnf/rpm name is present on the system (group-aware).
+# A package that provides the name counts, as for pacman -Q, which upstream's
+# omarchy-pkg-* ask, and for dnf install, which then installs nothing: on
+# Fedora 44 nodejs22 provides nodejs, and no package has that name.
 _omarchy_pkg_present_root() {
   local p="$1"
   if _omarchy_pkg_is_group "$p"; then
     _omarchy_pkg_group_installed "$p"
   else
-    rpm -q "$p" >/dev/null 2>&1
+    rpm -q --whatprovides "$p" >/dev/null 2>&1
   fi
 }
 
