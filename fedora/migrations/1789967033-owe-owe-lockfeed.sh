@@ -21,10 +21,8 @@ UNIT=/usr/lib/systemd/user/owed.service
   exit 0
 }
 
-user="${SUDO_USER:-}"
-if [ -z "$user" ] || [ "$user" = root ]; then
-  user="$(awk -F: '$3>=1000 && $3<60000 {print $1; exit}' /etc/passwd)"
-fi
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/users.sh"
+user="$(omarchy_fedora_first_user)"
 [ -n "$user" ] || { echo "owe: no user to configure; skipping" >&2; exit 0; }
 
 home="$(getent passwd "$user" | cut -d: -f6)"

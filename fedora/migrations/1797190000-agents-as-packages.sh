@@ -54,8 +54,8 @@ if ! command -v cmp >/dev/null 2>&1; then
   exit 75
 fi
 
-while IFS=: read -r user _ uid _ _ home _; do
-  [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] || continue
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib" && pwd)/users.sh"
+while IFS=: read -r user _ _ _ _ home _; do
   state="$home/.local/state/omarchy/migrations"
   [ -d "$state" ] || continue
 
@@ -88,4 +88,4 @@ while IFS=: read -r user _ uid _ _ home _; do
     fi
   done
   (( removed == 0 )) || echo "agents-as-packages: $user's agents move to packages in this update's migrations"
-done < /etc/passwd
+done < <(omarchy_fedora_human_passwd)

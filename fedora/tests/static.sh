@@ -942,6 +942,26 @@ assert 'omacom-elsewhen' in mig, 'must clean the old cache dir'
 assert '.config/omarchy/plugins/omacom.elsewhen' in mig, 'must clean the dev-checkout symlink'
 "
 
+# Nix creates 32 build accounts with uids from 30001, and every migration that
+# listed users by uid worked through them as people.
+t "accounts without a login shell are not people; every step uses one list" bash -c '
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  export OMARCHY_FEDORA_PASSWD="$d/passwd"
+  printf "%s\n" root:x:0:0::/root:/bin/bash nixbld1:x:30001:30000::/var/empty:/sbin/nologin \
+    svc:x:1500:1500::/srv:/usr/bin/false ann:x:1000:1000::/home/ann:/bin/bash \
+    bob:x:1001:1001::/home/bob:/usr/bin/zsh nobody:x:65534:65534::/:/sbin/nologin \
+    old:x:1002:1002::/home/old: >"$OMARCHY_FEDORA_PASSWD"
+  . fedora/scripts/lib/users.sh
+  unset SUDO_USER; [ "$(omarchy_fedora_human_users)" = "ann bob old" ] || exit 1   # no shell field: /bin/sh
+  [ "$(omarchy_fedora_first_user)" = ann ] || exit 1
+  SUDO_USER=root; [ "$(omarchy_fedora_first_user)" = ann ] || exit 1
+  SUDO_USER=bob; [ "$(omarchy_fedora_human_users)" = "bob ann old" ] || exit 1
+  SUDO_USER=corp; [ "$(omarchy_fedora_first_user)" = corp ] || exit 1               # a domain account
+  unset SUDO_USER; : >"$OMARCHY_FEDORA_PASSWD"; [ -z "$(omarchy_fedora_human_users)" ] || exit 1
+  ! grep -rnE "\b60000\b|< */etc/passwd" fedora/migrations fedora/scripts --include="*.sh" \
+    | grep -vE "scripts/lib/users.sh:|:[0-9]+:#"
+'
+
 echo "== Papers replaces Evince (upstream migrations/1794165002.sh) =="
 # Upstream swaps its document viewer: papers joins the base set, evince is
 # dropped and personal mimeapps entries are repointed. The Fedora port never
@@ -2803,8 +2823,7 @@ echo "== Elsewhen retire migration covers all users as themselves =="
 # shell. It must derive the runtime dir from the target user's uid.
 t "retire migration targets all human users" python3 -c "
 src = open('fedora/migrations/1792015000-elsewhen-retire.sh').read()
-assert 'SUDO_USER' in src, 'must prefer SUDO_USER'
-assert '1000' in src, 'must cover uid>=1000 users'
+assert 'omarchy_fedora_human_users' in src, 'must cover everyone with an account (lib/users.sh)'
 assert 'runuser -u' in src, 'must edit user files as the user'
 "
 
