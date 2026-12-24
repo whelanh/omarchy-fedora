@@ -552,6 +552,42 @@ calls = re.findall(r'upgrade -y.*', body)
 assert len(calls) == 3, calls
 assert all('allow_downgrade=False' in c for c in calls), calls
 "
+# Nor does an install: dnf rolled Qt back to 6.10 to install an old fcitx5-qt,
+# and qtengine then had no Qt it could use.
+t "omarchy_pkg_install never downgrades to install a package" bash -c '
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  . fedora/scripts/lib/pkg.sh
+  _omarchy_dnf() { echo "$*" >>"$d/calls"; }
+  omarchy_pkg_enable_repo() { :; }
+  dnf() { echo dnf5; }
+  for src in fedora copr repo; do _omarchy_pkg_native_install "$src" foo some/repo; done
+  [ "$(grep -c "^install " "$d/calls")" = 3 ] || exit 1
+  ! grep "^install " "$d/calls" | grep -v "allow_downgrade=False"
+'
+# A package Fedora cannot install today must neither stop setup nor stay
+# missing: it is recorded and every update retries it until it is there.
+t "setup records packages it cannot install, updates fill the gap" bash -c '
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  export OMARCHY_FEDORA_MISSING_FILE="$d/state/missing"
+  . fedora/scripts/lib/deps.sh
+  sudo() { "$@"; }
+  rpm() { local p="${@: -1}"; echo "$p" >>"$d/asked"; ! grep -qxF -- "$p" "$d/broken"; }
+  omarchy_pkg_install() { echo "$*" >>"$d/installs"; }
+  : >"$d/broken"; : >"$d/installs"
+  omarchy_fedora_retry_missing && [ ! -s "$d/installs" ] || exit 1      # no record: nothing retried
+  omarchy_fedora_record_missing && [ ! -e "$OMARCHY_FEDORA_MISSING_FILE" ] || exit 1
+  printf "%s\n" fcitx5-qt omasnap >"$d/broken"
+  omarchy_fedora_record_missing || exit 1                              # not core: setup goes on
+  [ "$(paste -sd" " "$OMARCHY_FEDORA_MISSING_FILE")" = "fcitx5-qt omasnap" ] || exit 1
+  omarchy_fedora_record_missing --no-firstparty && [ "$(cat "$OMARCHY_FEDORA_MISSING_FILE")" = fcitx5-qt ] || exit 1
+  omarchy_fedora_retry_missing && [ "$(cat "$d/installs")" = fcitx5-qt ] || exit 1
+  [ "$(cat "$OMARCHY_FEDORA_MISSING_FILE")" = fcitx5-qt ] || exit 1      # still broken: kept
+  : >"$d/broken"; omarchy_fedora_retry_missing && [ ! -e "$OMARCHY_FEDORA_MISSING_FILE" ] || exit 1
+  for c in $OMARCHY_FEDORA_CORE; do                                    # core: named, and fatal
+    omarchy_fedora_package_set | grep -qxF "$c" || exit 1
+    echo "$c" >"$d/broken"; ! omarchy_fedora_record_missing 2>"$d/err" && grep -q "without: $c$" "$d/err" || exit 1
+  done
+'
 t "titlebars declares its hyprland rebuild trigger" python3 -c "
 import yaml
 p = yaml.safe_load(open('fedora/rpm/manifest.yaml'))['packages']['omarchy-hyprland-titlebars']
