@@ -85,7 +85,10 @@ run update-hardened as_user "umask 077; omarchy-update-system-pkgs"
 rm /etc/sudoers.d/umask
 dm="$(basename "$(readlink /etc/systemd/system/display-manager.service)")"
 if [ "$dm" = gdm.service ]; then ok "$dm was kept"; else fail "GDM was to be kept, found '$dm'"; fi
-if grep -q 'Running Fedora migration' "$logs/update-hardened.log"; then fail "migrations ran again"; else ok "no migration ran again"; fi
+# Some put themselves off in a container and run each time; no others may.
+migrations() { grep -o 'Running Fedora migration [^[:cntrl:]]*' "$logs/$1.log" | sort; }
+again="$(comm -13 <(migrations update-2) <(migrations update-hardened))"
+if [ -z "$again" ]; then ok "no finished migration ran again"; else fail "migrations ran again:"; sed 's/^/      /' <<<"$again"; fi
 rm "$state_dir/keep-display-manager"
 
 step "Upstream migrations that install packages"
