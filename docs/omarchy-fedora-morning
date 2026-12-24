@@ -1,0 +1,19 @@
+#!/bin/bash
+# Start the omarchy-fedora morning update: Claude Code inside the Fedora
+# distrobox, in the checkout. See docs/REMOTE_MORNING_UPDATE.md there.
+set -euo pipefail
+
+# Use the Claude account Omarchy has selected on the host, if not the default.
+envs=()
+account_home=$(omarchy-agent-account-home claude 2>/dev/null || true)
+[[ -n $account_home ]] && envs=("CLAUDE_CONFIG_DIR=$account_home")
+
+# /usr/bin/claude: the host's `claude` wrapper on the shared PATH does not work
+# inside the container.
+exec distrobox enter omarchy-fedora -- env "${envs[@]}" bash -c '
+  cd ~/Downloads/omarchy-fedora || exit 1
+  echo "Updating the distrobox..."
+  sudo dnf upgrade -y -q --refresh || echo "warning: distrobox upgrade failed; continuing"
+  git pull --ff-only || echo "warning: could not fast-forward the checkout"
+  exec /usr/bin/claude "Please run the morning update process."
+'

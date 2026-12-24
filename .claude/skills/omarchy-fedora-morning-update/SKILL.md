@@ -193,12 +193,9 @@ Without the commit, the next run tries the same bumps again. The PR does not reb
 
 ### Standing holds
 
-Check these on each pass and report any change (details, and the command for
-the Qt check, in `docs/REMOTE_MORNING_UPDATE.md`):
+Check these on each pass and report any change (details in
+`docs/REMOTE_MORNING_UPDATE.md`):
 - `playwright-cli`: held in the manifest.
-- Qt 6.12 is blocked by nett00n's `quickshell` (still built for Qt 6.11 on
-  17 December 2026). The owner chose to wait until about 20 December before
-  building it in our COPR. Do not build it without their say-so.
 - The `github-cli` and `python-yaml` "stale mappings" are false positives.
 
 ## 5. Report to the owner

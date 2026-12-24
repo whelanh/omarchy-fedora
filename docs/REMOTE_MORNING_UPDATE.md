@@ -23,14 +23,15 @@ The procedure is the same four steps. Only the environment differs:
 | `auto-update.sh` and the COPR PR | yes | yes, needs `copr-cli` and `gh` logins inside the distrobox |
 | Check what the owner's machine will do on `omarchy update` | by looking at it | **not possible**: say "not checked on the machine" |
 | Install a test RPM of a branch | owner runs it | not possible; keep PRs draft and say what was not tested |
-| Qt / nett00n hold check | reads the machine's `dnf` state | `dnf repoquery` only (see "Standing holds") |
 
 The rules in `AGENTS.md` still hold: **never merge a PR**, keep PRs draft while
 untested on a real machine, and work in worktrees.
 
 **Never run this port's `install.sh`, `omarchy-fedora-*` commands or
 `omarchy update` of the port on the Arch host.** They would apply Fedora
-configuration to an Arch system. Run everything in the distrobox.
+configuration to an Arch system. Run everything in the distrobox. The one
+exception is `omarchy-fedora-morning`, the launcher below: it is not part of
+the port and only starts Claude Code in the distrobox.
 
 ## One-time setup
 
@@ -67,7 +68,7 @@ git -C ~/Downloads/omarchy-fedora config user.email "<the owner's GitHub email>"
 copr-cli login
 copr-cli whoami                  # must print the owner's COPR account
 
-# 5. Repositories that `dnf repoquery` needs for the Qt / Hyprland checks.
+# 5. COPRs that `dnf repoquery` and the claude-code install below need.
 sudo dnf copr enable -y nett00n/hyprland
 sudo dnf copr enable -y whelanh/omarchy
 ```
@@ -77,13 +78,27 @@ container: with it, `fedora/tests/static.sh` passes from a fresh clone
 (667/0). Without a `gh` login, `auto-update.sh --dry-run` stops with an HTTP 403
 from GitHub's rate limit, so the login in step 3 is required, not optional.
 
-Install Claude Code inside the distrobox too (or confirm `claude --version`
-works there), then start it **in the checkout, inside the distrobox**:
+Install Claude Code inside the distrobox from the owner's COPR, enabled in
+step 5:
 
 ```sh
-distrobox enter omarchy-fedora
-cd ~/Downloads/omarchy-fedora && claude
+sudo dnf install -y claude-code
 ```
+
+Then, on the Arch host, install the launcher from the checkout:
+
+```sh
+install -Dm755 ~/Downloads/omarchy-fedora/docs/omarchy-fedora-morning \
+  ~/.local/bin/omarchy-fedora-morning
+```
+
+From then on, `omarchy-fedora-morning` in a terminal upgrades the distrobox,
+fast-forwards the checkout and starts Claude Code in it with the morning update
+request. It calls `/usr/bin/claude` by path: Omarchy's `claude` wrapper is on
+the shared `PATH` too, and does not work inside the container. It passes on the
+Claude account Omarchy has selected. The `gh` and `copr-cli` logins made on the
+host are visible in the distrobox, so step 3's `gh auth login` and step 4 are
+only needed once.
 
 Running Claude Code inside the container matters: its shell then has `dnf`,
 `rpmbuild` and `copr-cli`, and the skills' commands run unchanged. Started on
@@ -99,8 +114,9 @@ bash fedora/rpm/copr/auto-update.sh --dry-run | tail -20    # read-only
 
 ## Running the morning update
 
-Start Claude Code in the checkout and say: *"Please run the morning update
-process."* It reads the `omarchy-fedora-morning-update` skill and follows it.
+Run `omarchy-fedora-morning`, or start Claude Code in the checkout and say:
+*"Please run the morning update process."* It reads the
+`omarchy-fedora-morning-update` skill and follows it.
 Read these notes first; they are the differences for this machine.
 
 - **Pull first.** `git pull --ff-only` in the checkout before anything else,
@@ -157,33 +173,12 @@ laptop. They apply on any machine and are repeated in `AGENTS.md`.
 - **Do not start the Dev channel** (`docs/CHANNELS_DESIGN.md`, Phase 2 is
   finished). The routine work is the morning pass.
 
-## Standing holds (as of 17 December 2026)
+## Standing holds (as of 24 December 2026)
 
 Update this section when one resolves.
 
 - **`playwright-cli`** is held in `fedora/rpm/manifest.yaml` (`hold:`): the
   npm package pins an alpha Playwright. The reason is in the manifest.
-- **Qt 6.12 is blocked by nett00n's `quickshell`.** Fedora's updates repo has
-  Qt 6.12.1; nett00n's `quickshell` 0.3.2-3 (built 6 December) requires Qt
-  6.11's private API, so `dnf` keeps Qt at 6.11 for everyone on the port.
-  `qtengine` and `omarchy-folio` are rebuilt automatically by
-  `auto-update.sh` once `quickshell` has a 6.12 build (`rebuild_on` with
-  `gate: true`). The owner chose to wait for nett00n through about the end of
-  that week (20 December) before building `quickshell` in the `whelanh/omarchy`
-  COPR. To check, from the distrobox:
-
-  ```sh
-  dnf repoquery -q --refresh --disablerepo='*' \
-    --enablerepo=copr:copr.fedorainfracloud.org:nett00n:hyprland \
-    --latest-limit=1 --requires quickshell | grep -o 'Qt_6\.[0-9]*_PRIVATE' | sort -u
-  ```
-
-  Restrict it to nett00n's repo and its newest build, as above: Fedora's own
-  `quickshell` (a 0.2.1 snapshot) supports Qt 6.12 and shows up in an
-  unrestricted query, which gave a false "caught up" on 18 December.
-  `Qt_6.12_PRIVATE` in this output means nett00n has caught up. Report the
-  result to the owner; do not build `quickshell` yourself without their
-  say-so.
 - **Stale mappings** (`github-cli`, `python-yaml`, `pinta`) are in `package-audit-baseline.conf`; the first two
   are false positives: upstream still uses both through `omarchy-pkg-add`.
   Leave them mapped.
