@@ -550,8 +550,8 @@ enable_services() {
   # display-manager.service alias, and Fedora 44+ KDE ships plasmalogin;
   # enable --force replaces whichever owns the alias, after disabling the
   # others (Fedora's own documented DM-switch mechanism).
-  # --keep-display-manager skips all of this (see keep_display_manager).
-  record_keep_display_manager
+  # --keep-display-manager skips all of this (see keep_display_manager; main
+  # recorded the choice before the package steps).
   local current_dm
   current_dm="$(current_display_manager || true)"
   if ! keep_display_manager; then
@@ -1887,6 +1887,10 @@ main() {
     log "== Update flow installed =="
     return 0
   fi
+
+  # Before anything that can fail: if a package step aborts this run, a plain
+  # re-run must still know the login screen is to be kept (issue #196).
+  record_keep_display_manager
 
   if [ "$UPDATE_MODE" = 1 ] && [ "$PACKAGED" = 1 ]; then
     # New packages arrive as the RPM's Recommends; dnf does not reinstall one

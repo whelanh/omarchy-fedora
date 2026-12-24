@@ -1974,6 +1974,25 @@ t "keep_display_manager: explicit flag wins, otherwise the marker" bash -c '
   rm "$d/marker"; KEEP_DISPLAY_MANAGER=1
   keep_display_manager                      # --keep-display-manager without a marker
 '
+# Runs the real main() with every other step a no-op and the package step
+# failing: the choice must already be on disk, or a plain re-run takes over.
+t "the keep-DM choice survives a setup that fails in the package step" bash -c '
+  d=$(mktemp -d); trap "rm -rf \"$d\"" EXIT
+  for f in main record_keep_display_manager; do
+    eval "$(sed -n "/^$f() {/,/^}/p" fedora/scripts/install.sh)"
+  done
+  command_not_found_handle() { :; }
+  as_root() { "$@"; }
+  install_packages() { exit 1; }
+  UPSTREAM=x CHECKOUT_UNDER_RPM=0 DRY_RUN=0 BOOTSTRAP_UPDATE=0 UPDATE_MODE=0
+  KEEP_DM_MARKER="$d/state/keep-display-manager" KEEP_DISPLAY_MANAGER_EXPLICIT=1
+  for PACKAGED in 0 1; do
+    KEEP_DISPLAY_MANAGER=1; ! (main) >/dev/null 2>&1 || exit 1
+    [ -f "$KEEP_DM_MARKER" ] || exit 1
+    KEEP_DISPLAY_MANAGER=0; ! (main) >/dev/null 2>&1 || exit 1
+    [ ! -e "$KEEP_DM_MARKER" ] || exit 1
+  done
+'
 t "every DM switch honours --keep-display-manager" python3 -c "
 import glob
 src = open('fedora/scripts/install.sh').read()
