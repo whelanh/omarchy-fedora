@@ -8,7 +8,7 @@
 if [ -n "${OMARCHY_FEDORA_GENERATE_LIB:-}" ]; then return 0 2>/dev/null || exit 0; fi
 OMARCHY_FEDORA_GENERATE_LIB=1
 
-# Upstream's bin/omarchy-pkg-* family (add, drop, missing, present, install,
+# Upstream's bin/omarchy-pkg-* family (add, add-curated, drop, missing, present, install,
 # remove, aur-*) is a pacman/yay wrapper and fails on Fedora with "pacman:
 # command not found". These commands are called by nearly every `omarchy
 # install service|app|game|browser ...` flow and by the menu guards
@@ -40,6 +40,12 @@ omarchy_fedora_generate_pkg_shims() {
     "<packages...>" \
     "omarchy pkg add jq ripgrep" \
     "true" omarchy_pkg_add
+
+  _pkg_shim omarchy-pkg-add-curated \
+    "Install the packages an Install menu entry names, from Fedora's sources" \
+    "<packages...>" \
+    "" \
+    "false" omarchy_pkg_add_curated
 
   _pkg_shim omarchy-pkg-drop \
     "Remove all the named packages from the system if they're installed (otherwise ignore)." \

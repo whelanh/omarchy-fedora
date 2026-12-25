@@ -199,6 +199,29 @@ t "omarchy-pkg-missing still reports an absent installable package" bash -c '
   omarchy_pkg_missing omarchy-no-such-package-for-tests
 '
 
+# Upstream's omarchy-pkg-add-curated execs /usr/bin/pacman as root, and the
+# Install menu runs it without a terminal (omarchy-install-progress).
+t "omarchy-pkg-add-curated is a Fedora shim" bash -c '
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  . fedora/scripts/lib/generate.sh
+  omarchy_fedora_generate_pkg_shims "$d" "$PWD/fedora/scripts/lib/pkg.sh"
+  bash -n "$d/omarchy-pkg-add-curated" && ! grep -q pacman "$d/omarchy-pkg-add-curated" &&
+    grep -q "^omarchy_pkg_add_curated " "$d/omarchy-pkg-add-curated"
+'
+t "menu installs without a terminal ask through pkexec, not sudo" bash -c '
+  . fedora/scripts/lib/pkg.sh
+  pkexec() { echo "pkexec $*"; }; sudo() { echo "sudo $*"; }
+  (( EUID )) || exit 0
+  for f in omarchy_pkg_add_curated omarchy_pkg_aur_add; do
+    [[ "$($f omarchy-no-such-package-for-tests </dev/null 2>&1)" == "pkexec /usr/bin/omarchy-pkg-add omarchy-no-such-package-for-tests" ]] || exit 1
+  done
+'
+t "omarchy-pkg-add-curated fails when Fedora has none of the packages" bash -c '
+  . fedora/scripts/lib/pkg.sh
+  pkexec() { :; }; sudo() { :; }
+  ! omarchy_pkg_add_curated cursor-bin </dev/null 2>/dev/null
+'
+
 echo "== Retired packages =="
 # Upstream drops packages over time; omarchy update must converge, not just add.
 t "retired-packages.conf parses" python3 -c "

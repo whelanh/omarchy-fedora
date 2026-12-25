@@ -563,9 +563,44 @@ omarchy_pkg_remove_tui() {
   return 0
 }
 
+# Install with whichever password prompt can be seen. Upstream's Install menu
+# runs its installs from omarchy-install-progress, with no terminal: sudo could
+# not ask there, so pkexec asks in its dialog and the add shim runs as root.
+_omarchy_pkg_add_prompting() {
+  if (( EUID == 0 )) || [[ -t 0 ]]; then
+    omarchy_pkg_add "$@"
+  else
+    omarchy_pkg_missing "$@" || return 0
+    pkexec /usr/bin/omarchy-pkg-add "$@"
+  fi
+}
+
+# omarchy-pkg-add-curated: what the Install menu offers by name. Upstream's runs
+# /usr/bin/pacman as root, without a password for its curated list. Fedora's
+# always asks: the names resolve to COPRs, vendor repositories and Flathub too,
+# not only to Omarchy's signed repository.
+# With nothing installable among the names it fails, or the menu's notification
+# would say that an app Fedora cannot install is ready.
+omarchy_pkg_add_curated() {
+  local pkg src _
+  if (( $# == 0 )); then
+    echo "Usage: omarchy-pkg-add-curated <packages...>" >&2
+    return 1
+  fi
+  for pkg in "$@"; do
+    IFS='|' read -r src _ < <(_omarchy_pkg_resolve "$pkg")
+    if [ "$src" != unavailable ]; then
+      _omarchy_pkg_add_prompting "$@"
+      return
+    fi
+  done
+  echo "Error: no Fedora or Flathub package for: $*" >&2
+  return 1
+}
+
 # omarchy-pkg-aur-add: the AUR is Arch-only; on Fedora install from dnf instead.
 omarchy_pkg_aur_add() {
-  omarchy_pkg_add "$@"
+  _omarchy_pkg_add_prompting "$@"
 }
 
 # omarchy-pkg-aur-install: the AUR is Arch-only; on Fedora use the dnf TUI.
