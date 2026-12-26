@@ -3,7 +3,7 @@
 # Source-built from the same tag archive as owe-lockfeed; this SPEC mirrors the
 # Arch `owe` package (daemon + CLI + renderer + hooks), not the qml-plugin.
 Name:           owe
-Version:        0.2.22
+Version:        0.2.23
 Release:        1%{?dist}
 Summary:        High-performance wallpaper engine for Omarchy (mp4, gif, stills)
 
@@ -65,6 +65,9 @@ install -Dm644 config/config.toml %{buildroot}%{_docdir}/%{name}/config.toml.exa
 %{_docdir}/%{name}/config.toml.example
 
 %changelog
+* Sat Dec 26 2026 whelanh <brickhousedevelopers@gmail.com> - 0.2.23-1
+- Automatic update to upstream v0.2.23
+
 * Thu Dec 24 2026 whelanh <brickhousedevelopers@gmail.com> - 0.2.22-1
 - Automatic update to upstream v0.2.22
 

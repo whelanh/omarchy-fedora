@@ -4,7 +4,7 @@
 # Repack mirrors the upstream Arch PKGBUILD: the release ships prebuilt
 # aether-linux-amd64, so no Wails/WebKitGTK toolchain is needed.
 Name:           aether
-Version:        5.1.0
+Version:        5.2.0
 Release:        1%{?dist}
 Summary:        Desktop theming application - extract colors from wallpapers and apply cohesive themes
 
@@ -43,6 +43,9 @@ install -Dm644 README.md %{buildroot}%{_datadir}/doc/%{name}/README.md
 %{_datadir}/doc/%{name}/README.md
 
 %changelog
+* Sat Dec 26 2026 whelanh <brickhousedevelopers@gmail.com> - 5.2.0-1
+- Automatic update to upstream v5.2.0
+
 * Thu Dec 17 2026 whelanh <brickhousedevelopers@gmail.com> - 5.1.0-1
 - Automatic update to upstream v5.1.0
 

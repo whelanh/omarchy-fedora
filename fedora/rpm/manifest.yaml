@@ -27,7 +27,7 @@ packages:
     license: MIT
     deps: [webkit2gtk4.1, gtk3]
     status: verified
-    version: 5.1.0
+    version: 5.2.0
     note: Repack of aether-linux-amd64; desktop + aether:// url-handler + icons. Container-built OK.
   antigravity-cli:
     repo: https://github.com/google-antigravity/antigravity-cli
@@ -109,7 +109,7 @@ packages:
     license: MIT AND BSD-2-Clause
     deps: [dbus, openssh, vulkan-loader, gtk4, libadwaita, libva, libdrm, nasm]
     status: verified
-    version: 0.5.1
+    version: 0.5.2
     note: Hyprland remote desktop over SSH (GPU H.264 4:4:4); Rust workspace with gliff + gliff-server + gliff-probe. Crates vendored via fedora/rpm/vendor-rust.sh; cargo build --offline --locked. Container-built OK.
   omarchy-folio:
     repo: https://github.com/omacom/folio
@@ -238,7 +238,7 @@ packages:
     license: BSD-3-Clause AND MIT
     deps: [hyprland, hyprlang, hyprutils]
     status: verified
-    version: 0.7.4
+    version: 0.7.5
     rebuild_on:
       - copr: nett00n/hyprland
         package: hyprland
@@ -283,7 +283,7 @@ packages:
     license: MIT
     deps: [alsa-lib, curl, glibc, libgcc]
     status: verified
-    version: 1.4.0
+    version: 1.4.1
     note: Dictation backend for the SUPER+SPACE Install > AI > Dictation row (RPM name voxtype-bin, Provides voxtype); repacks only the Whisper (CPU/Vulkan) + OSD binaries, not upstream's ONNX/CUDA/MIGraphX payload. Opt-in, not in the default install set. Container-built OK.
   superwhisper-bin:
     repo: https://github.com/superultrainc/superwhisper-linux-releases
@@ -358,7 +358,7 @@ packages:
     license: MIT
     deps: [mpv, /usr/bin/ffmpeg, socat, wayland-devel, libglvnd-devel, libepoxy-devel, systemd-devel]
     status: verified
-    version: 0.2.22
+    version: 0.2.23
     note: OWE wallpaper engine (owed daemon + owe CLI + owe-render); desktop video backgrounds, feeds the lock screen via owe-lockfeed. Container-built OK.
   owe-lockfeed:
     repo: https://github.com/omacom/owe
@@ -368,7 +368,7 @@ packages:
     license: MIT
     deps: [qt6-qtdeclarative]
     status: verified
-    version: 0.2.22
+    version: 0.2.23
     note: Qt6 QML module Owe.LockFeed from the same omacom/owe tag archive as `owe`; this is the package Omarchy splits out of the AUR owe build. Container-built OK.
   omarchy-pi-coding-agent:
     repo: https://github.com/earendil-works/pi
@@ -378,7 +378,7 @@ packages:
     license: MIT
     deps: [glibc]
     status: verified
-    version: 1.11.0
+    version: 1.12.0
     note: Pi, the terminal coding agent Omarchy uses to open local models; upstream 19736 replaced its mise declaration with omarchy-base.packages, so the RPM is installed by default. Repacked from pi-linux-x64.tar.gz into /usr/lib64/pi-coding-agent with a /usr/bin/pi wrapper that sets PI_SKIP_VERSION_CHECK=1 (the package updates it). Strip is disabled because the executable carries its JavaScript appended; the migration drops the old mise wrapper and any mise-installed pi. RPM named omarchy-pi-coding-agent because Fedora now ships its own pi-coding-agent; Obsoletes only our old 1.6.0/1.6.1.
   plain:
     repo: https://github.com/omacom/plain
@@ -490,7 +490,7 @@ packages:
     license: MIT
     deps: [python3, systemd]
     status: verified
-    version: 0.27.0
+    version: 0.30.0
     note: Local model engine and its curated recipe catalog, installed as one tree under /usr/share/omarchy-local-ai with /usr/bin/omarchy-local-ai symlinked into it (the engine reads the catalog beside itself). %check runs upstream's `validate .` offline. The containers that run models use podman + crun, which are base packages since upstream 0c6dc2038.
   omarchy-screensaver:
     repo: https://github.com/omacom/omarchy-screensaver
@@ -530,7 +530,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.23.1
+    version: 2026.12.25
     note: Background stills for the Omarchy themes, built from the release tag (versioned by date). noarch data package (images under /usr/share/omarchy/themes/*/backgrounds/); omarchy-theme-set copies them into the staged theme. Not in omarchy-base.packages, but upstream's omarchy package depends on it, so it is installed by default here. Without it fresh installs had no theme backgrounds.
   omarchy-themes-intros:
     repo: https://github.com/omacom/omarchy-themes-intros
@@ -540,7 +540,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.23.1
+    version: 2026.12.25
     note: Background intro videos for the Omarchy themes, built from the release tag (versioned by date, so the tag always matches the content). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/intros/). Container-built OK.
   omarchy-themes-loops:
     repo: https://github.com/omacom/omarchy-themes-loops
@@ -550,7 +550,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.23.1
+    version: 2026.12.25
     note: Live background loops for the Omarchy themes, built from the release tag (versioned by date). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/loops/); omarchy-theme-set copies them into the staged theme. Added to omarchy-base.packages (installed by default). Container-built OK.
   omarchy-tiny-background:
     repo: https://github.com/omacom/omarchy-tiny-background
