@@ -88,6 +88,24 @@ REWRITES = {
             "upstream Omarchy's Discord.",
         ),
     ],
+    "omarchy-screensaver-run": [
+        (
+            r"(?<![\w/])/usr/lib/qt6/bin/qsb\b",
+            "/usr/lib64/qt6/bin/qsb",
+            "Fedora's x86_64 qt6-qtshadertools installs qsb under /usr/lib64. "
+            "Without it no shader compiles, and every screensaver that has one "
+            "gives way to Terminal Effects.",
+        ),
+    ],
+    "omarchy-agent-account-add": [
+        (
+            r'\bpacman -Si -- "\$desktop_package" &>/dev/null',
+            """[[ -n $(dnf -q --assumeno repoquery --qf '%{name}\\n' "$desktop_package" </dev/null 2>/dev/null) ]]""",
+            "Upstream asks pacman whether the agent's desktop app is in a "
+            "repository before installing it on a first sign-in. dnf answers "
+            "the same question; openai-codex-desktop is in the COPR.",
+        ),
+    ],
     "omarchy-update-restart": [
         (
             r"\bpacman -Qo\b",

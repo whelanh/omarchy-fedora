@@ -498,8 +498,23 @@ omarchy_pkg_add() {
 }
 
 # omarchy-pkg-drop: remove the named packages only if installed.
+# omarchy-remove-app runs removals with no terminal, where sudo could not ask,
+# and names the command that asks in a dialog in OMARCHY_SUDO, as upstream's
+# omarchy-pkg-drop expects. The whole shim then runs as root through it, so one
+# password covers dnf and flatpak. Nothing installed asks for nothing.
 omarchy_pkg_drop() {
-  omarchy_pkg_remove "$@"
+  local pkg
+  if (( EUID == 0 )) || [ -z "${OMARCHY_SUDO:-}" ]; then
+    omarchy_pkg_remove "$@"
+    return
+  fi
+  for pkg in "$@"; do
+    if omarchy_pkg_is_installed "$pkg"; then
+      "$OMARCHY_SUDO" /usr/bin/omarchy-pkg-drop "$@"
+      return
+    fi
+  done
+  return 0
 }
 
 # omarchy-pkg-install: fzf TUI over available dnf packages.
