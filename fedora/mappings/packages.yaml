@@ -506,6 +506,10 @@ packages:
     source: substitute
     note: Fedora uses qt6-qt* prefix
   qt6-multimedia-ffmpeg: { package: null, source: drop, note: FFmpeg backend bundled into qt6-qtmultimedia on Fedora }
+  qt6-shadertools:
+    package: qt6-qtshadertools
+    source: substitute
+    note: Fedora uses qt6-qt* prefix. Has qsb, which omarchy-screensaver-run compiles shaders with (path rewritten in fedora/overlay/rewrites.py)
   qt6-svg:
     package: qt6-qtsvg
     source: substitute

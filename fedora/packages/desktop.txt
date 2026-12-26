@@ -33,6 +33,7 @@ qt6-qtsvg
 qt6-qtwayland
 qt6-qtimageformats
 qt6-qtmultimedia
+qt6-qtshadertools
 gpu-screen-recorder
 
 # IME

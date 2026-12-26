@@ -222,6 +222,29 @@ t "omarchy-pkg-add-curated fails when Fedora has none of the packages" bash -c '
   ! omarchy_pkg_add_curated cursor-bin </dev/null 2>/dev/null
 '
 
+# omarchy-remove-app has no terminal and names its password dialog in
+# OMARCHY_SUDO; nothing to remove must not ask for a password.
+t "omarchy-pkg-drop asks through OMARCHY_SUDO, and only with something to remove" as_user bash -c '
+  . fedora/scripts/lib/pkg.sh
+  asker() { echo "asked $*"; return 126; }
+  sudo() { echo "sudo $*"; }
+  export OMARCHY_SUDO=asker
+  omarchy_pkg_is_installed() { [ "$1" = here ]; }
+  out=$(omarchy_pkg_drop gone here); rc=$?
+  [ "$out" = "asked /usr/bin/omarchy-pkg-drop gone here" ] && [ "$rc" = 126 ] || exit 1
+  out=$(omarchy_pkg_drop gone) && [ -z "$out" ]
+'
+t "screensaver shaders compile with the qsb of Fedora x86_64" bash -c '
+  set -e
+  out=$(mktemp -d); trap "rm -rf $out" EXIT
+  python3 fedora/scripts/lib/overlay.py build --root /opt/omf --out "$out" 2>/dev/null
+  grep -q " /usr/lib64/qt6/bin/qsb " "$out/omarchy-screensaver-run"
+  ! grep -q "/usr/lib/qt6/" "$out/omarchy-screensaver-run"
+  bash -n "$out/omarchy-screensaver-run"
+  grep -q "dnf -q --assumeno repoquery .*desktop_package" "$out/omarchy-agent-account-add"
+  bash -n "$out/omarchy-agent-account-add"
+'
+
 echo "== Retired packages =="
 # Upstream drops packages over time; omarchy update must converge, not just add.
 t "retired-packages.conf parses" python3 -c "
