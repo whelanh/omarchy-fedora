@@ -214,6 +214,8 @@ record_setup_end() {
 # Bundled application icons -> /usr/share/icons/hicolor, so the shipped
 # launchers' Icon= keys resolve. See fedora/scripts/lib/app-icons.sh.
 . "$SCRIPT_DIR/lib/app-icons.sh"
+# shellcheck source=lib/go-cores.sh
+. "$SCRIPT_DIR/lib/go-cores.sh"
 
 # ---------------------------------------------------------------------------
 # Phase A - Prerequisite verification
@@ -756,6 +758,23 @@ install_grub_btrfs() {
 # Phase E - Omarchy desktop (vendored upstream -> /usr/share/omarchy)
 # ---------------------------------------------------------------------------
 
+# Checkout installs only: the RPM ships these compiled. A failure warns rather
+# than stops, so an update still reaches the switch to the RPM.
+install_omarchy_go_cores() {
+  local dest="$1" stage
+  omarchy_fedora_has_go_cores "$UPSTREAM" || return 0
+  log "== Building Omarchy's compiled programs (upstream/cmd) =="
+  command -v go >/dev/null || as_root dnf install -y --setopt=install_weak_deps=False golang \
+    || warn "could not install golang"
+  stage="$(mktemp -d)"
+  if omarchy_fedora_build_go_cores "$UPSTREAM" "$stage"; then
+    as_root install -o root -g root -m 0755 "$stage"/* "$dest/bin/"
+  else
+    warn "could not build upstream/cmd; the theme commands will not work until the omarchy-fedora RPM is installed"
+  fi
+  rm -rf "$stage"
+}
+
 install_omarchy_tree() {
   [ "$COPY_OMARCHY" = 1 ] || { log "skipping Omarchy desktop copy (--no-omarchy)"; return 0; }
   [ -d "$UPSTREAM" ] || die "vendored upstream not found ($UPSTREAM)"
@@ -790,6 +809,7 @@ install_omarchy_tree() {
     sudo cp -au --remove-destination "$UPSTREAM"/* "$dest/"
     _root_own_path "$dest"
   fi
+  install_omarchy_go_cores "$dest"
   log "Omarchy tree installed to $dest"
   log "NOTE: the 41 first-party packages (aether, cliamp, disktree-bin," \
        "fantasi, flowtunes, gliff, herdr, hype, hyprland-preview-share-picker," \

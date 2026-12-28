@@ -25,6 +25,9 @@
 %global source_date_epoch_from_changelog 0
 %global clamp_mtime_to_source_date_epoch 0
 
+# Scripts plus Go programs built without debug data worth splitting out.
+%global debug_package %{nil}
+
 %if "%{channel}" == "stable"
 Name:           omarchy-fedora
 %global other_name omarchy-fedora-edge
@@ -38,10 +41,12 @@ Summary:        Omarchy for Fedora: the Omarchy tree and its Fedora layer (%{cha
 License:        MIT
 URL:            https://github.com/whelanh/omarchy-fedora
 Source0:        omarchy-fedora-src.tar.gz
-BuildArch:      noarch
+# Not noarch: upstream/cmd holds Go programs (omarchy-theme-core).
+ExclusiveArch:  x86_64
 
 BuildRequires:  bash
 BuildRequires:  python3
+BuildRequires:  golang
 
 Requires:       bash
 Requires:       python3

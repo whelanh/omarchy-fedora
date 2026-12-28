@@ -12,7 +12,7 @@
 # HOME is a temporary directory, so nothing outside it is touched.
 set -e
 d=$(mktemp -d); trap "rm -rf $d" EXIT
-bash fedora/scripts/build-tree.sh --destdir "$d/root" --root "$d/layer" >/dev/null
+PATH="$PWD/fedora/tests/stubs:$PATH" bash fedora/scripts/build-tree.sh --destdir "$d/root" --root "$d/layer" >/dev/null
 L="$d/root$d/layer"
 rm -f "$L"/fedora/migrations/*.sh
 printf '#!/bin/bash\necho "install $* reexec=${OMARCHY_FEDORA_REEXEC:-0}" >> "%s/log"\n' "$d" > "$L/fedora/scripts/install.sh"

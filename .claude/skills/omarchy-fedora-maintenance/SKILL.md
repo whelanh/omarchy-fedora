@@ -103,6 +103,10 @@ run log (`gh run view --log-failed`). The usual causes:
   `fedora/mappings/upstream-etc.conf` (below).
 - **Upstream added a migration.** Decide `run` or `skip` in
   `fedora/mappings/upstream-migrations.conf` (below).
+- **A command runs a compiled program (`exec omarchy-<name>-core`).** Its Go
+  source is `upstream/cmd/omarchy-<name>/`; `fedora/scripts/lib/go-cores.sh`
+  builds it into the payload, offline and with the standard library only. A
+  module that gains a dependency fails the RPM build and needs vendoring.
 - **Upstream added an update step that calls pacman.** Add an override in
   `fedora/overlay/bin/` (see `fedora/overlay/README.md`).
 

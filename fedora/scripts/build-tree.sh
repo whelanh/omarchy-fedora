@@ -74,6 +74,14 @@ install -m 0755 "$stage/overlay"/* "$tree/bin/"
 omarchy_fedora_generate_pkg_shims "$stage/pkg" "$root/fedora/scripts/lib/pkg.sh"
 install -m 0755 "$stage/pkg"/* "$tree/bin/"
 
+# The compiled programs some commands are only wrappers for (upstream/cmd). A
+# wrapper without its program fails the build.
+# shellcheck source=lib/go-cores.sh
+. "$REPO/fedora/scripts/lib/go-cores.sh"
+omarchy_fedora_build_go_cores "$upstream" "$tree/bin"
+missing="$(omarchy_fedora_missing_go_cores "$tree/bin")"
+[ -z "$missing" ] || { echo "build-tree.sh: commands run programs the tree lacks: $missing" >&2; exit 1; }
+
 # 4. The version file.
 [ -z "$version" ] || printf '%s\n' "$version" > "$tree/version"
 
