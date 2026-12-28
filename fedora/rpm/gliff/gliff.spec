@@ -6,7 +6,7 @@
 %global _lto_cflags %{nil}
 
 Name:           gliff
-Version:        0.5.2
+Version:        0.5.3
 Release:        1%{?dist}
 Summary:        Hyprland remote desktop over SSH (GPU H.264, 4:4:4)
 
@@ -77,6 +77,9 @@ cargo test --release --offline --locked --workspace >/dev/null 2>&1 || true
 %{_datadir}/applications/gliff.desktop
 
 %changelog
+* Mon Dec 28 2026 whelanh <brickhousedevelopers@gmail.com> - 0.5.3-1
+- Automatic update to upstream v0.5.3
+
 * Sat Dec 26 2026 whelanh <brickhousedevelopers@gmail.com> - 0.5.2-1
 - Automatic update to upstream v0.5.2
 

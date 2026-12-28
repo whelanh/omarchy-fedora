@@ -27,7 +27,7 @@ packages:
     license: MIT
     deps: [webkit2gtk4.1, gtk3]
     status: verified
-    version: 5.2.0
+    version: 5.3.0
     note: Repack of aether-linux-amd64; desktop + aether:// url-handler + icons. Container-built OK.
   antigravity-cli:
     repo: https://github.com/google-antigravity/antigravity-cli
@@ -69,7 +69,7 @@ packages:
     license: MIT
     deps: [hicolor-icon-theme, vulkan-loader]
     status: verified
-    version: 0.11.0
+    version: 1.6.0
     note: Repack of disktree-0.11.0-x86_64-linux.tar.gz (Rust + GPUI disk-usage treemap, the AUR `disktree-bin`); RPM name disktree-bin, Provides disktree. Container-built OK.
   elsewhen:
     repo: https://github.com/omacom/elsewhen
@@ -109,7 +109,7 @@ packages:
     license: MIT AND BSD-2-Clause
     deps: [dbus, openssh, vulkan-loader, gtk4, libadwaita, libva, libdrm, nasm]
     status: verified
-    version: 0.5.2
+    version: 0.5.3
     note: Hyprland remote desktop over SSH (GPU H.264 4:4:4); Rust workspace with gliff + gliff-server + gliff-probe. Crates vendored via fedora/rpm/vendor-rust.sh; cargo build --offline --locked. Container-built OK.
   omarchy-folio:
     repo: https://github.com/omacom/folio
@@ -238,7 +238,7 @@ packages:
     license: BSD-3-Clause AND MIT
     deps: [hyprland, hyprlang, hyprutils]
     status: verified
-    version: 0.7.6
+    version: 0.7.7
     rebuild_on:
       - copr: nett00n/hyprland
         package: hyprland
@@ -283,7 +283,7 @@ packages:
     license: MIT
     deps: [alsa-lib, curl, glibc, libgcc]
     status: verified
-    version: 1.4.4
+    version: 1.4.5
     note: Dictation backend for the SUPER+SPACE Install > AI > Dictation row (RPM name voxtype-bin, Provides voxtype); repacks only the Whisper (CPU/Vulkan) + OSD binaries, not upstream's ONNX/CUDA/MIGraphX payload. Opt-in, not in the default install set. Container-built OK.
   superwhisper-bin:
     repo: https://github.com/superultrainc/superwhisper-linux-releases
@@ -343,7 +343,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [gtk3, mesa-libEGL, mesa-libgbm, nss, xdg-utils]
     status: verified
-    version: 26.1218.51550
+    version: 26.1218.102019
     # OpenAI ships no GitHub release for the desktop app, so the version is
     # tracked from the omacom/omarchy-pkgs PKGBUILD's pkgver= (same value the
     # Arch package builds from). Deliberately Omarchy's published version, even
@@ -500,7 +500,7 @@ packages:
     license: MIT
     deps: [libxkbcommon, fontconfig]
     status: verified
-    version: 1.3.1
+    version: 1.4.0
     note: Native Wayland screensaver; one wlr-layer-shell overlay per display rendering the branding text with ttfx effects. Installed off PATH at /usr/lib/omarchy-screensaver/omarchy-screensaver like upstream's package, which omarchy-launch-screensaver execs. Crates and the ttfx git dependency vendored via fedora/rpm/vendor-rust.sh; cargo build --offline --locked.
   omarchy-speedtest:
     repo: https://github.com/omacom/omarchy-speedtest
@@ -521,6 +521,7 @@ packages:
     deps: [libdrm, freetype, libinput, libxkbcommon, systemd-libs]
     status: verified
     version: 0.1.2
+    hold: "0.1.3 is C++ on aquamarine and uses an API (SBackendOptionsV2, startInput) that exists only in omacom/omarchy-pkgs' patched aquamarine, not in 0.16.0 or nett00n's build. When a released aquamarine has it: add gcc-c++, pkgconfig(aquamarine) and pkgconfig(hyprutils) to the spec, and rebuild_on aquamarine."
     note: Native DRM/KMS boot splash and LUKS unlock daemon, installed off PATH at /usr/lib/omarchy-splash so upstream's initramfs hook can run it (upstream cbc96b066 replaced Plymouth on Arch). The port's initramfs is dracut's and has no equivalent hook, so Plymouth still draws the splash; the package is installed by default but not wired into the initramfs yet. Container-built OK.
   omarchy-themes-backgrounds:
     repo: https://github.com/omacom/omarchy-themes-backgrounds
@@ -530,7 +531,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.26
+    version: 2026.12.28
     note: Background stills for the Omarchy themes, built from the release tag (versioned by date). noarch data package (images under /usr/share/omarchy/themes/*/backgrounds/); omarchy-theme-set copies them into the staged theme. Not in omarchy-base.packages, but upstream's omarchy package depends on it, so it is installed by default here. Without it fresh installs had no theme backgrounds.
   omarchy-themes-intros:
     repo: https://github.com/omacom/omarchy-themes-intros
@@ -550,7 +551,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.25
+    version: 2026.12.27
     note: Live background loops for the Omarchy themes, built from the release tag (versioned by date). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/loops/); omarchy-theme-set copies them into the staged theme. Added to omarchy-base.packages (installed by default). Container-built OK.
   omarchy-tiny-background:
     repo: https://github.com/omacom/omarchy-tiny-background

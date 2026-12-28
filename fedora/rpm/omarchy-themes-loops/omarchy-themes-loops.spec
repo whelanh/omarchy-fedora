@@ -10,7 +10,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-themes-loops
-Version:        2026.12.25
+Version:        2026.12.27
 Release:        1%{?dist}
 Summary:        Live background loops for the Omarchy themes
 
@@ -40,6 +40,9 @@ done
 %{_datadir}/omarchy/themes/*/backgrounds/loops/
 
 %changelog
+* Mon Dec 28 2026 whelanh <brickhousedevelopers@gmail.com> - 2026.12.27-1
+- Automatic update to upstream v2026.12.27
+
 * Sat Dec 26 2026 whelanh <brickhousedevelopers@gmail.com> - 2026.12.25-1
 - Automatic update to upstream v2026.12.25
 

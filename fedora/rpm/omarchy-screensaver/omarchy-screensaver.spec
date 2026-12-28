@@ -14,8 +14,8 @@
 %global _lto_cflags %{nil}
 
 Name:           omarchy-screensaver
-Version:        1.3.1
-Release:        2%{?dist}
+Version:        1.4.0
+Release:        1%{?dist}
 Summary:        Native Wayland screensaver for Omarchy
 
 License:        MIT
@@ -61,6 +61,9 @@ install -Dm755 target/release/omarchy-launch-screensaver \
 %{_prefix}/lib/omarchy-screensaver/omarchy-screensaver
 
 %changelog
+* Mon Dec 28 2026 whelanh <brickhousedevelopers@gmail.com> - 1.4.0-1
+- Automatic update to upstream v1.4.0
+
 * Thu Oct 29 2026 whelanh <brickhousedevelopers@gmail.com> - 1.3.1-2
 - Install to /usr/lib/omarchy-screensaver, not libexecdir: upstream's
   omarchy-launch-screensaver execs /usr/lib/omarchy-screensaver/omarchy-screensaver

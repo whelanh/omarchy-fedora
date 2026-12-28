@@ -214,18 +214,18 @@ open as `file://` web apps.
 
 | Package | Version | Notes |
 |---------|---------|-------|
-| aether | v5.2.0 | Go/Wails, repacked release binary |
+| aether | v5.3.0 | Go/Wails, repacked release binary |
 | cliamp | v3.1.0 | Go/CGO, repacked release binary |
-| disktree-bin | v0.11.0 | Rust/GPUI disk-usage treemap; repacked release, Provides disktree |
+| disktree-bin | v1.6.0 | Rust/GPUI disk-usage treemap; repacked release, Provides disktree |
 | fantasi | v0.4.1 | Qt6/CMake local image model app |
-| gliff | v0.5.2 | Hyprland remote desktop over SSH; Rust, crates vendored |
+| gliff | v0.5.3 | Hyprland remote desktop over SSH; Rust, crates vendored |
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-boot-secure | v1.1.10 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
 | omarchy-folio | v0.8.7 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
-| omarchy-hyprland-titlebars | v0.7.6 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
+| omarchy-hyprland-titlebars | v0.7.7 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
 | omarchy-local-ai | v0.33.0 | noarch local-model engine + recipe catalog |
-| omarchy-screensaver | v1.3.1 | native Wayland screensaver (ttfx branding) |
+| omarchy-screensaver | v1.4.0 | native Wayland screensaver (ttfx branding) |
 | omarchy-splashd | v0.1.2 | C/DRM+FreeType boot splash and LUKS unlock daemon (packaged; dracut wiring pending) |
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
 | hype | v0.7.1 | Qt6/CMake Markdown presentation editor |
@@ -238,14 +238,14 @@ open as `file://` web apps.
 | omaview | v0.1.2 | Qt6/CMake picture viewer + media player (replaces imv/mpv) |
 | omawrite | v0.7.9 | Qt6/CMake |
 | omarchy-speedtest | v0.2.4 | Go network speed test client at /usr/lib/omarchy/speedtest |
-| omarchy-themes-backgrounds | v2026.12.26 | noarch theme background stills (built from the release tag) |
+| omarchy-themes-backgrounds | v2026.12.28 | noarch theme background stills (built from the release tag) |
 | omarchy-themes-intros | v2026.12.25 | noarch theme intro videos (built from the release tag) |
-| omarchy-themes-loops | v2026.12.25 | noarch theme live background loops |
+| omarchy-themes-loops | v2026.12.27 | noarch theme live background loops |
 | omarchy-tiny-background | v0.1.0 | C/Wayland layer-shell background for the Tiny session |
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1218.51550 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| openai-codex-desktop | v26.1218.102019 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.24 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.24 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.12.0 | Bun standalone binary, repacked from the upstream release |
@@ -257,7 +257,7 @@ open as `file://` web apps.
 | superwhisper-bin | v1.5.1 | proprietary Superwhisper dictation; vendor Minisign repack |
 | try (tobi-try) | v1.10.1 | Ruby gem |
 | ttfx | v0.5.1 | pure Rust/cargo |
-| voxtype-bin | v1.4.4 | Whisper/OSD dictation backend; opt-in |
+| voxtype-bin | v1.4.5 | Whisper/OSD dictation backend; opt-in |
 
 Dropped from RPM scope (were in the original 13): `asdcontrol` (archived
 upstream, Apple-display-only), `omarchy-nvim` (in-tree LazyVim cache

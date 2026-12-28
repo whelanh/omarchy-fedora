@@ -5,7 +5,7 @@
 %global debug_package %{nil}
 
 Name:           disktree-bin
-Version:        0.11.0
+Version:        1.6.0
 Release:        1%{?dist}
 Summary:        Treemap view of disk usage
 
@@ -46,5 +46,8 @@ chmod 0644 %{buildroot}%{_datadir}/applications/disktree.desktop
 %{_datadir}/icons/hicolor/scalable/apps/disktree.svg
 
 %changelog
+* Mon Dec 28 2026 whelanh <brickhousedevelopers@gmail.com> - 1.6.0-1
+- Automatic update to upstream v1.6.0
+
 * Thu Oct 08 2026 whelanh <brickhousedevelopers@gmail.com> - 0.11.0-1
 - Initial Fedora package: Omarchy disk-usage treemap (v0.11.0)
