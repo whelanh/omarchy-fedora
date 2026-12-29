@@ -37,7 +37,9 @@ defer() { say "switch-to-rpm: $*" >&2; exit 75; }
 
 if ! rpm -q --whatprovides omarchy-fedora-payload >/dev/null 2>&1; then
   release="$(. /etc/os-release && echo "${VERSION_ID:-?}")"
-  if ! dnf -q repoquery --available "$PAYLOAD" 2>/dev/null | grep -q .; then
+  # Not `| grep -q .`: the COPR lists many builds, grep -q stops at the first,
+  # and under pipefail dnf's SIGPIPE (141) reads as "not available".
+  if [ -z "$(dnf -q repoquery --available "$PAYLOAD" 2>/dev/null)" ]; then
     defer "$PAYLOAD is not available for Fedora $release yet (is the whelanh/omarchy COPR enabled?); staying on the checkout for now."
   fi
   say "Installing $PAYLOAD: Omarchy now updates through dnf instead of the git checkout."

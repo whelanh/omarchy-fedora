@@ -42,7 +42,11 @@ STUB
 cat > "$d/bin/dnf" <<STUB
 #!/bin/bash
 case " \$* " in
-  *" repoquery "*) [ -n "\${AVAILABLE:-}" ] && echo omarchy-fedora-edge-1-1.noarch ;;
+  *" repoquery "*) # The COPR lists every build it keeps. dnf exits 141 (SIGPIPE)
+                   # when its reader stops after the first line.
+                   [ -n "\${AVAILABLE:-}" ] || exit 0
+                   trap 'exit 141' PIPE
+                   for i in 1 2 3; do echo "omarchy-fedora-edge-\$i-1.noarch" || exit 141; sleep 0.2; done ;;
   *" install "*) [ -n "\${INSTALL_FAILS:-}" ] && exit 1
                  { echo PAYLOAD; cat "$d/payload"; } >> "$d/db" ;;
 esac
