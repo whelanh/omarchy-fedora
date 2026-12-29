@@ -23,6 +23,13 @@ writing code; cite what you rely on:
 
 ## Working rules
 
+- **If Omarchy offers it, the port should too.** The goal is to mimic upstream
+  Omarchy as closely as possible, for every user of the port: they have
+  different hardware, and different boot and login setups. Never decide that
+  something does not matter from what the owner's laptop has or uses. A missing
+  package or mapping is a question to investigate (can it be packaged, built
+  with bundled or patched dependencies, or mapped to another Fedora name?), not
+  an answer. omedora skipping something is not a reason to skip it here.
 - **The owner's machine runs Edge.** It installs the port from the
   `omarchy-fedora-edge` RPM (COPR `whelanh/omarchy`), which
   `.github/workflows/copr-edge.yml` rebuilds on every push to `main`. So a
