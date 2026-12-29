@@ -20,6 +20,8 @@
 #   <tag>     upstream-stable/.omarchy-fedora-tag, the release Stable vendors
 #             (fallback: the newest non-rc v* tag of omacom/omarchy)
 #   Source0   this commit, minus the other channel's tree
+#   Source1   the Go modules that tree's programs need (upstream/cmd), at the
+#             versions its go.sum pins
 #   /usr/share/omarchy/version
 #             <tag>-<upstream commit>, the upstream commit the subtree holds
 #             (git-subtree-split), as install.sh writes it today
@@ -28,7 +30,7 @@
 #             nett00n/hyprland desktop packages and the default first-party
 #             apps), minus retired packages
 #
-# Needs git, python3, python3-pyyaml and rpm-build.
+# Needs git, python3, python3-pyyaml, rpm-build and golang.
 #
 # OMARCHY_FEDORA_TAG=<vX.Y.Z>  use this tag instead of asking omacom/omarchy
 #                              (offline builds, tests)
@@ -112,6 +114,11 @@ if [ "${OMARCHY_FEDORA_SPEC_ONLY:-0}" = 1 ]; then
   echo "make-srpm.sh: $outdir/omarchy-fedora.spec ($version-$release, Omarchy $omarchy_version)"
   exit 0
 fi
+# shellcheck source=../../scripts/lib/go-cores.sh
+. "$repo/fedora/scripts/lib/go-cores.sh"
+omarchy_fedora_vendor_go_cores "$repo/$upstream_dir" "$topdir/go-vendor"
+tar -C "$topdir" --sort=name --owner=0 --group=0 --mtime="@$(git log -1 --format=%ct HEAD)" \
+  -czf "$topdir/SOURCES/omarchy-fedora-go-vendor.tar.gz" go-vendor
 rpmbuild -bs --define "_topdir $topdir" "$topdir/SPECS/omarchy-fedora.spec" >/dev/null
 cp "$topdir"/SRPMS/*.src.rpm "$outdir/"
 echo "make-srpm.sh: $(basename "$topdir"/SRPMS/*.src.rpm) (Omarchy $omarchy_version)"

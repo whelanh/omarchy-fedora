@@ -767,10 +767,11 @@ install_omarchy_go_cores() {
   command -v go >/dev/null || as_root dnf install -y --setopt=install_weak_deps=False golang \
     || warn "could not install golang"
   stage="$(mktemp -d)"
-  if omarchy_fedora_build_go_cores "$UPSTREAM" "$stage"; then
-    as_root install -o root -g root -m 0755 "$stage"/* "$dest/bin/"
+  if omarchy_fedora_vendor_go_cores "$UPSTREAM" "$stage/vendor" &&
+     omarchy_fedora_build_go_cores "$UPSTREAM" "$stage/bin" "$stage/vendor"; then
+    as_root install -o root -g root -m 0755 "$stage"/bin/* "$dest/bin/"
   else
-    warn "could not build upstream/cmd; the theme commands will not work until the omarchy-fedora RPM is installed"
+    warn "could not build upstream/cmd; the theme and agent commands will not work until the omarchy-fedora RPM is installed"
   fi
   rm -rf "$stage"
 }

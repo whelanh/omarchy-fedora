@@ -832,11 +832,29 @@ t "build-tree compiles upstream/cmd, lowering a go line newer than the installed
   printf "#!/bin/bash\nexec omarchy-x-core set \"\$@\"\n" > "$d/bin/omarchy-x-set"
   [ "$(omarchy_fedora_missing_go_cores "$d/bin")" = omarchy-x-core ]
   STUB_GO_MINOR=26 omarchy_fedora_build_go_cores "$d/up" "$d/bin"
-  grep -qx "# go 1.26" "$d/bin/omarchy-x-core"
+  grep -qx "# go 1.26.0" "$d/bin/omarchy-x-core"
   [ -z "$(omarchy_fedora_missing_go_cores "$d/bin")" ]
   STUB_GO_MINOR=28 omarchy_fedora_build_go_cores "$d/up" "$d/bin"
   grep -qx "# go 1.27" "$d/bin/omarchy-x-core"
   grep -qx "go 1.27" "$d/up/cmd/omarchy-x/go.mod"
+'
+t "a Go program with outside modules builds from the vendored copy, and not without it" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  . fedora/scripts/lib/go-cores.sh
+  export PATH="$PWD/fedora/tests/stubs:$PATH" STUB_GO_MODULES=1
+  mkdir -p "$d/up/cmd/omarchy-x" "$d/up/cmd/omarchy-y"
+  printf "module omarchy-x\n\ngo 1.26\n\nrequire example.org/m v1.0.0\n" > "$d/up/cmd/omarchy-x/go.mod"
+  printf "module omarchy-y\n\ngo 1.26\n" > "$d/up/cmd/omarchy-y/go.mod"
+  ! omarchy_fedora_build_go_cores "$d/up" "$d/bin" 2>/dev/null
+  omarchy_fedora_vendor_go_cores "$d/up" "$d/vendor"
+  [ -f "$d/vendor/omarchy-x/vendor/modules.txt" ] && [ ! -e "$d/vendor/omarchy-y" ]
+  omarchy_fedora_build_go_cores "$d/up" "$d/bin" "$d/vendor"
+  [ -x "$d/bin/omarchy-x-core" ] && [ -x "$d/bin/omarchy-y-core" ]
+  [ ! -e "$d/up/cmd/omarchy-x/vendor" ]
+  # The RPM: fetched into the SRPM, used by the offline build.
+  grep -q "^omarchy_fedora_vendor_go_cores " fedora/rpm/omarchy-fedora/make-srpm.sh
+  grep -q "OMARCHY_GO_VENDOR=\"\$PWD/go-vendor\" bash fedora/scripts/build-tree.sh" fedora/rpm/omarchy-fedora/omarchy-fedora.spec
 '
 t "every core a command wraps has its source in upstream/cmd" bash -c '
   for tree in upstream upstream-stable; do

@@ -78,7 +78,8 @@ install -m 0755 "$stage/pkg"/* "$tree/bin/"
 # wrapper without its program fails the build.
 # shellcheck source=lib/go-cores.sh
 . "$REPO/fedora/scripts/lib/go-cores.sh"
-omarchy_fedora_build_go_cores "$upstream" "$tree/bin"
+# OMARCHY_GO_VENDOR: the modules make-srpm.sh fetched for them.
+omarchy_fedora_build_go_cores "$upstream" "$tree/bin" "${OMARCHY_GO_VENDOR:-}"
 missing="$(omarchy_fedora_missing_go_cores "$tree/bin")"
 [ -z "$missing" ] || { echo "build-tree.sh: commands run programs the tree lacks: $missing" >&2; exit 1; }
 
