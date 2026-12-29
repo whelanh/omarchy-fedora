@@ -14,7 +14,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-speedtest
-Version:        0.2.4
+Version:        0.2.5
 Release:        1%{?dist}
 Summary:        Omarchy's network speed test client
 
@@ -59,6 +59,9 @@ install -Dm755 omarchy-speedtest %{buildroot}%{_prefix}/lib/omarchy/speedtest
 %{_prefix}/lib/omarchy/speedtest
 
 %changelog
+* Tue Dec 29 2026 whelanh <brickhousedevelopers@gmail.com> - 0.2.5-1
+- Automatic update to upstream v0.2.5
+
 * Thu Dec 10 2026 whelanh <brickhousedevelopers@gmail.com> - 0.2.4-1
 - Initial Fedora package, built from the v0.2.4 release tag (upstream's
   omarchy package depends on it)

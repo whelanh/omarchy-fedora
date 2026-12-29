@@ -37,7 +37,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [glibc]
     status: verified
-    version: 1.6.4
+    version: 1.6.5
     omarchy_pkg: antigravity-cli
     note: Google Antigravity CLI. Upstream moved the coding agents from mise to packages (1795441383); the installed binary is agy, not antigravity, which the desktop app owns. Installed on demand from Install > AI > CLI and by that migration for a user who had agy through mise. Version follows Omarchy's PKGBUILD.
   claude-code:
@@ -238,7 +238,7 @@ packages:
     license: BSD-3-Clause AND MIT
     deps: [hyprland, hyprlang, hyprutils]
     status: verified
-    version: 0.7.7
+    version: 0.7.8
     rebuild_on:
       - copr: nett00n/hyprland
         package: hyprland
@@ -272,7 +272,7 @@ packages:
     license: MIT
     deps: [glibc, ripgrep]
     status: verified
-    version: 2.6.7
+    version: 2.7.0
     omarchy_pkg: opencode
     note: opencode CLI only (Arch's split opencode-desktop is not packaged). Upstream moved the coding agents from mise to packages (1795441383). Strip disabled (appended JavaScript). Installed on demand from Install > AI > CLI and by that migration for a user who had opencode through mise. Version follows Omarchy's PKGBUILD.
   voxtype-bin:
@@ -510,7 +510,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 0.2.4
+    version: 0.2.5
     note: The network speed test client omarchy-network-speedtest runs. Not in omarchy-base.packages, but upstream's omarchy package depends on it, so it is installed by default here (found by fedora/scripts/check-upstream-deps.sh). Fedora 44's Go 1.26 builds it with GOEXPERIMENT=jsonv2 and the go directive lowered; built and tested offline in fedora:44 and fedora:45.
   omarchy-splashd:
     repo: https://github.com/omacom/omarchy-splashd

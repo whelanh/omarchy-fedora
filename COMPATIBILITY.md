@@ -223,7 +223,7 @@ open as `file://` web apps.
 | omarchy-boot-secure | v1.1.10 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
 | omarchy-folio | v0.8.7 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
-| omarchy-hyprland-titlebars | v0.7.7 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
+| omarchy-hyprland-titlebars | v0.7.8 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
 | omarchy-local-ai | v0.33.0 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.4.0 | native Wayland screensaver (ttfx branding) |
 | omarchy-splashd | v0.1.2 | C/DRM+FreeType boot splash and LUKS unlock daemon (packaged; dracut wiring pending) |
@@ -237,7 +237,7 @@ open as `file://` web apps.
 | omacut | v0.8.4 | Qt6/CMake + ffmpeg |
 | omaview | v0.1.2 | Qt6/CMake picture viewer + media player (replaces imv/mpv) |
 | omawrite | v0.7.9 | Qt6/CMake |
-| omarchy-speedtest | v0.2.4 | Go network speed test client at /usr/lib/omarchy/speedtest |
+| omarchy-speedtest | v0.2.5 | Go network speed test client at /usr/lib/omarchy/speedtest |
 | omarchy-themes-backgrounds | v2026.12.28 | noarch theme background stills (built from the release tag) |
 | omarchy-themes-intros | v2026.12.25 | noarch theme intro videos (built from the release tag) |
 | omarchy-themes-loops | v2026.12.27 | noarch theme live background loops |
