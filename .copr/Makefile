@@ -9,12 +9,12 @@
 # only (fedora/rpm/omarchy-fedora/make-srpm.sh).
 
 CHANNEL := $(if $(filter omarchy-fedora.spec,$(notdir $(spec))),stable,edge)
-TOOLS := git python3 rpmbuild
+TOOLS := git python3 rpmbuild go
 
 .PHONY: srpm
 srpm:
 	@for t in $(TOOLS); do command -v $$t >/dev/null || missing=1; done; \
 	  python3 -c 'import yaml' 2>/dev/null || missing=1; \
-	  [ -z "$$missing" ] || dnf install -y --setopt=install_weak_deps=False git-core python3 python3-pyyaml rpm-build >/dev/null
+	  [ -z "$$missing" ] || dnf install -y --setopt=install_weak_deps=False git-core python3 python3-pyyaml rpm-build golang >/dev/null
 	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*' \
 	  bash "$(dir $(lastword $(MAKEFILE_LIST)))../fedora/rpm/omarchy-fedora/make-srpm.sh" "$(CHANNEL)" "$(outdir)"

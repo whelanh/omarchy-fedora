@@ -41,6 +41,8 @@ Summary:        Omarchy for Fedora: the Omarchy tree and its Fedora layer (%{cha
 License:        MIT
 URL:            https://github.com/whelanh/omarchy-fedora
 Source0:        omarchy-fedora-src.tar.gz
+# The Go modules upstream/cmd needs (make-srpm.sh), since the build is offline.
+Source1:        omarchy-fedora-go-vendor.tar.gz
 # Not noarch: upstream/cmd holds Go programs (omarchy-theme-core).
 ExclusiveArch:  x86_64
 
@@ -75,12 +77,15 @@ pacman replaced by dnf ones), the omarchy commands on PATH, and the Fedora layer
 in /usr/share/omarchy-fedora that omarchy update and omarchy-fedora-setup run.
 
 %prep
-%setup -q -n omarchy-fedora-src
+%setup -q -n omarchy-fedora-src -a 1
+# The licenses of the modules compiled into the programs.
+mkdir go-licenses
+(cd go-vendor && find . -name 'LICENSE*' -exec cp --parents -t ../go-licenses {} +)
 
 %build
 
 %install
-bash fedora/scripts/build-tree.sh \
+OMARCHY_GO_VENDOR="$PWD/go-vendor" bash fedora/scripts/build-tree.sh \
   --destdir %{buildroot} \
   --upstream %{upstream_dir} \
   --root %{_datadir}/omarchy-fedora \
@@ -98,7 +103,7 @@ grep -q '^exec bash %{_datadir}/omarchy-fedora/fedora/scripts/install.sh ' %{bui
 bash -n %{buildroot}%{_datadir}/omarchy-fedora/fedora/scripts/install.sh
 
 %files
-%license LICENSE
+%license LICENSE go-licenses
 %{_datadir}/omarchy/
 %{_datadir}/omarchy-fedora/
 %{_bindir}/omarchy
