@@ -158,6 +158,9 @@ repositories:
       - omacut
       - omapresent
       - omarchy-boot-secure
+      - omarchy-dictation
+      - omarchy-dictation-models
+      - omarchy-dictation-npu
       - omarchy-emacs
       - omarchy-folio
       - omarchy-hyprland-titlebars

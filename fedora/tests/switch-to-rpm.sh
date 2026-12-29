@@ -82,7 +82,8 @@ mkroot; rc=0; run AVAILABLE=1 || { rc=$?; cat "$d/out"; }
 [ -L "$d/root/usr/bin/omarchy-other-tool" ] || fail "switch: removed a link outside the tree"
 grep -q "Removed 3 file(s)" "$d/out" || { cat "$d/out"; fail "switch: wrong count"; }
 a=$(ls "$d"/root/var/lib/omarchy-fedora/switch-to-rpm/removed-*.tar.gz)
-tar -tzf "$a" 2>/dev/null | grep -q 'manual/old/page.md' || fail "switch: archive lacks a removed file"
+# Not grep -q: it stops at the match, and under pipefail tar's SIGPIPE fails this.
+tar -tzf "$a" 2>/dev/null | grep 'manual/old/page.md' >/dev/null || fail "switch: archive lacks a removed file"
 
 # Run again (or on an RPM install): nothing to do.
 rc=0; run || rc=$?
