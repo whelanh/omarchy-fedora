@@ -310,7 +310,7 @@ install_repos() {
     || die "failed to enable gpu-screen-recorder COPR"
   # First-party Omarchy packages (aether, cliamp, disktree-bin, fantasi, flowtunes, gliff,
   # herdr, hype, hyprland-preview-share-picker, monologue, omacalc, omacut,
-  # omapresent, omaview, omarchy-folio, omarchy-hyprland-titlebars,
+  # omapresent, omaview, omarchy-dictation, omarchy-folio, omarchy-hyprland-titlebars,
   # omarchy-local-ai, omarchy-screensaver, omarchy-splashd, omarchy-themes-intros,
   # omarchy-themes-loops, omawrite, omasnap, owe, owe-lockfeed, plain,
   # playwright-cli, qtengine, signed, ssh-tpm-agent, superwhisper-bin, try,
@@ -767,10 +767,11 @@ install_omarchy_go_cores() {
   command -v go >/dev/null || as_root dnf install -y --setopt=install_weak_deps=False golang \
     || warn "could not install golang"
   stage="$(mktemp -d)"
-  if omarchy_fedora_build_go_cores "$UPSTREAM" "$stage"; then
-    as_root install -o root -g root -m 0755 "$stage"/* "$dest/bin/"
+  if omarchy_fedora_vendor_go_cores "$UPSTREAM" "$stage/vendor" &&
+     omarchy_fedora_build_go_cores "$UPSTREAM" "$stage/bin" "$stage/vendor"; then
+    as_root install -o root -g root -m 0755 "$stage"/bin/* "$dest/bin/"
   else
-    warn "could not build upstream/cmd; the theme commands will not work until the omarchy-fedora RPM is installed"
+    warn "could not build upstream/cmd; the theme and agent commands will not work until the omarchy-fedora RPM is installed"
   fi
   rm -rf "$stage"
 }
@@ -811,10 +812,10 @@ install_omarchy_tree() {
   fi
   install_omarchy_go_cores "$dest"
   log "Omarchy tree installed to $dest"
-  log "NOTE: the 41 first-party packages (aether, cliamp, disktree-bin," \
+  log "NOTE: the 42 first-party packages (aether, cliamp, disktree-bin," \
        "fantasi, flowtunes, gliff, herdr, hype, hyprland-preview-share-picker," \
        "maplemono-nf-cn-basic, monologue, omacalc, omacut, omapresent, omaview," \
-       "omarchy-boot-secure, omarchy-folio," \
+       "omarchy-boot-secure, omarchy-dictation, omarchy-folio," \
        "omarchy-hyprland-titlebars, omarchy-local-ai, omarchy-screensaver, omarchy-speedtest," \
        "omarchy-splashd," \
        "omarchy-themes-backgrounds, omarchy-themes-intros, omarchy-themes-loops, omarchy-tiny-background," \

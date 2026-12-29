@@ -117,10 +117,11 @@ definition, as Google ships no `.repo`), swap `chromium` for
 only for machines without Chrome.
 
 ### First-party Omarchy binaries (FIRST_PARTY, COPR `whelanh/omarchy`)
-48 Omarchy packages (`aether`, `antigravity-cli`, `claude-code`, `cliamp`, `disktree-bin`, `fantasi`,
+51 Omarchy packages (`aether`, `antigravity-cli`, `claude-code`, `cliamp`, `disktree-bin`, `fantasi`,
 `flowtunes`, `gliff`, `herdr`, `hype`, `hyprland-preview-share-picker`,
 `maplemono-nf-cn-basic`, `monologue`, `omacalc`, `omacut`, `omapresent`,
-`omaview`, `omarchy-boot-secure`, `omarchy-emacs`,
+`omaview`, `omarchy-boot-secure`, `omarchy-dictation`,
+`omarchy-dictation-models`, `omarchy-dictation-npu`, `omarchy-emacs`,
 `omarchy-folio`, `omarchy-hyprland-titlebars`, `omarchy-local-ai`,
 `omarchy-screensaver`, `omarchy-speedtest`, `omarchy-splashd`, `omarchy-themes-backgrounds`, `omarchy-themes-intros`,
 `omarchy-themes-loops`,
@@ -131,8 +132,8 @@ only for machines without Chrome.
 `voxtype-bin`) are
 source-built or repacked as Fedora RPMs. Specs live in `fedora/rpm/` (one SPEC
 per package) with a `manifest.yaml` (repo, build system, license, status) and
-publish tooling in `fedora/rpm/copr/`. 41 of them are installed by the default
-first-party set; `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are
+publish tooling in `fedora/rpm/copr/`. 42 of them are installed by the default
+first-party set (which pulls in `omarchy-dictation-models`); `omarchy-dictation-npu`, `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are
 published for on-demand install from Omarchy's Install menu. Five former
 packages are now **retired**: `elsewhen` (`status: retired`; upstream moved it
 in-tree as `omarchy.elsewhen`), `openai-codex-bin` (upstream installs the Codex
@@ -222,8 +223,11 @@ open as `file://` web apps.
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-boot-secure | v1.1.10 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
 | omarchy-folio | v0.8.7 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
+| omarchy-dictation | v1.3.2 | Local dictation (C, bundled transcribe.cpp) |
+| omarchy-dictation-models | v1.2.0 | Its speech and cleanup models, 480 MB |
+| omarchy-dictation-npu | v1.2.0 | Runs its speech model on an Intel NPU (Fedora 45+); opt-in |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
-| omarchy-hyprland-titlebars | v0.7.7 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
+| omarchy-hyprland-titlebars | v0.7.8 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
 | omarchy-local-ai | v0.33.0 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.4.0 | native Wayland screensaver (ttfx branding) |
 | omarchy-splashd | v0.1.2 | C/DRM+FreeType boot splash and LUKS unlock daemon (packaged; dracut wiring pending) |
@@ -237,7 +241,7 @@ open as `file://` web apps.
 | omacut | v0.8.4 | Qt6/CMake + ffmpeg |
 | omaview | v0.1.2 | Qt6/CMake picture viewer + media player (replaces imv/mpv) |
 | omawrite | v0.7.9 | Qt6/CMake |
-| omarchy-speedtest | v0.2.4 | Go network speed test client at /usr/lib/omarchy/speedtest |
+| omarchy-speedtest | v0.2.5 | Go network speed test client at /usr/lib/omarchy/speedtest |
 | omarchy-themes-backgrounds | v2026.12.28 | noarch theme background stills (built from the release tag) |
 | omarchy-themes-intros | v2026.12.25 | noarch theme intro videos (built from the release tag) |
 | omarchy-themes-loops | v2026.12.27 | noarch theme live background loops |

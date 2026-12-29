@@ -3,7 +3,10 @@
 # the compiler: the real build runs in fedora-build.yml's payload job and COPR.
 case "$1" in
   env) echo "go1.${STUB_GO_MINOR:-26}.0-X:nodwarf5" ;;
+  mod) mkdir -p vendor; echo "# example.org/m v1.0.0" > vendor/modules.txt ;;
   build)
+    # STUB_GO_MODULES=1: offline, as Go does, refuse modules that are not vendored.
+    if [ -n "${STUB_GO_MODULES:-}" ] && grep -q '^require' go.mod && [ ! -f vendor/modules.txt ]; then exit 1; fi
     while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
     { echo '#!/bin/bash'; echo "# $(grep '^go ' go.mod)"; } > "$out"; chmod +x "$out" ;;
 esac
