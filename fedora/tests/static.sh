@@ -1452,6 +1452,22 @@ for line in ('BuildRequires:  pixman-devel',
     assert line in spec, 'missing ' + line
 assert '%{url}/archive/refs/tags/v%{version}.tar.gz' in spec, 'must follow the upstream release tag'
 "
+t "omarchy-dictation: default, private libraries, models versioned apart" bash -c '
+  set -e
+  python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-dictation
+  ! python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-dictation-npu
+  s=fedora/rpm/omarchy-dictation/omarchy-dictation.spec
+  grep -q "^Requires: *omarchy-dictation-models$" $s
+  grep -q "DGGML_NATIVE=OFF" $s && grep -q "make CFLAGS=\"%{optflags}\"" $s
+  grep -q "__provides_exclude_from ^%{privlib}/" $s
+  # A bare repository URL would bump 480 MB of unchanged models on every release.
+  python3 - <<PY
+import yaml
+m = yaml.safe_load(open("fedora/rpm/manifest.yaml"))["packages"]
+for n in ("omarchy-dictation-models", "omarchy-dictation-npu"):
+    assert m[n]["omarchy_pkg"] == n and m[n]["repo"].endswith("/releases"), m[n]
+PY
+'
 t "omarchy-tiny-status builds one Wayland client with make" python3 -c "
 spec = open('fedora/rpm/omarchy-tiny-status/omarchy-tiny-status.spec').read()
 for line in ('BuildRequires:  pixman-devel',

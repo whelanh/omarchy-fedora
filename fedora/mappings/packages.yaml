@@ -185,6 +185,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/omarchy-tiny-launcher/omarchy-tiny-launcher.spec
     note: Tiny's Wayland launcher on Super+Space (desktop entries plus omarchy command completion); single C file built with make against Wayland, pixman, FreeType and xkbcommon. Added to omarchy-base.packages in 39809aa71.
+  omarchy-dictation:
+    package: omarchy-dictation
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-dictation/omarchy-dictation.spec
+    note: Omarchy's local dictation; requires omarchy-dictation-models (480 MB). Upstream lists it in omarchy-base.packages, so it is in the default first-party set. omarchy-dictation-npu is published too, installed on demand.
   omarchy-tiny-status:
     package: omarchy-tiny-status
     source: copr

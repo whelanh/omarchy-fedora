@@ -475,7 +475,9 @@ for name, p in sorted(d["packages"].items()):
         continue
     repo = p.get("repo", "")
     ver = str(p.get("version", ""))
-    m = re.match(r"https://github\.com/([^/]+)/([^/]+)", repo)
+    # The same pattern as auto-update.sh: only a bare repository URL is followed
+    # through GitHub releases (omarchy-dictation-models is not).
+    m = re.match(r"https://github\.com/([^/]+)/([^/]+?)(?:\.git)?/?$", repo)
     try:
         if m:
             latest = latest_github(m.group(1), m.group(2))
