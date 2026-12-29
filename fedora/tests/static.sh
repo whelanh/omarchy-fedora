@@ -734,7 +734,7 @@ echo "== RPM payload tree (fedora/scripts/build-tree.sh) =="
 t "build-tree assembles the RPM payload with the package paths, not the build directory" bash -c '
   set -e
   d=$(mktemp -d); trap "rm -rf $d" EXIT
-  bash fedora/scripts/build-tree.sh --destdir "$d" --version 4.6.1-test >/dev/null
+  PATH="$PWD/fedora/tests/stubs:$PATH" bash fedora/scripts/build-tree.sh --destdir "$d" --version 4.6.1-test >/dev/null
   t=$d/usr/share/omarchy; r=$d/usr/share/omarchy-fedora
   # The overlay and shims are applied, pointing at the installed layer.
   grep -q "/usr/share/omarchy-fedora/fedora/scripts/update-system-pkgs.sh" "$t/bin/omarchy-update-system-pkgs"
@@ -807,7 +807,7 @@ t "build-tree builds the overlay from the --upstream tree it packages" bash -c '
   d=$(mktemp -d); trap "rm -rf $d" EXIT
   mkdir -p "$d/up/bin" "$d/up/migrations"
   { cat upstream/bin/omarchy-update; echo "# selected-tree-marker"; } > "$d/up/bin/omarchy-update"
-  bash fedora/scripts/build-tree.sh --destdir "$d/root" --upstream "$d/up" >/dev/null
+  PATH="$PWD/fedora/tests/stubs:$PATH" bash fedora/scripts/build-tree.sh --destdir "$d/root" --upstream "$d/up" >/dev/null
   grep -q "selected-tree-marker" "$d/root/usr/share/omarchy/bin/omarchy-update"
   grep -q "generated from upstream bin/omarchy-update" "$d/root/usr/share/omarchy/bin/omarchy-update"
   [ ! -e "$d/root/usr/share/omarchy/bin/omarchy-update-system-pkgs" ]
@@ -822,10 +822,33 @@ t "upstream-stable/ is a subtree at the release tag it records" bash -c '
     git log -1 --format=%B --grep="git-subtree-dir: upstream-stable\$" | grep -qE "^git-subtree-split: [0-9a-f]{40}$"
   fi
 '
+t "build-tree compiles upstream/cmd, lowering a go line newer than the installed Go" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  . fedora/scripts/lib/go-cores.sh
+  export PATH="$PWD/fedora/tests/stubs:$PATH"
+  mkdir -p "$d/up/cmd/omarchy-x" "$d/bin"
+  printf "module omarchy-x\n\ngo 1.27\n" > "$d/up/cmd/omarchy-x/go.mod"
+  printf "#!/bin/bash\nexec omarchy-x-core set \"\$@\"\n" > "$d/bin/omarchy-x-set"
+  [ "$(omarchy_fedora_missing_go_cores "$d/bin")" = omarchy-x-core ]
+  STUB_GO_MINOR=26 omarchy_fedora_build_go_cores "$d/up" "$d/bin"
+  grep -qx "# go 1.26" "$d/bin/omarchy-x-core"
+  [ -z "$(omarchy_fedora_missing_go_cores "$d/bin")" ]
+  STUB_GO_MINOR=28 omarchy_fedora_build_go_cores "$d/up" "$d/bin"
+  grep -qx "# go 1.27" "$d/bin/omarchy-x-core"
+  grep -qx "go 1.27" "$d/up/cmd/omarchy-x/go.mod"
+'
+t "every core a command wraps has its source in upstream/cmd" bash -c '
+  for tree in upstream upstream-stable; do
+    for core in $(grep -hoE "^exec omarchy-[a-z0-9-]+-core\b" "$tree"/bin/omarchy-* | sed "s/^exec //" | sort -u); do
+      [ -f "$tree/cmd/${core%-core}/go.mod" ] || { echo "$tree: $core"; exit 1; }
+    done
+  done
+'
 t "build-tree packages upstream-stable/ with the Fedora layer" bash -c '
   set -e
   d=$(mktemp -d); trap "rm -rf $d" EXIT
-  bash fedora/scripts/build-tree.sh --destdir "$d" --upstream upstream-stable --version v4.6.1-test >/dev/null
+  PATH="$PWD/fedora/tests/stubs:$PATH" bash fedora/scripts/build-tree.sh --destdir "$d" --upstream upstream-stable --version v4.6.1-test >/dev/null
   t=$d/usr/share/omarchy
   cmp -s upstream-stable/bin/omarchy-menu "$t/bin/omarchy-menu"
   grep -q "/usr/share/omarchy-fedora/fedora/scripts/update-system-pkgs.sh" "$t/bin/omarchy-update-system-pkgs"
@@ -855,7 +878,7 @@ t "upstream-stable migrations all get a decision" bash -c '
 t "omarchy-fedora-setup runs the packaged install.sh, which skips what the RPM owns" bash -c '
   set -e
   d=$(mktemp -d); trap "rm -rf $d" EXIT
-  bash fedora/scripts/build-tree.sh --destdir "$d/root" --root "$d/layer" >/dev/null
+  PATH="$PWD/fedora/tests/stubs:$PATH" bash fedora/scripts/build-tree.sh --destdir "$d/root" --root "$d/layer" >/dev/null
   L="$d/root$d/layer"
   [ -f "$L/packaged" ] && [ -x "$d/root/usr/bin/omarchy-fedora-setup" ]
   grep -q "^exec bash $d/layer/fedora/scripts/install.sh \"\$@\"$" "$d/root/usr/bin/omarchy-fedora-setup"

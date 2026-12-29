@@ -1,0 +1,9 @@
+#!/bin/bash
+# Stands in for Go in the static tests, which check what is packaged and not
+# the compiler: the real build runs in fedora-build.yml's payload job and COPR.
+case "$1" in
+  env) echo "go1.${STUB_GO_MINOR:-26}.0-X:nodwarf5" ;;
+  build)
+    while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
+    { echo '#!/bin/bash'; echo "# $(grep '^go ' go.mod)"; } > "$out"; chmod +x "$out" ;;
+esac

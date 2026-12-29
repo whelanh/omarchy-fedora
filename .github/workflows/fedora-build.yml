@@ -133,7 +133,7 @@ jobs:
       image: fedora:latest
     steps:
       - name: Install build tools
-        run: dnf -y --setopt=retries=5 --setopt=timeout=60 install git-core make python3 python3-pyyaml rpm-build
+        run: dnf -y --setopt=retries=5 --setopt=timeout=60 install git-core make python3 python3-pyyaml rpm-build golang
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -145,9 +145,9 @@ jobs:
         run: rpmbuild --rebuild --define "_topdir $PWD/rpmbuild" out/*.src.rpm
       - name: Show what it provides
         run: |
-          rpm -qp --provides --requires --conflicts rpmbuild/RPMS/noarch/*.rpm
-          rpm -qp --recommends rpmbuild/RPMS/noarch/*.rpm | wc -l
-          test "$(rpm -qp --qf '%{NAME}' rpmbuild/RPMS/noarch/*.rpm)" = "${{ matrix.package }}"
+          rpm -qp --provides --requires --conflicts rpmbuild/RPMS/*/*.rpm
+          rpm -qp --recommends rpmbuild/RPMS/*/*.rpm | wc -l
+          test "$(rpm -qp --qf '%{NAME}' rpmbuild/RPMS/*/*.rpm)" = "${{ matrix.package }}"
 
   rpm-build:
     # Builds each 'verified' first-party RPM in its own Fedora Rawhide container
