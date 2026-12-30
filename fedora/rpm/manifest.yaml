@@ -556,13 +556,13 @@ packages:
   omarchy-dictation:
     repo: https://github.com/omacom/omarchy-dictation
     language: c
-    build: cmake + make (transcribe.cpp 0.6.0 with upstream's patch, kept private in /usr/lib/omarchy-dictation)
+    build: cmake + make (transcribe.cpp 0.6.0 with upstream's patch, kept private in /usr/lib/omarchy-speech)
     binary: dictate
     license: MIT
     deps: [omarchy-dictation-models, pcre2, pipewire-utils]
     status: verified
-    version: 1.3.2
-    note: Omarchy's local dictation backend, no account or network use. In omarchy-base.packages since 29 December 2026 (installed by default). When Omarchy's PKGBUILD moves _transcribe, move transcribe_version in the spec with it. Container-built and tried with synthetic speech.
+    version: 1.4.1
+    note: Omarchy's local dictation backend, no account or network use. In omarchy-base.packages since 29 December 2026 (installed by default). Its subpackage omarchy-speech is the speech recognition Omi uses too. When Omarchy's PKGBUILD moves _transcribe, move transcribe_version in the spec with it. Container-built and tried with synthetic speech.
   omarchy-dictation-models:
     # Not the bare repository: every release carries the models, unchanged for
     # most of them, and the updater would have each user download 480 MB again.
@@ -571,12 +571,12 @@ packages:
     language: null
     build: noarch-data (release files; no compile step)
     binary: null
-    license: Apache-2.0
+    license: Apache-2.0 AND MIT
     deps: []
     status: verified
     version: 1.2.0
     omarchy_pkg: omarchy-dictation-models
-    note: The speech and cleanup models omarchy-dictation requires (480 MB).
+    note: The speech and cleanup models omarchy-dictation requires (480 MB); the speech model, with silero-vad, is the subpackage omarchy-speech-models.
   omarchy-dictation-npu:
     # Followed like the models, and for the same reason (360 MB).
     repo: https://github.com/omacom/omarchy-dictation/releases
@@ -589,6 +589,20 @@ packages:
     version: 1.2.0
     omarchy_pkg: omarchy-dictation-npu
     note: Runs the speech model on an Intel NPU. Installed on demand, by omarchy-install-dictation-dictate on Panther Lake. Fedora 44's OpenVINO has no NPU plugin, so there it installs but the processor keeps doing the work. Not tried on an NPU.
+  omarchy-voice:
+    # omarchy_pkg follows Omarchy's PKGBUILD, not the library's releases: the
+    # model and the library Omi calls have to go together. On a bump, compare
+    # the model and voice revisions in the spec with the PKGBUILD's.
+    repo: https://github.com/gradium-ai/xn-ptts/releases
+    language: rust
+    build: cargo (vendored crates), once for x86-64 and once for x86-64-v3 + the model files
+    binary: null
+    license: Apache-2.0
+    deps: [omarchy-speech]
+    status: verified
+    version: 0.10.2
+    omarchy_pkg: omarchy-voice
+    note: The voice Omi speaks English with (libptts.so, a 31M-parameter model and two voices). In omarchy-base.packages since 30 December 2026 (installed by default). Container-built, and heard back correctly by omarchy-speech.
   omarchy-tiny-background:
     repo: https://github.com/omacom/omarchy-tiny-background
     language: c

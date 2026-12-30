@@ -70,7 +70,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | omawrite | omacom/omawrite | Qt6 / CMake | MIT | verified |
 | omapresent | jethrojones/omapresent | Qt6 / qmake6 + QtWebEngine | MIT AND LicenseRef-Omarchy | verified |
 | omarchy-dictation | omacom/omarchy-dictation | cmake + make (C, bundled transcribe.cpp) | MIT | verified |
-| omarchy-dictation-models | omacom/omarchy-dictation | noarch model files | Apache-2.0 | verified |
+| omarchy-dictation-models | omacom/omarchy-dictation | noarch model files | Apache-2.0 AND MIT | verified |
 | omarchy-dictation-npu | omacom/omarchy-dictation | make (C, OpenVINO) + model file | MIT AND Apache-2.0 | verified |
 | omarchy-emacs | scottjones/omarchy-emacs | noarch-repack | MIT | verified |
 | omarchy-hyprland-titlebars | omacom/omarchy-hyprland-titlebars | cmake (Hyprland plugin) | BSD-3-Clause AND MIT | verified |
@@ -80,6 +80,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | omarchy-tiny-background | omacom/omarchy-tiny-background | make (C, Wayland) | MIT | verified |
 | omarchy-tiny-launcher | omacom/omarchy-tiny-launcher | make (C, Wayland) | MIT | verified |
 | omarchy-tiny-status | omacom/omarchy-tiny-status | make (C, Wayland) | MIT | verified |
+| omarchy-voice | gradium-ai/xn-ptts | cargo (vendored) + model files | Apache-2.0 | verified |
 | omasnap | tobi/omasnap | cmake (Qt6, source) | MIT | verified |
 | omaview | omacom/omaview | Qt6 / CMake | MIT | verified |
 | openai-codex | openai/codex | repack-release (standalone musl package) | Apache-2.0 | verified |

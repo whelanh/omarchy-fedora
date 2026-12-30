@@ -1479,6 +1479,10 @@ t "omarchy-dictation: default, private libraries, models versioned apart" bash -
   ! python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-dictation-npu
   s=fedora/rpm/omarchy-dictation/omarchy-dictation.spec
   grep -q "^Requires: *omarchy-dictation-models$" $s
+  # Omi loads the library and its models from these paths (hearing.py).
+  grep -q "^%package -n omarchy-speech$" $s
+  grep -q "^%global privlib %{_prefix}/lib/omarchy-speech$" $s
+  grep -q "omarchy-speech/silero-vad.gguf" fedora/rpm/omarchy-dictation-models/omarchy-dictation-models.spec
   grep -q "DGGML_NATIVE=OFF" $s && grep -q "make CFLAGS=\"%{optflags}\"" $s
   grep -q "__provides_exclude_from ^%{privlib}/" $s
   # A bare repository URL would bump 480 MB of unchanged models on every release.
@@ -1488,6 +1492,18 @@ m = yaml.safe_load(open("fedora/rpm/manifest.yaml"))["packages"]
 for n in ("omarchy-dictation-models", "omarchy-dictation-npu"):
     assert m[n]["omarchy_pkg"] == n and m[n]["repo"].endswith("/releases"), m[n]
 PY
+'
+t "omarchy-voice: default, for any x86_64 processor, follows the PKGBUILD" bash -c '
+  set -e
+  python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-voice
+  s=fedora/rpm/omarchy-voice/omarchy-voice.spec
+  grep -q "^Requires: *omarchy-speech$" $s
+  grep -q "^rm .cargo/config.toml$" $s && grep -q "for cpu in x86-64 x86-64-v3; do" $s
+  grep -q "glibc-hwcaps/x86-64-v3/libptts.so" $s
+  python3 -c "
+import yaml
+m = yaml.safe_load(open(\"fedora/rpm/manifest.yaml\"))[\"packages\"][\"omarchy-voice\"]
+assert m[\"omarchy_pkg\"] == \"omarchy-voice\" and m[\"repo\"].endswith(\"/releases\"), m"
 '
 t "omarchy-tiny-status builds one Wayland client with make" python3 -c "
 spec = open('fedora/rpm/omarchy-tiny-status/omarchy-tiny-status.spec').read()
