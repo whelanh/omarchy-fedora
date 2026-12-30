@@ -1452,12 +1452,37 @@ for line in ('BuildRequires:  pixman-devel',
     assert line in spec, 'missing ' + line
 assert '%{url}/archive/refs/tags/v%{version}.tar.gz' in spec, 'must follow the upstream release tag'
 "
+t "submit-builds.sh takes each SRPM once when one name starts with another" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  mkdir -p "$d/rpm/copr" "$d/bin" "$d/home"
+  cp fedora/rpm/copr/submit-builds.sh "$d/rpm/copr/"; cp fedora/rpm/vendor-rust.sh "$d/rpm/"
+  # The directory and the RPM name can differ, as for tobi-try (try).
+  for p in foo-models:foo-models foo:foo dir-bar:bar; do
+    mkdir "$d/rpm/${p%%:*}"
+    printf "Name: %s\nVersion: 1.2\n" "${p#*:}" > "$d/rpm/${p%%:*}/${p%%:*}.spec"
+  done
+  # Stands in for rpmbuild -bs: writes <topdir>/SRPMS/<name>-1.2-1.src.rpm.
+  cat > "$d/bin/rpmbuild" <<"STUB"
+#!/bin/bash
+top=${2#_topdir }; name=$(sed -n "s/^Name: //p" "${!#}")
+touch "$top/SRPMS/$name-1.2-1.src.rpm"
+STUB
+  chmod +x "$d/bin/rpmbuild"
+  got=$(HOME="$d/home" PATH="$d/bin:$PATH" bash "$d/rpm/copr/submit-builds.sh" --srpms-only foo-models foo dir-bar |
+    sed -n "s/^   .*SRPMS\///p" | tr "\n" " ")
+  [ "$got" = "foo-models-1.2-1.src.rpm foo-1.2-1.src.rpm bar-1.2-1.src.rpm " ] || { echo "$got"; exit 1; }
+'
 t "omarchy-dictation: default, private libraries, models versioned apart" bash -c '
   set -e
   python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-dictation
   ! python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-dictation-npu
   s=fedora/rpm/omarchy-dictation/omarchy-dictation.spec
   grep -q "^Requires: *omarchy-dictation-models$" $s
+  # Omi loads the library and its models from these paths (hearing.py).
+  grep -q "^%package -n omarchy-speech$" $s
+  grep -q "^%global privlib %{_prefix}/lib/omarchy-speech$" $s
+  grep -q "omarchy-speech/silero-vad.gguf" fedora/rpm/omarchy-dictation-models/omarchy-dictation-models.spec
   grep -q "DGGML_NATIVE=OFF" $s && grep -q "make CFLAGS=\"%{optflags}\"" $s
   grep -q "__provides_exclude_from ^%{privlib}/" $s
   # A bare repository URL would bump 480 MB of unchanged models on every release.
@@ -1467,6 +1492,18 @@ m = yaml.safe_load(open("fedora/rpm/manifest.yaml"))["packages"]
 for n in ("omarchy-dictation-models", "omarchy-dictation-npu"):
     assert m[n]["omarchy_pkg"] == n and m[n]["repo"].endswith("/releases"), m[n]
 PY
+'
+t "omarchy-voice: default, for any x86_64 processor, follows the PKGBUILD" bash -c '
+  set -e
+  python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-voice
+  s=fedora/rpm/omarchy-voice/omarchy-voice.spec
+  grep -q "^Requires: *omarchy-speech$" $s
+  grep -q "^rm .cargo/config.toml$" $s && grep -q "for cpu in x86-64 x86-64-v3; do" $s
+  grep -q "glibc-hwcaps/x86-64-v3/libptts.so" $s
+  python3 -c "
+import yaml
+m = yaml.safe_load(open(\"fedora/rpm/manifest.yaml\"))[\"packages\"][\"omarchy-voice\"]
+assert m[\"omarchy_pkg\"] == \"omarchy-voice\" and m[\"repo\"].endswith(\"/releases\"), m"
 '
 t "omarchy-tiny-status builds one Wayland client with make" python3 -c "
 spec = open('fedora/rpm/omarchy-tiny-status/omarchy-tiny-status.spec').read()

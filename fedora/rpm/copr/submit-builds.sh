@@ -120,7 +120,9 @@ PY
   generate_rust_vendor "$spec" "$TOP/SOURCES" "/tmp/omarchy-vendor-$pkg"
   rpm_name="$(spec_name "$spec")"
   rpmbuild --define "_topdir $TOP" -bs "$spec" || { echo "SRPM build failed: $pkg" >&2; exit 1; }
-  SRPMS+=("$TOP/SRPMS/${rpm_name}"*)
+  # Name, then version: a bare "$rpm_name"* also takes omarchy-dictation-models
+  # for omarchy-dictation, and submits it twice.
+  SRPMS+=("$TOP/SRPMS/${rpm_name}"-[0-9]*.src.rpm)
 done
 
 [ -n "${SRPMS[*]}" ] || { echo "no SRPMs produced" >&2; exit 1; }

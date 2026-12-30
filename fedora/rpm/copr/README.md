@@ -1,6 +1,6 @@
 # whelanh/omarchy COPR publishing
 
-This directory holds the tooling that publishes the 51 first-party Omarchy
+This directory holds the tooling that publishes the 52 first-party Omarchy
 RPMs (specs in `fedora/rpm/<pkg>/`) to the **`whelanh/omarchy`** COPR, so a
 stock Fedora install gets them with a plain `dnf install` — no local builds.
 
@@ -13,7 +13,7 @@ secret (the whole `~/.config/copr` file); when COPR rejects the token, renew
 it at https://copr.fedorainfracloud.org/api/ and run
 `gh secret set COPR_API_TOKEN -R whelanh/omarchy-fedora < ~/.config/copr`.
 
-## The 51 packages
+## The 52 packages
 
 aether, antigravity-cli, claude-code, cliamp, disktree-bin, fantasi, flowtunes, gliff, herdr, hype,
 hyprland-preview-share-picker, maplemono-nf-cn-basic, monologue, omacalc,
@@ -25,7 +25,7 @@ omarchy-screensaver, omarchy-speedtest, omarchy-splashd,
 omarchy-themes-backgrounds,
 omarchy-themes-intros, omarchy-themes-loops,
 omarchy-tiny-background, omarchy-tiny-launcher, omarchy-tiny-status,
-omawrite,
+omarchy-voice, omawrite,
 omasnap, openai-codex, openai-codex-desktop, opencode, owe,
 owe-lockfeed, omarchy-pi-coding-agent, plain, playwright-cli, qtengine, quickshell, signed, ssh-tpm-agent, superwhisper-bin,
 try (tobi-try), ttfx,
@@ -154,7 +154,7 @@ sudo dnf install aether cliamp disktree-bin fantasi flowtunes gliff herdr hype \
                  omarchy-local-ai omarchy-screensaver omarchy-splashd \
                  omarchy-themes-intros \
                  omarchy-themes-loops omarchy-tiny-background \
-                 omarchy-tiny-launcher omarchy-tiny-status omawrite \
+                 omarchy-tiny-launcher omarchy-tiny-status omarchy-voice omawrite \
                  omasnap owe owe-lockfeed \
                  omarchy-pi-coding-agent plain playwright-cli qtengine quickshell signed \
                  ssh-tpm-agent superwhisper-bin try ttfx
