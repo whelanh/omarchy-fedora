@@ -1452,6 +1452,27 @@ for line in ('BuildRequires:  pixman-devel',
     assert line in spec, 'missing ' + line
 assert '%{url}/archive/refs/tags/v%{version}.tar.gz' in spec, 'must follow the upstream release tag'
 "
+t "submit-builds.sh takes each SRPM once when one name starts with another" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  mkdir -p "$d/rpm/copr" "$d/bin" "$d/home"
+  cp fedora/rpm/copr/submit-builds.sh "$d/rpm/copr/"; cp fedora/rpm/vendor-rust.sh "$d/rpm/"
+  # The directory and the RPM name can differ, as for tobi-try (try).
+  for p in foo-models:foo-models foo:foo dir-bar:bar; do
+    mkdir "$d/rpm/${p%%:*}"
+    printf "Name: %s\nVersion: 1.2\n" "${p#*:}" > "$d/rpm/${p%%:*}/${p%%:*}.spec"
+  done
+  # Stands in for rpmbuild -bs: writes <topdir>/SRPMS/<name>-1.2-1.src.rpm.
+  cat > "$d/bin/rpmbuild" <<"STUB"
+#!/bin/bash
+top=${2#_topdir }; name=$(sed -n "s/^Name: //p" "${!#}")
+touch "$top/SRPMS/$name-1.2-1.src.rpm"
+STUB
+  chmod +x "$d/bin/rpmbuild"
+  got=$(HOME="$d/home" PATH="$d/bin:$PATH" bash "$d/rpm/copr/submit-builds.sh" --srpms-only foo-models foo dir-bar |
+    sed -n "s/^   .*SRPMS\///p" | tr "\n" " ")
+  [ "$got" = "foo-models-1.2-1.src.rpm foo-1.2-1.src.rpm bar-1.2-1.src.rpm " ] || { echo "$got"; exit 1; }
+'
 t "omarchy-dictation: default, private libraries, models versioned apart" bash -c '
   set -e
   python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-dictation
