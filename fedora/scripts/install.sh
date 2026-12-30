@@ -310,7 +310,7 @@ install_repos() {
     || die "failed to enable gpu-screen-recorder COPR"
   # First-party Omarchy packages (aether, cliamp, disktree-bin, fantasi, flowtunes, gliff,
   # herdr, hype, hyprland-preview-share-picker, monologue, omacalc, omacut,
-  # omapresent, omaview, omarchy-dictation, omarchy-folio, omarchy-hyprland-titlebars,
+  # omapresent, omaview, omarchy-dictation, omarchy-folio, omarchy-hyprland-titlebars, omarchy-voice,
   # omarchy-local-ai, omarchy-screensaver, omarchy-splashd, omarchy-themes-intros,
   # omarchy-themes-loops, omawrite, omasnap, owe, owe-lockfeed, plain,
   # playwright-cli, qtengine, signed, ssh-tpm-agent, superwhisper-bin, try,
@@ -812,14 +812,14 @@ install_omarchy_tree() {
   fi
   install_omarchy_go_cores "$dest"
   log "Omarchy tree installed to $dest"
-  log "NOTE: the 42 first-party packages (aether, cliamp, disktree-bin," \
+  log "NOTE: the 43 first-party packages (aether, cliamp, disktree-bin," \
        "fantasi, flowtunes, gliff, herdr, hype, hyprland-preview-share-picker," \
        "maplemono-nf-cn-basic, monologue, omacalc, omacut, omapresent, omaview," \
        "omarchy-boot-secure, omarchy-dictation, omarchy-folio," \
        "omarchy-hyprland-titlebars, omarchy-local-ai, omarchy-screensaver, omarchy-speedtest," \
        "omarchy-splashd," \
        "omarchy-themes-backgrounds, omarchy-themes-intros, omarchy-themes-loops, omarchy-tiny-background," \
-       "omarchy-tiny-launcher, omarchy-tiny-status," \
+       "omarchy-tiny-launcher, omarchy-tiny-status, omarchy-voice," \
        "omawrite, omasnap, owe, owe-lockfeed, omarchy-pi-coding-agent, plain," \
        "playwright-cli, qtengine," \
        "signed," \

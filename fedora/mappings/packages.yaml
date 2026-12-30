@@ -197,6 +197,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/omarchy-tiny-status/omarchy-tiny-status.spec
     note: Tiny's Wayland status bar (logo, workspaces, clock, battery); single C file built with make against Wayland, pixman and FreeType. Added to omarchy-base.packages in b05efe039.
+  omarchy-voice:
+    package: omarchy-voice
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-voice/omarchy-voice.spec
+    note: The voice Omi speaks English with; requires omarchy-speech (from omarchy-dictation's spec), which Omi hears with. Upstream lists it in omarchy-base.packages, so it is in the default first-party set.
   omasnap:
     package: omasnap
     source: copr
