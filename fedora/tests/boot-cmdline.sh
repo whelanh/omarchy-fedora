@@ -25,6 +25,12 @@ check "unset keeps a param another group sets" '[[ $(last) == "--update-kernel=A
 n=$(wc -l < $LOG); $h unset gpu
 check "unset of absent group calls nothing" '[[ $(wc -l < $LOG) == $n ]]'
 check "get of absent group prints nothing" '[[ -z $($h get gpu) ]]'
+$h set psr a=1 b=2; n=$(wc -l < $LOG); $h unset psr --if-exact a=1; rc=$?
+check "unset --if-exact keeps a group that differs" '[[ $rc == 0 && -e $d/limine/psr.conf && $(wc -l < $LOG) == $n ]]'
+$h unset psr --if-exact a=1 b=2
+check "unset --if-exact removes an exact match" '[[ $(last) == "--update-kernel=ALL --remove-args=a=1 b=2" && ! -e $d/limine/psr.conf ]]'
+$h unset psr --if-exact a=1; check "unset --if-exact of absent group is quiet" '[[ $? == 0 ]]'
+$h unset psr --if-exact 2>/dev/null; check "unset --if-exact needs parameters" '[[ $? == 2 ]]'
 echo "root=x rootflags=subvol=/.snapshots/12/snapshot ro" > $d/cmdline
 n=$(wc -l < $LOG); $h set gpu x=1 2>/dev/null; rc=$?
 check "snapshot (cmdline): set refused, nothing written" '[[ $rc == 1 && ! -e $d/limine/gpu.conf && $(wc -l < $LOG) == $n ]]'

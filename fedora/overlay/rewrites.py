@@ -87,6 +87,14 @@ REWRITES = {
             "Problems with the Fedora port belong in its issue tracker, not in "
             "upstream Omarchy's Discord.",
         ),
+        (
+            r"\(rebuild: pacman install\|sync-initcpio: pacman\)(?= hook failed)",
+            "(rebuild|sync-initcpio):.*",
+            "Upstream reads the update's log for a failed pacman boot hook. "
+            "This only searches text, and Fedora has no such hooks, so it never "
+            "matches; the pattern still finds the same messages without naming "
+            "pacman, which `overlay.py check` takes for a call.",
+        ),
     ],
     "omarchy-screensaver-run": [
         (
