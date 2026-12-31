@@ -187,6 +187,7 @@ rpm_dir, manifest_path, plan_path, repair_path = sys.argv[1], sys.argv[2], sys.a
 # exercise it; this script only decides when to apply it.
 sys.dont_write_bytecode = True   # no __pycache__ beside the specs
 sys.path.insert(0, os.path.join(rpm_dir, "copr"))
+import npm_pin
 import spec_release
 UA = {"User-Agent": "omarchy-fedora-auto-update", "Accept": "application/vnd.github+json"}
 # Optional token raises the unauthenticated GitHub API limit from 60 to 5000
@@ -319,7 +320,7 @@ def http_status(url):
     except Exception:
         return None
 
-def missing_sources(name, version):
+def missing_sources(name, version, macros=()):
     """Split the spec's sources at `version` into (missing, unverified).
 
     `missing` holds URLs answering 404/410, i.e. files this spec packages that
@@ -331,7 +332,10 @@ def missing_sources(name, version):
     """
     missing, unverified = [], []
     for raw in spec_sources(name):
-        url = raw.replace("%{version}", version).replace("%{name}", name).split("#", 1)[0]
+        url = raw.replace("%{version}", version).replace("%{name}", name)
+        for macro, value in macros:
+            url = url.replace("%{" + macro + "}", value)
+        url = url.split("#", 1)[0]
         code = http_status(url)
         if code in (404, 410):
             missing.append((url, code))
@@ -360,7 +364,7 @@ for name, p in sorted(pkgs.items()):
         by_repo.setdefault(p["repo"], []).append(name)
 
 plan, unknown, drift = [], [], []
-blocked, unverified = [], []
+blocked, unverified, pin_failed = [], [], []
 # One row per verified package for the checklist below, so a run that changes
 # nothing still shows every package was checked (and why any was skipped).
 rows = []
@@ -374,13 +378,23 @@ def consider(name, cur_ver, newver, tag):
         # Never bump to a release whose files are not all published: the
         # SRPM build is the first thing that would notice, and by then the
         # spec is already bumped (auto-update writes before submitting).
-        missing, unverifiable = missing_sources(name, newver)
+        # An npm package's pinned dependencies move with it (npm_pin.py).
+        macros = []
+        pin = pkgs[name].get("npm_pin")
+        if pin:
+            try:
+                macros = [(pin["macro"], npm_pin.resolve(pin, newver))]
+            except npm_pin.PinError as e:
+                pin_failed.append((name, cur_ver, newver, e))
+                rows.append((name, cur_ver, tag, "SKIPPED (npm pin)"))
+                return
+        missing, unverifiable = missing_sources(name, newver, macros)
         unverified.extend((name, url, code) for url, code in unverifiable)
         if missing:
             blocked.append((name, cur_ver, newver, missing))
             rows.append((name, cur_ver, tag, "SKIPPED (source 404)"))
             return
-        plan.append((name, newver, cur_ver, tag))
+        plan.append((name, newver, cur_ver, tag, " ".join(f"{m}={v}" for m, v in macros)))
         rows.append((name, cur_ver, tag, f"BUMP -> {newver}-1"))
     else:
         ahead = semver(cur_ver) > semver(newver)
@@ -489,8 +503,8 @@ for n, p in sorted(pkgs.items()):
 
 plan.sort(key=lambda r: r[0])
 with open(plan_path, "w") as f:
-    for name, newver, oldver, tag in plan:
-        f.write(f"{name}\t{newver}\t{oldver}\t{tag}\n")
+    for row in plan:
+        f.write("\t".join(row) + "\n")
 
 with open(repair_path, "w") as f:
     for name, version, oldrel, newrel in repairs:
@@ -506,8 +520,8 @@ current = sum(1 for r in rows if r[3].startswith("ok"))
 print()
 if plan:
     print(f"{len(plan)} of {len(rows)} package(s) to bump")
-elif held or blocked or unknown:
-    print(f"nothing to bump ({len(held) + len(blocked) + len(unknown)} package(s) need review, below)")
+elif held or blocked or pin_failed or unknown:
+    print(f"nothing to bump ({len(held) + len(blocked) + len(pin_failed) + len(unknown)} package(s) need review, below)")
 elif current == len(rows):
     print(f"all {len(rows)} package(s) current")
 else:
@@ -530,6 +544,12 @@ if blocked:
         print(f"  {name}: {oldver} -> {newver}  HTTP {code} {url}{more}")
     print("  If the release is permanently partial, add `hold:` to its")
     print("  manifest.yaml entry instead of retrying every run.")
+
+if pin_failed:
+    print()
+    print("skipped: could not read the npm version to pin (staying at the packaged version):")
+    for name, oldver, newver, why in pin_failed:
+        print(f"  {name}: {oldver} -> {newver}  {why}")
 
 if unverified:
     print()
@@ -683,6 +703,7 @@ rpm_dir, manifest_path, plan_path, rebuild_path, repair_path, fallback_maintaine
 
 sys.dont_write_bytecode = True   # no __pycache__ beside the specs
 sys.path.insert(0, os.path.join(rpm_dir, "copr"))
+import npm_pin
 import spec_release
 
 plan = []
@@ -691,8 +712,8 @@ for line in open(plan_path):
     if not line:
         continue
     fields = line.split("\t")
-    name, newver, oldver, tag = (fields + ["", "", "", ""])[:4]
-    plan.append((name, newver, oldver, tag))
+    name, newver, oldver, tag, macros = (fields + ["", "", "", "", ""])[:5]
+    plan.append((name, newver, oldver, tag, macros))
 
 rebuilds = []
 for line in open(rebuild_path):
@@ -754,7 +775,7 @@ manifest_src = read(manifest_path)
 writes = {}          # path -> new content (written only after every edit succeeds)
 changed = []
 
-for name, newver, oldver, tag in plan:
+for name, newver, oldver, tag, macros in plan:
     spec_path = os.path.join(rpm_dir, name, name + ".spec")
     if not os.path.exists(spec_path):
         print(f"auto-update: no spec for {name}, skipping", file=sys.stderr)
@@ -776,6 +797,8 @@ for name, newver, oldver, tag in plan:
     maintainer = find_maintainer(src, fallback_maintainer)
     new_src = re.sub(r"(?m)^(Version:\s+)\S+", r"\g<1>" + newver, src, count=1)
     new_src = re.sub(r"(?m)^(Release:\s+)\S+", r"\g<1>1%{?dist}", new_src, count=1)
+    for macro in macros.split():
+        new_src = npm_pin.set_macro(new_src, *macro.split("=", 1))
 
     idx = new_src.find("%changelog")
     if idx == -1:
@@ -856,7 +879,7 @@ if os.path.exists(compat_path):
     compat_src = read(compat_path)
     if plan:
         compat_src, missing_rows = update_compat_version(
-            compat_src, {name: newver for name, newver, _old, _tag in plan})
+            compat_src, {name: newver for name, newver, *_ in plan})
         for name in missing_rows:
             print(f"auto-update: no COMPATIBILITY.md row for {name}; add one",
                   file=sys.stderr)

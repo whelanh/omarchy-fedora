@@ -690,6 +690,29 @@ assert entry.group(1) == ver + '-' + rel, (
 "
 done
 
+# playwright-cli vendors npm dependencies at the exact version its package.json
+# pins; a bump of Version alone would package a mismatched pair.
+t "npm_pin.py moves a pinned npm dependency with its package, and never guesses" python3 -B -c "
+import re, sys, yaml
+sys.path.insert(0, 'fedora/rpm/copr')
+import npm_pin
+pkgs = yaml.safe_load(open('fedora/rpm/manifest.yaml'))['packages']
+pin = pkgs['playwright-cli']['npm_pin']
+get = lambda deps: (lambda url: {'dependencies': deps})
+new = '1.67.0-alpha-2026-12-17'
+assert npm_pin.resolve(pin, '9.9.9', get({'playwright': new, 'playwright-core': new})) == new
+for deps in ({'playwright': new}, {'playwright': new, 'playwright-core': '1.0.0'},
+             {'playwright': '^1.2.3', 'playwright-core': '^1.2.3'},
+             {'playwright': new, 'playwright-core': new, 'other': new}):
+    try:
+        npm_pin.resolve(pin, '9.9.9', get(deps))
+    except npm_pin.PinError:
+        continue
+    raise SystemExit('accepted ' + str(deps))
+spec = open('fedora/rpm/playwright-cli/playwright-cli.spec').read()
+assert '%global pwver   9.9.9-x' in npm_pin.set_macro(spec, pin['macro'], '9.9.9-x')
+"
+
 echo "== auto-update repairs a Release: that lags the changelog (spec_release.py) =="
 # The rule auto-update.sh applies before submitting: if the newest %changelog
 # entry names the same Version with a higher Release, the entry already

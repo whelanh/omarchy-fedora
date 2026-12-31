@@ -278,13 +278,13 @@ packages:
   voxtype-bin:
     repo: https://github.com/peteonrails/voxtype
     language: rust
-    build: repack-release (upstream prebuilt Whisper + OSD binaries)
+    build: repack-release (upstream RPM)
     binary: voxtype
     license: MIT
     deps: [alsa-lib, curl, glibc, libgcc]
     status: verified
-    version: 1.4.5
-    note: Dictation backend for the SUPER+SPACE Install > AI > Dictation row (RPM name voxtype-bin, Provides voxtype); repacks only the Whisper (CPU/Vulkan) + OSD binaries, not upstream's ONNX/CUDA/MIGraphX payload. Opt-in, not in the default install set. Container-built OK.
+    version: 2.0.0
+    note: Dictation backend for the SUPER+SPACE Install > AI > Dictation row (RPM name voxtype-bin, Provides voxtype); repacks upstream's own RPM, since 2.0 one binary for every processor and Vulkan GPU, with the OSD and the meetings window. Opt-in, not in the default install set. Container-built OK.
   superwhisper-bin:
     repo: https://github.com/superultrainc/superwhisper-linux-releases
     language: binary
@@ -402,12 +402,15 @@ packages:
     license: Apache-2.0
     deps: [nodejs22-bin, chromium]
     status: verified
-    version: 0.1.25
-    hold: "npm @playwright/cli pins playwright/playwright-core 1.66.0-alpha-2026-11-18; bump Version and %{pwver} in the spec together."
+    version: 0.1.27
+    npm_pin:                    # auto-update.sh moves %{pwver} with Version
+      package: "@playwright/cli"
+      dependencies: [playwright, playwright-core]
+      macro: pwver
     note: >
       Microsoft's browser-automation CLI, published only to npm. The noarch RPM
       vendors the cli plus its exact playwright/playwright-core alpha deps (the
-      COPR build is offline) and patches playwright-core to use /usr/bin/chromium
+      COPR build is offline) and patches playwright-core to use /usr/bin/chromium-browser
       when Chrome is absent, mirroring Omarchy's PKGBUILD. Container-built OK on
       Fedora 44/45/rawhide.
   quickshell:

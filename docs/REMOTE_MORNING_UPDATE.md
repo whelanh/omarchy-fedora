@@ -173,12 +173,12 @@ laptop. They apply on any machine and are repeated in `AGENTS.md`.
 - **Do not start the Dev channel** (`docs/CHANNELS_DESIGN.md`, Phase 2 is
   finished). The routine work is the morning pass.
 
-## Standing holds (as of 24 December 2026)
+## Standing holds (as of 31 December 2026)
 
 Update this section when one resolves.
 
-- **`playwright-cli`** is held in `fedora/rpm/manifest.yaml` (`hold:`): the
-  npm package pins an alpha Playwright. The reason is in the manifest.
+- **`omarchy-splashd`** is held in `fedora/rpm/manifest.yaml` (`hold:`): it
+  needs an API no released aquamarine has. The reason is in the manifest.
 - **Stale mappings** (`github-cli`, `python-yaml`, `pinta`) are in `package-audit-baseline.conf`; the first two
   are false positives: upstream still uses both through `omarchy-pkg-add`.
   Leave them mapped.
