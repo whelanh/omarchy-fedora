@@ -223,9 +223,9 @@ open as `file://` web apps.
 | flowtunes | v0.4.1 | Qt6/CMake local music app (GStreamer MP3 plugins) |
 | omarchy-boot-secure | v1.1.10 | Go repack; opt-in Secure Boot setup/verification for signed systemd-boot |
 | omarchy-folio | v0.8.7 | Qt6/CMake file manager (Files); replaces Nautilus, and its Open/Save dialogs |
-| omarchy-dictation | v1.4.1 | Local dictation (C, bundled transcribe.cpp); also builds `omarchy-speech`, which Omi hears with |
-| omarchy-dictation-models | v1.2.0 | Its speech and cleanup models, 480 MB (the speech model is in `omarchy-speech-models`) |
-| omarchy-dictation-npu | v1.2.0 | Runs its speech model on an Intel NPU (Fedora 45+); opt-in |
+| omarchy-dictation | v1.5.0 | Local dictation (C, bundled transcribe.cpp); also builds `omarchy-speech`, which Omi hears with |
+| omarchy-dictation-models | v1.5.0 | Its speech and cleanup models, 480 MB (the speech model is in `omarchy-speech-models`) |
+| omarchy-dictation-npu | v1.5.0 | Runs its speech model on an Intel NPU (Fedora 45+); opt-in |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
 | omarchy-hyprland-titlebars | v0.7.8 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
 | omarchy-local-ai | v0.33.0 | noarch local-model engine + recipe catalog |
@@ -234,7 +234,7 @@ open as `file://` web apps.
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
 | hype | v0.7.1 | Qt6/CMake Markdown presentation editor |
 | hyprland-preview-share-picker | v0.3.1 | Rust/GTK4, source-built |
-| maplemono-nf-cn-basic | v7.9 | noarch font repack; Maple Mono NF CN, the Chinese terminal font |
+| maplemono-nf-cn-basic | v8.0 | noarch font repack; Maple Mono NF CN, the Chinese terminal font |
 | monologue | v0.4.1 | Qt6/CMake webcam recorder + libpulse/turbojpeg |
 | omapresent | v0.1.3 | Qt6 + QtWebEngine Markdown presentations (successor to hype) |
 | omacalc | v0.4.2 | Qt6/CMake |
@@ -242,9 +242,9 @@ open as `file://` web apps.
 | omaview | v0.1.2 | Qt6/CMake picture viewer + media player (replaces imv/mpv) |
 | omawrite | v0.7.9 | Qt6/CMake |
 | omarchy-speedtest | v0.2.5 | Go network speed test client at /usr/lib/omarchy/speedtest |
-| omarchy-themes-backgrounds | v2026.12.28 | noarch theme background stills (built from the release tag) |
-| omarchy-themes-intros | v2026.12.25 | noarch theme intro videos (built from the release tag) |
-| omarchy-themes-loops | v2026.12.27 | noarch theme live background loops |
+| omarchy-themes-backgrounds | v2026.12.30.2 | noarch theme background stills (built from the release tag) |
+| omarchy-themes-intros | v2026.12.30 | noarch theme intro videos (built from the release tag) |
+| omarchy-themes-loops | v2026.12.30 | noarch theme live background loops |
 | omarchy-tiny-background | v0.1.0 | C/Wayland layer-shell background for the Tiny session |
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |

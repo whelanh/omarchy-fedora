@@ -37,7 +37,7 @@ packages:
     license: LicenseRef-proprietary
     deps: [glibc]
     status: verified
-    version: 1.6.6
+    version: 1.6.7
     omarchy_pkg: antigravity-cli
     note: Google Antigravity CLI. Upstream moved the coding agents from mise to packages (1795441383); the installed binary is agy, not antigravity, which the desktop app owns. Installed on demand from Install > AI > CLI and by that migration for a user who had agy through mise. Version follows Omarchy's PKGBUILD.
   claude-code:
@@ -178,7 +178,7 @@ packages:
     license: OFL-1.1
     deps: [fontpackages-filesystem]
     status: verified
-    version: 7.9
+    version: 8.0
     note: Maple Mono NF CN, the dual-width Chinese terminal font Omarchy starts a Simplified Chinese install on (upstream 81a9b7763). omacom/omarchy-pkgs builds four styles from the upstream release; the COPR repacks the same archive because no Fedora or COPR package provides the family (Repology lists only Gentoo GURU and Liguros). Installs to /usr/share/fonts/maplemono-nf-cn; fontconfig's file triggers refresh the cache.
   monologue:
     repo: https://github.com/omacom/monologue
@@ -531,7 +531,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.28
+    version: 2026.12.30.2
     note: Background stills for the Omarchy themes, built from the release tag (versioned by date). noarch data package (images under /usr/share/omarchy/themes/*/backgrounds/); omarchy-theme-set copies them into the staged theme. Not in omarchy-base.packages, but upstream's omarchy package depends on it, so it is installed by default here. Without it fresh installs had no theme backgrounds.
   omarchy-themes-intros:
     repo: https://github.com/omacom/omarchy-themes-intros
@@ -541,7 +541,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.25
+    version: 2026.12.30
     note: Background intro videos for the Omarchy themes, built from the release tag (versioned by date, so the tag always matches the content). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/intros/). Container-built OK.
   omarchy-themes-loops:
     repo: https://github.com/omacom/omarchy-themes-loops
@@ -551,7 +551,7 @@ packages:
     license: MIT
     deps: []
     status: verified
-    version: 2026.12.27
+    version: 2026.12.30
     note: Live background loops for the Omarchy themes, built from the release tag (versioned by date). noarch data package (mp4 files under /usr/share/omarchy/themes/*/backgrounds/loops/); omarchy-theme-set copies them into the staged theme. Added to omarchy-base.packages (installed by default). Container-built OK.
   omarchy-dictation:
     repo: https://github.com/omacom/omarchy-dictation
@@ -561,7 +561,7 @@ packages:
     license: MIT
     deps: [omarchy-dictation-models, pcre2, pipewire-utils]
     status: verified
-    version: 1.4.1
+    version: 1.5.0
     note: Omarchy's local dictation backend, no account or network use. In omarchy-base.packages since 29 December 2026 (installed by default). Its subpackage omarchy-speech is the speech recognition Omi uses too. When Omarchy's PKGBUILD moves _transcribe, move transcribe_version in the spec with it. Container-built and tried with synthetic speech.
   omarchy-dictation-models:
     # Not the bare repository: every release carries the models, unchanged for
@@ -574,7 +574,7 @@ packages:
     license: Apache-2.0 AND MIT
     deps: []
     status: verified
-    version: 1.2.0
+    version: 1.5.0
     omarchy_pkg: omarchy-dictation-models
     note: The speech and cleanup models omarchy-dictation requires (480 MB); the speech model, with silero-vad, is the subpackage omarchy-speech-models.
   omarchy-dictation-npu:
@@ -586,7 +586,7 @@ packages:
     license: MIT AND Apache-2.0
     deps: [omarchy-dictation, openvino, libopenvino-intel-npu-plugin]
     status: verified
-    version: 1.2.0
+    version: 1.5.0
     omarchy_pkg: omarchy-dictation-npu
     note: Runs the speech model on an Intel NPU. Installed on demand, by omarchy-install-dictation-dictate on Panther Lake. Fedora 44's OpenVINO has no NPU plugin, so there it installs but the processor keeps doing the work. Not tried on an NPU.
   omarchy-voice:

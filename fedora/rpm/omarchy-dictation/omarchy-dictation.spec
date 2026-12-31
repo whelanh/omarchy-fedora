@@ -19,7 +19,7 @@
 %global __requires_exclude ^lib(ggml|transcribe).*\\.so
 
 Name:           omarchy-dictation
-Version:        1.4.1
+Version:        1.5.0
 Release:        1%{?dist}
 Summary:        Dictation that runs entirely on your own computer
 
@@ -101,6 +101,9 @@ make test CFLAGS="%{optflags}"
 %{privlib}/
 
 %changelog
+* Thu Dec 31 2026 whelanh <noreply@github.com> - 1.5.0-1
+- Automatic update to upstream v1.5.0
+
 * Wed Dec 30 2026 whelanh <noreply@github.com> - 1.4.1-1
 - Update to upstream v1.4.1
 - Split out omarchy-speech, which Omi uses too

@@ -15,7 +15,7 @@
 %global __provides_exclude_from ^%{privlib}/
 
 Name:           omarchy-dictation-npu
-Version:        1.2.0
+Version:        1.5.0
 Release:        1%{?dist}
 Summary:        Run the speech model of Omarchy Dictation on an Intel NPU
 
@@ -59,5 +59,8 @@ install -Dm644 %{SOURCE2} %{buildroot}%{_datadir}/omarchy-dictation/speech-npu.b
 %{_datadir}/omarchy-dictation/speech-npu.bin
 
 %changelog
+* Thu Dec 31 2026 whelanh <noreply@github.com> - 1.5.0-1
+- Automatic update to upstream v1.5.0
+
 * Tue Dec 29 2026 whelanh <noreply@github.com> - 1.2.0-1
 - Initial Fedora package (v1.2.0)
