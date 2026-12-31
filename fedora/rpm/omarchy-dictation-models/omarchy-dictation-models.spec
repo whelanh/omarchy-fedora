@@ -12,8 +12,8 @@
 %global _binary_payload w3.zstdio
 
 Name:           omarchy-dictation-models
-Version:        1.2.0
-Release:        2%{?dist}
+Version:        1.5.0
+Release:        1%{?dist}
 Summary:        Cleanup model of Omarchy Dictation
 
 License:        Apache-2.0 AND MIT
@@ -64,6 +64,9 @@ install -Dm644 %{SOURCE1} %{buildroot}%{_datadir}/omarchy-dictation/cleanup.bin
 %{_datadir}/omarchy-speech/
 
 %changelog
+* Thu Dec 31 2026 whelanh <noreply@github.com> - 1.5.0-1
+- Automatic update to upstream v1.5.0
+
 * Wed Dec 30 2026 whelanh <noreply@github.com> - 1.2.0-2
 - Move the speech model to omarchy-speech-models, with silero-vad, for Omi
 

@@ -10,7 +10,7 @@
 %global debug_package %{nil}
 
 Name:           maplemono-nf-cn-basic
-Version:        7.9
+Version:        8.0
 Release:        1%{?dist}
 Summary:        Maple Mono Nerd Font with Chinese glyphs, basic styles
 
@@ -48,6 +48,9 @@ done
 %{_datadir}/fonts/maplemono-nf-cn/
 
 %changelog
+* Thu Dec 31 2026 whelanh <brickhousedevelopers@gmail.com> - 8.0-1
+- Automatic update to upstream v8.0
+
 * Tue Dec 01 2026 whelanh <brickhousedevelopers@gmail.com> - 7.9-1
 - Initial Fedora package (v7.9): repack of upstream's MapleMono-NF-CN archive,
   the four styles Omarchy installs for Simplified Chinese, because no Fedora or
