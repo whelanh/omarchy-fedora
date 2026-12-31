@@ -4,10 +4,10 @@
 # dependencies are pinned to an exact alpha, so vendor all three tarballs: the
 # COPR/mock build is offline and must not run npm.
 Name:           playwright-cli
-Version:        0.1.25
-# Keep in sync with the cli's package.json dependencies. Bump Version and this
-# together; the manifest carries a matching hold: reason.
-%global pwver   1.66.0-alpha-2026-11-18
+Version:        0.1.27
+# The version the cli's package.json pins its dependencies to. auto-update.sh
+# moves it with Version (npm_pin in manifest.yaml).
+%global pwver   1.67.0-alpha-2026-12-17
 Release:        1%{?dist}
 Summary:        Browser automation CLI for coding agents, from Microsoft's Playwright
 
@@ -54,10 +54,10 @@ cp -a playwright-core/. "$modroot/node_modules/playwright-core"/
 # With no browser chosen by --browser, a config file or the environment,
 # Playwright runs Chrome from /opt/google/chrome. Where only Chromium is
 # installed, run that instead of failing on the missing Chrome (upstream's
-# Omarchy PKGBUILD makes the same edit).
+# Omarchy PKGBUILD makes the same edit, with Arch's /usr/bin/chromium).
 core="$modroot/node_modules/playwright-core/lib/coreBundle.js"
 old='browser.launchOptions.channel = "chrome";'
-new='if (browser.launchOptions.executablePath === void 0 \&\& !require("fs").existsSync("/opt/google/chrome/chrome") \&\& require("fs").existsSync("/usr/bin/chromium")) browser.launchOptions.executablePath = "/usr/bin/chromium"; else browser.launchOptions.channel = "chrome";'
+new='if (browser.launchOptions.executablePath === void 0 \&\& !require("fs").existsSync("/opt/google/chrome/chrome") \&\& require("fs").existsSync("/usr/bin/chromium-browser")) browser.launchOptions.executablePath = "/usr/bin/chromium-browser"; else browser.launchOptions.channel = "chrome";'
 if [ "$(grep -cF "$old" "$core")" != 1 ]; then
   echo "expected one default Chrome channel in playwright-core's coreBundle.js" >&2
   exit 1
@@ -89,5 +89,9 @@ done
 %{_datadir}/licenses/%{name}/
 
 %changelog
+* Thu Dec 31 2026 whelanh <brickhousedevelopers@gmail.com> - 0.1.27-1
+- Update to upstream v0.1.27, with Playwright 1.67.0-alpha-2026-12-17
+- Fall back to Chromium at Fedora's own path, /usr/bin/chromium-browser
+
 * Thu Nov 26 2026 whelanh <brickhousedevelopers@gmail.com> - 0.1.25-1
 - Initial Fedora package: npm @playwright/cli with vendored playwright deps

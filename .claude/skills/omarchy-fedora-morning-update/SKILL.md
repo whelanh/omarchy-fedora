@@ -195,7 +195,7 @@ Without the commit, the next run tries the same bumps again. The PR does not reb
 
 Check these on each pass and report any change (details in
 `docs/REMOTE_MORNING_UPDATE.md`):
-- `playwright-cli`: held in the manifest.
+- `omarchy-splashd`: held in the manifest, for an aquamarine API.
 - The `github-cli` and `python-yaml` "stale mappings" are false positives.
 
 ## 5. Report to the owner

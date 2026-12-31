@@ -23,7 +23,9 @@ in Fedora official/COPR repos. They map to `source: copr` entries in
   `OUTDATED`. A package with no GitHub release can carry
   `omarchy_pkg: <name>`; its version is then read from the `pkgver=` of the
   `omacom/omarchy-pkgs` PKGBUILD at `pkgbuilds/<name>/PKGBUILD` (used by
-  `openai-codex-desktop`, whose vendor ships no GitHub release).
+  `openai-codex-desktop`, whose vendor ships no GitHub release). `npm_pin:`
+  names the npm dependencies a spec vendors at an exact version, so
+  `auto-update.sh` moves that version too (`copr/npm_pin.py`; `playwright-cli`).
 - `build-rpm.sh <pkg>` — builds one package with `rpmbuild` (optionally via
   `mock`).
 - `build-rpm-in-ci.sh [pkg...]` — builds all `verified` packages (or the
@@ -98,7 +100,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | superwhisper-bin | superultrainc/… | vendor-repack (Minisign) | LicenseRef-proprietary AND MIT | verified |
 | tobi-try | tobi/try | Ruby gem | MIT | verified |
 | ttfx | omacom/ttfx | cargo | MIT | verified |
-| voxtype-bin | peteonrails/voxtype | prebuilt-repack (Whisper + OSD) | MIT | verified |
+| voxtype-bin | peteonrails/voxtype | prebuilt-repack (upstream's RPM) | MIT | verified |
 
 ### Dropped from RPM scope (were in the original 13)
 

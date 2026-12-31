@@ -255,14 +255,14 @@ open as `file://` web apps.
 | owe-lockfeed | v0.2.24 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.12.0 | Bun standalone binary, repacked from the upstream release |
 | plain | v0.4.3 | Qt6/CMake text editor for config files |
-| playwright-cli | v0.1.25 | Microsoft @playwright/cli; npm deps vendored, HELD on npm alpha pins |
+| playwright-cli | v0.1.27 | Microsoft @playwright/cli; npm deps vendored; `auto-update.sh` moves their pin with it |
 | qtengine | v0.2.4 | Qt6 platform theme (replaces `gtk3`); AUR-only, first-party |
 | signed | v0.3.2 | Qt6/CMake PDF signing app |
 | ssh-tpm-agent | v0.9.0 | Go TPM-backed SSH agent (Foxboron), repacked release binaries; not in Fedora |
 | superwhisper-bin | v1.5.1 | proprietary Superwhisper dictation; vendor Minisign repack |
 | try (tobi-try) | v1.10.1 | Ruby gem |
 | ttfx | v0.5.1 | pure Rust/cargo |
-| voxtype-bin | v1.4.5 | Whisper/OSD dictation backend; opt-in |
+| voxtype-bin | v2.0.0 | Repack of upstream's RPM; dictation backend, opt-in |
 
 Dropped from RPM scope (were in the original 13): `asdcontrol` (archived
 upstream, Apple-display-only), `omarchy-nvim` (in-tree LazyVim cache
