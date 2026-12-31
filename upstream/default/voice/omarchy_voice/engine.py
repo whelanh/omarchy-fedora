@@ -62,7 +62,7 @@ from .client import (
 from .confirmation import Confirmation, accepts_answer, display_command
 from .language import (
   desktop_language, is_local_stop_phrase, known_language, language_code, language_matches,
-  locale_settings, normalize_spoken_command, voice_phrase,
+  locale_settings, name_as_said, normalize_spoken_command, voice_phrase,
 )
 from . import conversation, hearing, speech
 from .preview import PreviewSpeechClient, VoiceTurnPreview
@@ -98,8 +98,8 @@ VOICE_ALIASES = {
 }
 DEFAULT_VOICE = "woman"
 DEFAULT_SPEED = 1.08
-DEFAULT_EFFECT = "halo"
-BUILTIN_EFFECTS = ("halo", "ribbons")
+DEFAULT_EFFECT = "auto"  # the theme's, or else the halo
+BUILTIN_EFFECTS = ("auto", "halo", "ribbons", "bars", "blocks", "orb")
 _PLUGIN_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$")
 MAX_UTTERANCE_SECS = 15.0
 IDLE_TIMEOUT_SECS = 45
@@ -745,7 +745,7 @@ def synthesize_speech(
       pass
 
   try:
-    out, _ = proc.communicate(input=cleaned.encode("utf-8"), timeout=30.0)
+    out, _ = proc.communicate(input=name_as_said(cleaned, language).encode("utf-8"), timeout=30.0)
   except subprocess.TimeoutExpired:
     _terminate_and_reap()
     raise RuntimeError(f"voice plugin {plugin.name} timed out")

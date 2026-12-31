@@ -46,7 +46,7 @@ PROC_CMDLINE=${OMARCHY_BOOT_PROC_CMDLINE:-/proc/cmdline}
 ROOT_FSTYPE=${OMARCHY_BOOT_ROOT_FSTYPE:-}
 
 usage() {
-  echo "Usage: omarchy-boot-cmdline set NAME PARAMS... | unset NAME | get NAME" >&2
+  echo "Usage: omarchy-boot-cmdline set NAME PARAMS... | unset NAME [--if-exact PARAMS...] | get NAME" >&2
   exit 2
 }
 
@@ -114,6 +114,15 @@ set)
   mv -f "$drop_in.new" "$drop_in"
   ;;
 unset)
+  if [[ ${1:-} == "--if-exact" ]]; then
+    # Only when the group is a drop-in holding exactly these parameters, as
+    # upstream compares it: one the owner edited stays.
+    shift
+    (($#)) || usage
+    [[ -f $drop_in && ! -L $drop_in && -r $drop_in ]] || exit 0
+    [[ $(<"$drop_in") == "KERNEL_CMDLINE[default]+=\" $*\"" ]] || exit 0
+    shift $#
+  fi
   (($# == 0)) || usage
   apply "$(group_params "$drop_in")" ""
   rm -f "$drop_in"
