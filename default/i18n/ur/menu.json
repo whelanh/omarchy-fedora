@@ -359,16 +359,6 @@
   "setup.default.browser.zen": {
     "label": "Zen"
   },
-  "setup.default.dictation": {
-    "label": "ڈکٹیشن",
-    "title": "طے شدہ ڈکٹیشن"
-  },
-  "setup.default.dictation.superwhisper": {
-    "label": "Superwhisper"
-  },
-  "setup.default.dictation.voxtype": {
-    "label": "Voxtype"
-  },
   "setup.default.terminal": {
     "label": "ٹرمینل",
     "title": "طے شدہ ٹرمینل"
@@ -1021,9 +1011,6 @@
   "trigger.hardware.mirror-display-on": {
     "label": "مرر ڈسپلے آن"
   },
-  "setup.default.dictation.hex": {
-    "label": "Hex"
-  },
   "remove.dictation.hex": {
     "label": "Hex"
   },
@@ -1434,7 +1421,7 @@
     "label": "gcr ایجنٹ بند کریں"
   },
   "appearance.voice-effect": {
-    "label": "Omi Effect"
+    "label": "Omi"
   },
   "appearance.voice-effect.ribbons": {
     "label": "ہم آہنگ ربن"
@@ -1719,9 +1706,6 @@
   "appearance.sounds.startup.off": {
     "label": "بند"
   },
-  "setup.default.dictation.dictate": {
-    "label": "Omarchy"
-  },
   "remove.dictation.dictate": {
     "label": "Omarchy"
   },
@@ -1752,5 +1736,51 @@
   },
   "remove.ai.service.antigravity": {
     "label": "Antigravity"
+  },
+  "appearance.voice-effect.orb": {
+    "label": "دائرہ"
+  },
+  "appearance.voice-effect.blocks": {
+    "label": "بلاکس"
+  },
+  "appearance.voice-effect.bars": {
+    "label": "سلاخیں"
+  },
+  "appearance.voice-effect.auto": {
+    "label": "تھیم"
+  },
+  "setup.dictation": {
+    "label": "ڈکٹیشن"
+  },
+  "setup.dictation.words": {
+    "label": "الفاظ"
+  },
+  "setup.dictation.engine": {
+    "label": "انجن",
+    "title": "ڈکٹیشن انجن"
+  },
+  "setup.dictation.live": {
+    "label": "لائیو"
+  },
+  "setup.dictation.engine.dictate": {
+    "label": "Omarchy"
+  },
+  "setup.dictation.engine.hex": {
+    "label": "Hex"
+  },
+  "setup.dictation.engine.superwhisper": {
+    "label": "Superwhisper"
+  },
+  "setup.dictation.engine.voxtype": {
+    "label": "Voxtype"
+  },
+  "learn.tour": {
+    "label": "Omi کے ساتھ ٹور"
+  },
+  "trigger.toggle.visible-hotkeys-on": {
+    "label": "نمایاں شارٹ کٹ آن"
+  },
+  "trigger.toggle.visible-hotkeys-off": {
+    "label": "نمایاں شارٹ کٹ بند"
   }
 }
