@@ -962,6 +962,16 @@ for wf, pkg, tree, other, exclude in (('copr-edge', 'omarchy-fedora-edge', 'upst
     assert other not in paths, (wf, other)
     assert paths.index('!fedora/rpm/**') < paths.index('fedora/rpm/omarchy-fedora/**')
 "
+t "the nightly app updates publish only what built, and only that job has the COPR token" python3 -c "
+import yaml
+w = yaml.safe_load(open('.github/workflows/copr-app-updates.yml'))
+jobs = w['jobs']
+assert jobs['publish']['needs'] == ['plan', 'build'] and 'if' not in jobs['publish']
+assert [n for n, j in jobs.items() if 'secrets.' in str(j)] == ['publish']
+assert w['permissions'] == {'contents': 'read'}
+assert [n for n, j in jobs.items() if j.get('permissions', {}).get('contents') == 'write'] == ['publish']
+assert 'auto-update.sh --yes --bump-only' in str(jobs['plan'])
+"
 t "upstream-stable-sync pulls only a newer non-rc release, and records it" python3 -c "
 import yaml
 w = yaml.safe_load(open('.github/workflows/upstream-stable-sync.yml'))

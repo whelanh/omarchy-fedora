@@ -1,0 +1,227 @@
+name: copr-app-updates
+
+# Nightly: bump the first-party COPR apps that have a new upstream release
+# (auto-update.sh --bump-only), build each one the way COPR does, submit them
+# to the COPR only if every one builds, and open a draft PR with the version
+# changes and the build results. Opens an issue when it stops before that.
+#
+# The PR does not publish anything when it merges: the builds are already in the
+# COPR. Until it merges, main still has the old versions, so a night with the
+# last PR still open is skipped rather than building the same versions again.
+#
+# COPR_API_TOKEN is the secret copr-publish.yml uses. Only the publish job sees
+# it, and that job builds no upstream code.
+
+on:
+  schedule:
+    - cron: '0 4 * * *'   # daily at 04:00 UTC, after both upstream syncs
+  workflow_dispatch: {}
+
+concurrency:
+  group: copr-app-updates
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BRANCH: copr-app-updates
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    container:
+      image: fedora:latest
+    outputs:
+      packages: ${{ steps.bump.outputs.packages }}
+    steps:
+      - name: Install tools
+        run: dnf -y --setopt=retries=5 --setopt=timeout=60 install git-core gh python3 python3-pyyaml rpm-build
+      - uses: actions/checkout@v4
+      - name: Is the last PR still open?
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[].number')
+          if [ -n "$open" ]; then
+            echo "::notice::PR #$open is still open; skipping tonight."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --silent 2>/dev/null; then
+            echo "::error::the branch $BRANCH exists without an open PR: open one from it, or delete it."
+            exit 1
+          fi
+      - name: Bump the specs that are behind
+        id: bump
+        if: steps.last.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash fedora/rpm/copr/auto-update.sh --yes --bump-only 2>&1 | tee plan.log
+          git diff --binary -- fedora COMPATIBILITY.md > bump.patch
+          packages=$(git diff --name-only -- 'fedora/rpm/*/*.spec' | sed 's|.*/||; s|\.spec$||' |
+            python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          { echo "### App updates: $packages"; echo '```'; cat plan.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.last.outputs.skip != 'true'
+        with:
+          name: bump
+          path: |
+            bump.patch
+            plan.log
+
+  build:
+    # As the rpm-build job in fedora-build.yml, on the bumped specs.
+    needs: plan
+    if: needs.plan.outputs.packages != '' && needs.plan.outputs.packages != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.plan.outputs.packages) }}
+    container:
+      image: fedora:latest
+    steps:
+      - name: Install tools
+        run: dnf -y --setopt=retries=5 --setopt=timeout=60 install git-core rpm-build dnf-plugins-core python3-pyyaml
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bump
+          path: /tmp/bump
+      - name: Build ${{ matrix.package }}
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git apply /tmp/bump/bump.patch
+          dnf -y copr enable nett00n/hyprland
+          bash fedora/rpm/build-rpm-in-ci.sh "$PACKAGE"
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write
+      pull-requests: write
+    container:
+      image: fedora:latest
+    steps:
+      - name: Install tools
+        run: dnf -y --setopt=retries=5 --setopt=timeout=60 install git-core gh curl python3 python3-pyyaml rpm-build cargo copr-cli
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bump
+          path: /tmp/bump
+      - name: Apply the bumps
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git apply /tmp/bump/bump.patch
+      - name: Configure copr-cli
+        env:
+          COPR_API_TOKEN: ${{ secrets.COPR_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config
+          (umask 077; printf '%s\n' "$COPR_API_TOKEN" > ~/.config/copr)
+          if ! copr-cli whoami >/dev/null 2>&1; then
+            echo "::error::COPR rejected the token in COPR_API_TOKEN (expired?), or is down. To renew it: https://copr.fedorainfracloud.org/api/, then gh secret set COPR_API_TOKEN -R $GITHUB_REPOSITORY < ~/.config/copr"
+            exit 1
+          fi
+      - name: Submit to the COPR and watch the builds
+        # Once builds are submitted the PR has to follow, whatever became of them.
+        id: submit
+        env:
+          PACKAGES: ${{ needs.plan.outputs.packages }}
+        run: |
+          set -uo pipefail
+          mapfile -t pkgs < <(python3 -c 'import json, os; print("\n".join(json.loads(os.environ["PACKAGES"])))')
+          rc=0
+          timeout 120m bash fedora/rpm/copr/submit-builds.sh "${pkgs[@]}" 2>&1 | tee /tmp/submit.log || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if ! grep -q 'submitted .* -> build' /tmp/submit.log; then
+            echo "::error::nothing was submitted to the COPR"
+            exit 1
+          fi
+          bash fedora/rpm/copr/delete-retired.sh || echo "::warning::could not prune the retired packages"
+      - name: Open the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RC: ${{ steps.submit.outputs.rc }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python3 fedora/rpm/copr/update-pr-body.py /tmp/submit.log "$RC" "$RUN" > /tmp/body.md
+          git config user.name 'omarchy-fedora bot'
+          git config user.email 'bot@omarchy-fedora.local'
+          git switch -c "$BRANCH"
+          git add -- fedora COMPATIBILITY.md
+          names=$(git diff --cached --name-only -- 'fedora/rpm/*/*.spec' | sed 's|.*/||; s|\.spec$||' | paste -sd, | sed 's/,/, /g')
+          git commit -qm "chore(copr): update $names"
+          git push origin "$BRANCH"
+          gh pr create -R "$GITHUB_REPOSITORY" --draft --base main --head "$BRANCH" \
+            --title "chore(copr): update $names" --body-file /tmp/body.md
+      - name: Fail when a COPR build failed
+        if: steps.submit.outputs.rc != '0'
+        run: |
+          echo "::error::not every COPR build succeeded; see the PR"
+          exit 1
+
+  report:
+    needs: [plan, build, publish]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Nightly COPR app updates failed
+    steps:
+      - name: Open an issue, or add to the open one
+        run: |
+          set -euo pipefail
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "The PR has the results."
+            exit 0
+          fi
+          {
+            echo "The nightly app updates stopped before opening a PR: $RUN"
+            echo
+            echo "Fix the spec on a branch and run the updater by hand, as the morning-update skill describes."
+            gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "failure") | "\(.id)\t\(.name)"' |
+            while IFS=$'\t' read -r id name; do
+              printf '\n**%s**\n\n```\n' "$name"
+              # curl, as gh api refuses to print the colour codes in a log.
+              { curl -sfL -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GH_REPO/actions/jobs/$id/logs" || echo "(no log)"; } |
+                sed 's/\x1b\[[0-9;]*[A-Za-z]//g; s/^[0-9TZ:.-]* //; s/```/` ` `/g' | sed '/Post job cleanup/,$d' | tail -n 40 | cut -c1-300
+              printf '```\n'
+            done
+          } > body.md
+          issue=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --body-file body.md
+          fi

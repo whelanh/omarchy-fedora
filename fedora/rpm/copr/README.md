@@ -170,6 +170,11 @@ with web pages inside Game Vibes (64c0b627c): their specs are gone and
 
 ## Rebuild / update policy
 
+New upstream releases are handled every night by
+`.github/workflows/copr-app-updates.yml`: it bumps the specs, builds each in a
+container, submits them if all of them build, and opens a draft PR. The steps
+below are the same by hand.
+
 - **New upstream version**: bump `Version:` + add a `%changelog` entry in the
   package's spec, re-run `submit-builds.sh <pkg>`.
 - **Root-cause fix**: fix the spec in `fedora/rpm/`, container-verify with
