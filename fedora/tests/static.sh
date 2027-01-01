@@ -431,6 +431,9 @@ assert not bad, 'doc versions drifted from manifest.yaml: %r' % (bad,)
 "
 t "build-rpm.sh bash -n" bash -n fedora/rpm/build-rpm.sh
 t "build-in-container.sh bash -n" bash -n fedora/rpm/build-in-container.sh
+t "verify-in-containers.sh bash -n" bash -n fedora/rpm/verify-in-containers.sh
+t "auto-update.sh --verify builds in containers, not on the host" \
+  grep -qx 'CONTAINER_BUILD="$RPM_DIR/verify-in-containers.sh"' fedora/rpm/copr/auto-update.sh
 t "build-rpm-in-ci.sh bash -n" bash -n fedora/rpm/build-rpm-in-ci.sh
 t "install-rpms.sh bash -n" bash -n fedora/rpm/install-rpms.sh
 t "vendor-rust.sh bash -n" bash -n fedora/rpm/vendor-rust.sh

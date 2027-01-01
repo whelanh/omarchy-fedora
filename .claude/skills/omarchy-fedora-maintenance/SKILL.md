@@ -220,7 +220,8 @@ you are about to mark `run`.
 
 ## Testing
 
-- **Static tests:** `bash fedora/tests/static.sh` (runs for minutes).
+- **Static tests:** `python3 fedora/tests/static-parallel.py` runs the sections of
+  `fedora/tests/static.sh` side by side, in about a minute; CI runs `static.sh`.
   Compare the pass count with `main`'s at the same time, not with a number
   from an earlier session.
 - **Hyprland Lua configs:** `Hyprland --verify-config --config <file>` checks
