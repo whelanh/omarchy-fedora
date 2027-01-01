@@ -18,9 +18,10 @@ The procedure is the same four steps. Only the environment differs:
 |---|---|---|
 | Where Claude Code runs | the host | **inside the distrobox** (see below) |
 | Review the sync PR, fix mappings | yes | yes, unchanged |
-| `static.sh`, migration report and runtime test | yes | yes, inside the distrobox |
+| `static.sh` (or `static-parallel.py`), migration report and runtime test | yes | yes, inside the distrobox |
 | Package checks (`dnf repoquery`, install in a container) | yes | yes; the distrobox is itself a disposable Fedora 45 |
-| `auto-update.sh` and the COPR PR | yes | yes, needs `copr-cli` and `gh` logins inside the distrobox |
+| Review the nightly COPR app updates PR | yes | yes; the builds run on GitHub |
+| `auto-update.sh` by hand, when the nightly run failed | yes | yes, but without `--verify` (below); needs the `copr-cli` login |
 | Check what the owner's machine will do on `omarchy update` | by looking at it | **not possible**: say "not checked on the machine" |
 | Install a test RPM of a branch | owner runs it | not possible; keep PRs draft and say what was not tested |
 
@@ -135,18 +136,30 @@ Read these notes first; they are the differences for this machine.
 - **No passwordless sudo on the owner's machine** is a rule about *that*
   machine. In the distrobox, `sudo` normally needs no password; do not
   use that to touch the Arch host.
-- **Look for a half-finished earlier run before starting the COPR update.**
-  `gh pr list --state open` and `git ls-remote --heads origin copr-app-updates`.
-  If a `copr-app-updates` PR is open, do not run `auto-update.sh` again: its
-  builds already ran, and a second run rebuilds the same versions. If a run
-  was interrupted before the commit (the session ended, the machine slept),
-  COPR still has the successful builds but the specs on `main` are old.
-  Re-running `auto-update.sh --yes` on a fresh branch repairs that; it
-  rebuilds the same versions, which is harmless.
-- **Run `auto-update.sh --yes` in the background.** It submits builds and
-  watches them for 5 to 30 minutes. A build that COPR still lists as
-  `running` after its builder log says `RPMResults finished` is COPR lagging,
-  not a failed build; wait before resubmitting.
+- **The COPR app updates run on GitHub every night**
+  (`.github/workflows/copr-app-updates.yml`), so there is normally nothing to
+  build here: review the PR it opened, as step 4 of the skill says. That needs
+  only the `gh` login.
+- **When the nightly run failed**, prefer letting GitHub repeat it: open a PR
+  with the fix to the spec (a missing build dependency, say, without the version
+  bump), and once the owner has merged it,
+  `gh workflow run copr-app-updates.yml -R whelanh/omarchy-fedora`.
+- **Running the updater by hand here** differs in one step: `--verify` needs
+  podman, which the distrobox does not have. Build in the distrobox instead:
+
+  ```sh
+  bash fedora/rpm/copr/auto-update.sh --yes --bump-only
+  sudo dnf copr enable -y nett00n/hyprland
+  sudo bash fedora/rpm/build-rpm-in-ci.sh <bumped packages>
+  bash fedora/rpm/copr/submit-builds.sh <bumped packages>   # in the background
+  ```
+
+  First check that no earlier run was left half-finished: `gh pr list --state
+  open` and `git ls-remote --heads origin copr-app-updates`. If a
+  `copr-app-updates` PR is open, its builds already ran. If a run stopped
+  between the builds and the commit, COPR has the builds and `main` the old
+  specs; running it again on a fresh branch repairs that. A build COPR lists as
+  `running` after its log says `RPMResults finished` is COPR lagging; wait.
 - **Tell the owner what you could not test.** There is no real Fedora machine
   to run `omarchy update` on. The report's "anything to watch on the owner's
   next `omarchy update`" part is still needed, and it should say that nothing
@@ -173,7 +186,7 @@ laptop. They apply on any machine and are repeated in `AGENTS.md`.
 - **Do not start the Dev channel** (`docs/CHANNELS_DESIGN.md`, Phase 2 is
   finished). The routine work is the morning pass.
 
-## Standing holds (as of 31 December 2026)
+## Standing holds (as of 1 January 2027)
 
 Update this section when one resolves.
 
@@ -191,9 +204,10 @@ Update this section when one resolves.
 ## If something is wrong
 
 - **`copr-cli` says the token is invalid or expired:** create a new one at
-  https://copr.fedorainfracloud.org/api/ and run `copr-cli login`. The CI
-  token for the Edge build is separate (`COPR_API_TOKEN` in the repository's
-  secrets, see `fedora/rpm/copr/README.md`).
+  https://copr.fedorainfracloud.org/api/ and run `copr-cli login`. GitHub has
+  its own copy, for the nightly app updates and the Edge and Stable builds:
+  renew that too, with
+  `gh secret set COPR_API_TOKEN -R whelanh/omarchy-fedora < ~/.config/copr`.
 - **`gh` says it is not logged in:** `gh auth login` inside the distrobox.
   `auto-update.sh` fails loudly on an API error rather than guessing.
 - **A sync PR's CI shows `action_required`:** GitHub holds workflow runs on

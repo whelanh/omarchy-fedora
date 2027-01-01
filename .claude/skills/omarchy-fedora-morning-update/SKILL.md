@@ -1,6 +1,6 @@
 ---
 name: omarchy-fedora-morning-update
-description: The owner's routine morning pass over this Fedora port. Review the nightly upstream sync PRs (Edge, and Stable when upstream tags a release): settle each new etc/ file and migration so the PR can merge. After the owner merges, confirm the packages published. Then run the COPR app updater (auto-update.sh) on a branch and open its PR. Use when the owner asks for "the morning update", "morning steps", or to check what the nightly sync brought in.
+description: The owner's routine morning pass over this Fedora port. Review the nightly upstream sync PRs (Edge, and Stable when upstream tags a release): settle each new etc/ file and migration so the PR can merge. After the owner merges, confirm the packages published. Then review the nightly COPR app updates PR, or run the updater (auto-update.sh) by hand when that failed. Use when the owner asks for "the morning update", "morning steps", or to check what the nightly sync brought in.
 ---
 
 # The morning update
@@ -9,7 +9,7 @@ A routine pass, usually once a day. It has four steps:
 1. Review the nightly sync PRs.
 2. Hand them to the owner to merge.
 3. Confirm the packages published.
-4. Update the first-party COPR apps.
+4. Review the nightly update of the first-party COPR apps.
 
 **Not on the owner's Fedora laptop?** This also runs from a regular Arch
 Omarchy laptop with a Fedora distrobox. Read `docs/REMOTE_MORNING_UPDATE.md`
@@ -35,9 +35,9 @@ Neither waits on the other.
 
 ## Keep the owner from waiting
 
-- **Start the app updates (step 4) first, in the background**, in a worktree of
-  their own. They need nothing from the sync PR, and COPR's queue alone can take
-  ten minutes.
+- **The app updates normally ran overnight** (step 4), and need only a look at
+  their PR. When they have to be run by hand, start them first, in the
+  background, in a worktree of their own: COPR's queue alone can take ten minutes.
 - **Say when a PR can be merged as soon as its checks pass.** Do not hold that
   back for the app updates, and do not wait on COPR with that news unsent.
   Finish the turn instead: a background command reports when it ends.
@@ -160,12 +160,44 @@ gh run list -R whelanh/omarchy-fedora -L 6 --json workflowName,status,conclusion
   the `paths:` in each workflow; `fedora/tests/` and the other `fedora/rpm/`
   specs count for neither). So an Edge sync PR publishes only Edge, and a
   docs-only merge publishes nothing.
+- A green `copr-edge` or `copr-stable` run means the build was **submitted**, not
+  finished; COPR can take another 15 minutes. Before telling the owner to
+  update, check `copr-cli list-builds whelanh/omarchy | head` or, without that
+  login, `dnf --refresh repoquery omarchy-fedora-edge` for the merge commit.
 - `integration-test` should pass.
 - Edge machines, the owner's laptop included, get the change on their next `omarchy update`. Say what that update will do: the migrations that will run, and the files that will be installed.
 
 ## 4. Update the first-party COPR apps
 
-Run it on a branch in a worktree, in the background, at the start of the pass.
+`.github/workflows/copr-app-updates.yml` does this every night at 04:00 UTC: it
+bumps the specs that are behind, builds each in a container, submits them only
+if all of them build, and opens the draft PR "chore(copr): update ..." from the
+branch `copr-app-updates`. In the morning, look at how it ended:
+
+```
+gh run list -R whelanh/omarchy-fedora --workflow copr-app-updates.yml -L 3
+gh pr list -R whelanh/omarchy-fedora --head copr-app-updates
+gh issue list -R whelanh/omarchy-fedora --search 'in:title "Nightly COPR app updates failed"'
+```
+
+- **A PR whose builds all succeeded:** the packages are published already. Read
+  the diff; the owner can merge. GitHub holds the checks of a PR a workflow
+  opened until someone approves them, so run the static suite on it here too.
+- **A PR with a failed build:** fix the spec on its branch, submit that package
+  with `submit-builds.sh`, and only then is it ready to merge.
+- **An issue:** nothing was merged, and usually nothing was submitted. Read the
+  log in it, and run the updater by hand, below, fixing the spec on the way. Or
+  put the fix alone in a PR and, once it is merged, repeat the nightly run:
+  `gh workflow run copr-app-updates.yml -R whelanh/omarchy-fedora`. Close the
+  issue afterwards.
+- **No PR and a green run:** nothing to update, or the last PR is still open and
+  the night was skipped (the run says so). Merge that PR the same day.
+- The run's summary has the plan, with the held packages and the drift report
+  ("How to read the plan", below).
+
+### By hand
+
+Run it on a branch in a worktree, in the background.
 There is no need for a `--dry-run` first: the real run prints the same plan, and
 edits no files when there is nothing to bump.
 

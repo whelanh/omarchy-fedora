@@ -12,6 +12,7 @@
 #   fedora/rpm/copr/auto-update.sh --dry-run        # show the plan, change nothing
 #   fedora/rpm/copr/auto-update.sh --yes            # no confirmation prompt
 #   fedora/rpm/copr/auto-update.sh --srpms-only     # bump + build SRPMs, no submit
+#   fedora/rpm/copr/auto-update.sh --bump-only      # edit the specs, build nothing
 #   fedora/rpm/copr/auto-update.sh --verify         # build in containers first (podman); submit only if all pass
 #   fedora/rpm/copr/auto-update.sh --no-prune-retired  # skip deleting retired COPR packages
 #   fedora/rpm/copr/auto-update.sh --no-packages-check # skip the upstream add/remove drift report
@@ -113,6 +114,7 @@ DRY_RUN=0
 ASSUME_YES=0
 SUBMIT_BUILDS=1
 VERIFY=0
+BUMP_ONLY=0
 PRUNE_RETIRED=1
 PACKAGES_CHECK=1
 REBUILD_DEPENDENTS=1
@@ -123,6 +125,7 @@ while [ $# -gt 0 ]; do
     --dry-run|-n) DRY_RUN=1 ;;
     --yes|-y)     ASSUME_YES=1 ;;
     --srpms-only|--no-submit) SUBMIT_BUILDS=0 ;;
+    --bump-only)  SUBMIT_BUILDS=0; BUMP_ONLY=1 ;;
     --verify)     VERIFY=1 ;;
     --prune-retired) PRUNE_RETIRED=1 ;;
     --no-prune-retired) PRUNE_RETIRED=0 ;;
@@ -656,7 +659,7 @@ fi
 if [ "$PRUNE_RETIRED" = 1 ]; then
   echo
   if [ "$SUBMIT_BUILDS" = 0 ]; then
-    echo "== --srpms-only: skipping COPR prune of retired packages =="
+    echo "== not submitting: skipping COPR prune of retired packages =="
   elif [ "$DRY_RUN" = 1 ]; then
     echo "== retired packages that would be pruned from $COPR =="
     bash "$COP_DIR/delete-retired.sh" --dry-run || \
@@ -923,6 +926,7 @@ fi
 
 echo
 echo "== updated: ${CHANGED[*]} =="
+[ "$BUMP_ONLY" = 0 ] || exit 0
 
 if [ "$VERIFY" = 1 ]; then
   echo "== container-verifying ${CHANGED[*]} =="
