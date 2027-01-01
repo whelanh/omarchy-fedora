@@ -83,6 +83,7 @@ FEDORA=1 bash fedora/rpm/build-in-container.sh omasnap
 | omarchy-tiny-launcher | omacom/omarchy-tiny-launcher | make (C, Wayland) | MIT | verified |
 | omarchy-tiny-status | omacom/omarchy-tiny-status | make (C, Wayland) | MIT | verified |
 | omarchy-voice | gradium-ai/xn-ptts | cargo (vendored) + model files | Apache-2.0 | verified |
+| omarchy-voice-commands | omacom/omarchy-voice-commands | noarch model file | Apache-2.0 | verified |
 | omasnap | tobi/omasnap | cmake (Qt6, source) | MIT | verified |
 | omaview | omacom/omaview | Qt6 / CMake | MIT | verified |
 | openai-codex | openai/codex | repack-release (standalone musl package) | Apache-2.0 | verified |
