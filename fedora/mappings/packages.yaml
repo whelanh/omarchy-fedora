@@ -203,6 +203,12 @@ packages:
     repository: whelanh/omarchy
     rpm: fedora/rpm/omarchy-voice/omarchy-voice.spec
     note: The voice Omi speaks English with; requires omarchy-speech (from omarchy-dictation's spec), which Omi hears with. Upstream lists it in omarchy-base.packages, so it is in the default first-party set.
+  omarchy-voice-commands:
+    package: omarchy-voice-commands
+    source: copr
+    repository: whelanh/omarchy
+    rpm: fedora/rpm/omarchy-voice-commands/omarchy-voice-commands.spec
+    note: The model (397 MB) that lets Omi do quick desktop commands by itself, run with Fedora's llama-cpp. Upstream lists it in omarchy-base.packages, so it is in the default first-party set.
   omasnap:
     package: omasnap
     source: copr

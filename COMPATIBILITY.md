@@ -117,7 +117,7 @@ definition, as Google ships no `.repo`), swap `chromium` for
 only for machines without Chrome.
 
 ### First-party Omarchy binaries (FIRST_PARTY, COPR `whelanh/omarchy`)
-52 Omarchy packages (`aether`, `antigravity-cli`, `claude-code`, `cliamp`, `disktree-bin`, `fantasi`,
+53 Omarchy packages (`aether`, `antigravity-cli`, `claude-code`, `cliamp`, `disktree-bin`, `fantasi`,
 `flowtunes`, `gliff`, `herdr`, `hype`, `hyprland-preview-share-picker`,
 `maplemono-nf-cn-basic`, `monologue`, `omacalc`, `omacut`, `omapresent`,
 `omaview`, `omarchy-boot-secure`, `omarchy-dictation`,
@@ -126,13 +126,13 @@ only for machines without Chrome.
 `omarchy-screensaver`, `omarchy-speedtest`, `omarchy-splashd`, `omarchy-themes-backgrounds`, `omarchy-themes-intros`,
 `omarchy-themes-loops`,
 `omarchy-tiny-background`, `omarchy-tiny-launcher`, `omarchy-tiny-status`,
-`omarchy-voice`, `omawrite`, `omasnap`, `openai-codex`, `openai-codex-desktop`, `opencode`, `owe`, `owe-lockfeed`,
+`omarchy-voice`, `omarchy-voice-commands`, `omawrite`, `omasnap`, `openai-codex`, `openai-codex-desktop`, `opencode`, `owe`, `owe-lockfeed`,
 `omarchy-pi-coding-agent`, `plain`, `playwright-cli`,
 `qtengine`, `signed`, `ssh-tpm-agent`, `superwhisper-bin`, `tobi-try → try`, `ttfx`,
 `voxtype-bin`) are
 source-built or repacked as Fedora RPMs. Specs live in `fedora/rpm/` (one SPEC
 per package) with a `manifest.yaml` (repo, build system, license, status) and
-publish tooling in `fedora/rpm/copr/`. 43 of them are installed by the default
+publish tooling in `fedora/rpm/copr/`. 44 of them are installed by the default
 first-party set (which pulls in `omarchy-dictation-models`); `omarchy-dictation-npu`, `omarchy-emacs`, `openai-codex-desktop` and `voxtype-bin` are
 published for on-demand install from Omarchy's Install menu. Five former
 packages are now **retired**: `elsewhen` (`status: retired`; upstream moved it
@@ -249,6 +249,7 @@ open as `file://` web apps.
 | omarchy-tiny-launcher | v0.1.2 | C/Wayland layer-shell launcher for the Tiny session |
 | omarchy-tiny-status | v0.1.2 | C/Wayland layer-shell status bar for the Tiny session |
 | omarchy-voice | v0.10.2 | The voice Omi speaks English with (Rust library, small model) |
+| omarchy-voice-commands | v1 | The model that lets Omi do quick desktop commands by itself, 397 MB |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
 | openai-codex-desktop | v26.1218.102019 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.24 | meson/C wallpaper engine (mpv + ffmpeg-free) |
