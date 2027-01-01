@@ -234,7 +234,7 @@ open as `file://` web apps.
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
 | hype | v0.7.1 | Qt6/CMake Markdown presentation editor |
 | hyprland-preview-share-picker | v0.3.1 | Rust/GTK4, source-built |
-| maplemono-nf-cn-basic | v8.0 | noarch font repack; Maple Mono NF CN, the Chinese terminal font |
+| maplemono-nf-cn-basic | v8.1 | noarch font repack; Maple Mono NF CN, the Chinese terminal font |
 | monologue | v0.4.1 | Qt6/CMake webcam recorder + libpulse/turbojpeg |
 | omapresent | v0.1.3 | Qt6 + QtWebEngine Markdown presentations (successor to hype) |
 | omacalc | v0.4.2 | Qt6/CMake |
@@ -255,7 +255,7 @@ open as `file://` web apps.
 | owe | v0.2.24 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.24 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.12.0 | Bun standalone binary, repacked from the upstream release |
-| plain | v0.4.3 | Qt6/CMake text editor for config files |
+| plain | v0.5.0 | Qt6/CMake text editor for config files |
 | playwright-cli | v0.1.27 | Microsoft @playwright/cli; npm deps vendored; `auto-update.sh` moves their pin with it |
 | qtengine | v0.2.4 | Qt6 platform theme (replaces `gtk3`); AUR-only, first-party |
 | signed | v0.3.2 | Qt6/CMake PDF signing app |

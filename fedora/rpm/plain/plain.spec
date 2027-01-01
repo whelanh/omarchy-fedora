@@ -14,7 +14,7 @@
 %global debug_package %{nil}
 
 Name:           plain
-Version:        0.4.3
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        Omarchy's text editor for config files
 
@@ -25,6 +25,7 @@ Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
 BuildRequires:  make
+BuildRequires:  pkgconfig(fontconfig)
 BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtdeclarative-devel
 
@@ -60,6 +61,10 @@ install -Dm644 pkgbuild/plain.desktop \
 %{_datadir}/applications/plain.desktop
 
 %changelog
+* Fri Jan 1 2027 whelanh <brickhousedevelopers@gmail.com> - 0.5.0-1
+- Automatic update to upstream v0.5.0
+- Build with fontconfig, which 0.5.0 links to
+
 * Fri Dec 18 2026 whelanh <brickhousedevelopers@gmail.com> - 0.4.3-1
 - Automatic update to upstream v0.4.3
 
