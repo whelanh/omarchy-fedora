@@ -178,7 +178,7 @@ packages:
     license: OFL-1.1
     deps: [fontpackages-filesystem]
     status: verified
-    version: 8.0
+    version: 8.1
     note: Maple Mono NF CN, the dual-width Chinese terminal font Omarchy starts a Simplified Chinese install on (upstream 81a9b7763). omacom/omarchy-pkgs builds four styles from the upstream release; the COPR repacks the same archive because no Fedora or COPR package provides the family (Repology lists only Gentoo GURU and Liguros). Installs to /usr/share/fonts/maplemono-nf-cn; fontconfig's file triggers refresh the cache.
   monologue:
     repo: https://github.com/omacom/monologue
@@ -388,7 +388,7 @@ packages:
     license: MIT
     deps: [qt6-qtbase, qt6-qtdeclarative, qt6-qtwayland, hicolor-icon-theme, xdg-desktop-portal]
     status: verified
-    version: 0.4.3
+    version: 0.5.0
     note: >
       Omarchy's text editor for config files, the handler for text/plain and the
       "plain" editor choice (bin/omarchy-default-editor). Qt6/CMake via

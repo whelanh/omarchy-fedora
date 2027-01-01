@@ -10,7 +10,7 @@
 %global debug_package %{nil}
 
 Name:           maplemono-nf-cn-basic
-Version:        8.0
+Version:        8.1
 Release:        1%{?dist}
 Summary:        Maple Mono Nerd Font with Chinese glyphs, basic styles
 
@@ -48,6 +48,9 @@ done
 %{_datadir}/fonts/maplemono-nf-cn/
 
 %changelog
+* Fri Jan 1 2027 whelanh <brickhousedevelopers@gmail.com> - 8.1-1
+- Automatic update to upstream v8.1
+
 * Thu Dec 31 2026 whelanh <brickhousedevelopers@gmail.com> - 8.0-1
 - Automatic update to upstream v8.0
 
