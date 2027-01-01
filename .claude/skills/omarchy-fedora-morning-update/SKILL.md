@@ -33,6 +33,21 @@ The sync PR and `auto-update.sh` are **independent**:
 
 Neither waits on the other.
 
+## Keep the owner from waiting
+
+- **Start the app updates (step 4) first, in the background**, in a worktree of
+  their own. They need nothing from the sync PR, and COPR's queue alone can take
+  ten minutes.
+- **Say when a PR can be merged as soon as its checks pass.** Do not hold that
+  back for the app updates, and do not wait on COPR with that news unsent.
+  Finish the turn instead: a background command reports when it ends.
+- Run independent checks side by side: the static suite with
+  `fedora/tests/static-parallel.py`, and container tests together.
+- Fetch and pull one at a time. Worktrees share one repository, so two at once
+  can make a pull fail; check that `main` has the merge before submitting from it.
+- Run one `submit-builds.sh` or `auto-update.sh` at a time: each clears the
+  SRPMs the other may be using.
+
 ## 1. Find what the night brought
 
 ```
@@ -123,7 +138,7 @@ git fetch origin upstream-sync
 git worktree add <scratchpad>/sync-wt origin/upstream-sync -B upstream-sync
 ```
 
-Run `bash fedora/tests/static.sh` and compare its pass count with `main`'s. Commit, push to `upstream-sync`, and comment on the PR. The comment says:
+Run `python3 fedora/tests/static-parallel.py` and compare its pass count with `main`'s. Commit, push to `upstream-sync`, and comment on the PR. The comment says:
 - what you decided for each item;
 - what you tested;
 - what you did not test. For example, the owner's laptop is AMD plus NVIDIA, so Intel-only migrations do nothing there.
@@ -150,34 +165,36 @@ gh run list -R whelanh/omarchy-fedora -L 6 --json workflowName,status,conclusion
 
 ## 4. Update the first-party COPR apps
 
-Start with the dry run. It is read-only, though it does query GitHub and COPR:
+Run it on a branch in a worktree, in the background, at the start of the pass.
+There is no need for a `--dry-run` first: the real run prints the same plan, and
+edits no files when there is nothing to bump.
 
 ```
-bash fedora/rpm/copr/auto-update.sh --dry-run
+git worktree add -b copr-app-updates <scratchpad>/au-wt origin/main
+cd <scratchpad>/au-wt && bash fedora/rpm/copr/auto-update.sh --yes --verify
 ```
 
-How to read it:
+`--verify` builds each bumped package in a Fedora container first, and submits
+nothing unless all of them build. If one fails, read its log, fix the spec (a new
+build dependency is the usual cause), build it again with
+`bash fedora/rpm/verify-in-containers.sh <pkg>`, and submit all the bumped
+packages with `bash fedora/rpm/copr/submit-builds.sh <pkg>...`.
 
-- **`BUMP`** rows: the apps the real run will update.
+How to read the plan:
+
+- **`BUMP`** rows: the apps this run updates.
 - **`HELD`**: deliberate. The reason is in `manifest.yaml`'s `hold:`.
 - **"ok (ahead of latest release)"**: fine.
 - **"would delete: …"**: the retired packages pruned from COPR on every real run. This is normal.
 - **Stale mappings / unmapped:** check before believing it. The drift check counts both upstream's package lists and the dependencies of upstream's own packages (`check-upstream-deps.sh --list`). If that fetch failed, those dependency mappings show as stale again: `sudo`, `curl`, `omarchy-speedtest` and so on. Never retire a package only because this report says so. Check `upstream/install/*.packages` (now split per architecture) and the PKGBUILDs first.
 - **Stale omarchy-pkgs pins:** a manual review (see the script's NOTE).
 
-If there is anything to bump, run it on a branch in a worktree, so the checkout stays on `main`:
-
-```
-git worktree add -b copr-app-updates <scratchpad>/au-wt origin/main
-cd <scratchpad>/au-wt && bash fedora/rpm/copr/auto-update.sh --yes
-```
-
-Run it in the background: it submits and watches the COPR builds, which takes minutes. It uses the owner's `copr-cli` and `gh` logins.
+It submits and watches the COPR builds, which takes minutes. It uses the owner's `copr-cli` and `gh` logins.
 
 It edits the bumped specs, `fedora/rpm/manifest.yaml` and `COMPATIBILITY.md`, and **does not commit**. When it finishes:
 
 1. Check the log: every build succeeded, or failures were retried.
-2. Run the static suite.
+2. Run the static suite (`python3 fedora/tests/static-parallel.py`).
 3. Commit the edits ("chore(copr): update <apps>").
 4. Push and open a PR that lists each version change and the COPR build results.
 

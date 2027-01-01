@@ -12,7 +12,7 @@
 #   fedora/rpm/copr/auto-update.sh --dry-run        # show the plan, change nothing
 #   fedora/rpm/copr/auto-update.sh --yes            # no confirmation prompt
 #   fedora/rpm/copr/auto-update.sh --srpms-only     # bump + build SRPMs, no submit
-#   fedora/rpm/copr/auto-update.sh --verify         # container-verify before submit
+#   fedora/rpm/copr/auto-update.sh --verify         # build in containers first (podman); submit only if all pass
 #   fedora/rpm/copr/auto-update.sh --no-prune-retired  # skip deleting retired COPR packages
 #   fedora/rpm/copr/auto-update.sh --no-packages-check # skip the upstream add/remove drift report
 #   fedora/rpm/copr/auto-update.sh --no-rebuilds   # don't auto-rebuild rebuild_on dependents
@@ -87,7 +87,7 @@ REPO_ROOT="$(cd -- "$RPM_DIR/../.." && pwd)"
 MANIFEST="$RPM_DIR/manifest.yaml"
 COMPATIBILITY="$REPO_ROOT/COMPATIBILITY.md"
 SUBMIT="$COP_DIR/submit-builds.sh"
-CONTAINER_BUILD="$RPM_DIR/build-rpm-in-ci.sh"
+CONTAINER_BUILD="$RPM_DIR/verify-in-containers.sh"
 COPR="whelanh/omarchy"
 
 usage() {
@@ -926,7 +926,10 @@ echo "== updated: ${CHANGED[*]} =="
 
 if [ "$VERIFY" = 1 ]; then
   echo "== container-verifying ${CHANGED[*]} =="
-  bash "$CONTAINER_BUILD" "${CHANGED[@]}"
+  bash "$CONTAINER_BUILD" "${CHANGED[@]}" || {
+    echo "== nothing submitted: fix the specs that failed, then run submit-builds.sh ${CHANGED[*]} ==" >&2
+    exit 1
+  }
 fi
 
 submit_args=()

@@ -66,6 +66,8 @@ cat /etc/fedora-release
 git clone https://github.com/whelanh/omarchy-fedora.git
 cd omarchy-fedora
 bash fedora/tests/static.sh
+# the same tests, side by side:
+python3 fedora/tests/static-parallel.py
 ```
 
 Expected output ends with:
