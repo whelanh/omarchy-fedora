@@ -175,6 +175,7 @@ repositories:
       - omarchy-tiny-launcher
       - omarchy-tiny-status
       - omarchy-voice
+      - omarchy-voice-commands
       - omasnap
       - omawrite
       - openai-codex

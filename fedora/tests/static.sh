@@ -1528,6 +1528,13 @@ import yaml
 m = yaml.safe_load(open(\"fedora/rpm/manifest.yaml\"))[\"packages\"][\"omarchy-voice\"]
 assert m[\"omarchy_pkg\"] == \"omarchy-voice\" and m[\"repo\"].endswith(\"/releases\"), m"
 '
+t "omarchy-voice-commands: default, where Omi looks, with llama-server" bash -c '
+  set -e
+  python3 fedora/scripts/lib/resolve.py --copr whelanh/omarchy | grep -qx omarchy-voice-commands
+  s=fedora/rpm/omarchy-voice-commands/omarchy-voice-commands.spec
+  grep -q "^Requires: *llama-cpp$" $s
+  grep -qF "%{_datadir}/%{name}/commands.gguf" $s
+'
 t "omarchy-tiny-status builds one Wayland client with make" python3 -c "
 spec = open('fedora/rpm/omarchy-tiny-status/omarchy-tiny-status.spec').read()
 for line in ('BuildRequires:  pixman-devel',

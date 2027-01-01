@@ -606,6 +606,16 @@ packages:
     version: 0.10.2
     omarchy_pkg: omarchy-voice
     note: The voice Omi speaks English with (libptts.so, a 31M-parameter model and two voices). In omarchy-base.packages since 30 December 2026 (installed by default). Container-built, and heard back correctly by omarchy-speech.
+  omarchy-voice-commands:
+    repo: https://github.com/omacom/omarchy-voice-commands
+    language: none
+    build: noarch (model file from the release)
+    binary: null
+    license: Apache-2.0
+    deps: [llama-cpp]
+    status: verified
+    version: 1
+    note: The small model that lets Omi do quick desktop commands by itself (397 MB), run with Fedora's llama-cpp. Container-built on Fedora 44 and 45; answers correctly on 45. Fedora 44's llama-cpp (b6153) has no --cache-ram, which Omi passes, so there Omi hands the command to the agent, as without the model. In omarchy-base.packages since 31 December 2026 (installed by default). Releases are numbered v1, v2, ...
   omarchy-tiny-background:
     repo: https://github.com/omacom/omarchy-tiny-background
     language: c
