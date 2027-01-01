@@ -2121,6 +2121,11 @@ t "upstream etc/ installs with package modes, is idempotent, and drops removed f
   if command -v visudo >/dev/null 2>&1; then
     [ "$(stat -c %a "$root/etc/sudoers.d/omarchy-sudo-timeout")" = 440 ]
   fi
+  # sudo ignores a rule for a user that does not exist: Arch has greeter, Fedora greetd.
+  if [ -e "$src/sudoers.d/omarchy-login" ] && command -v visudo >/dev/null 2>&1; then
+    grep -q "^greetd ALL=" "$root/etc/sudoers.d/omarchy-login"
+    ! grep -q "^greeter" "$root/etc/sudoers.d/omarchy-login"
+  fi
   [ -z "$(omarchy_fedora_upstream_etc_install "$src")" ]
   rm "$src/sysctl.d/99-omarchy-nmi-watchdog.conf"
   out=$(omarchy_fedora_upstream_etc_install "$src")
@@ -2743,6 +2748,20 @@ t "omarchy-locale-generate installs the language's glibc langpack on Fedora" as_
   [ "$(wc -l < "$d/log")" = 2 ]
   # every registry locale has a langpack name of this shape
   jq -er "[.[].locale | test(\"^[a-z]{2,3}_[A-Z]{2}\\\\.UTF-8$\")] | all" upstream/default/i18n/locales.json upstream/default/i18n/regions.json >/dev/null
+'
+# omarchy-system-login rewrites greetd's whole configuration, also long after
+# the install: greetd does not start if the user it names does not exist.
+t "the login configuration names Fedora's greetd user, on both channels" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  for tree in upstream upstream-stable; do
+    python3 -B fedora/scripts/lib/overlay.py build --root /x --out $d/$tree --upstream $tree
+    mkdir -p $d/$tree-root/etc; echo "alice:x:1000:1000::/home/alice:/bin/bash" >$d/$tree-root/etc/passwd
+    bash $d/$tree/omarchy-system-login --root $d/$tree-root alice --autologin
+    c=$d/$tree-root/etc/greetd/config.toml
+    grep -qx "user = \"greetd\"" $c && grep -qx "user = \"alice\"" $c
+    ! grep -q "\"greeter\"" $c
+  done
 '
 t "overlay rewrites follow the command, not the line around it" python3 -B -c "
 import sys

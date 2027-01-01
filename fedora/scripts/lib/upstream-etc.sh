@@ -65,6 +65,18 @@ _omarchy_fedora_upstream_etc_same() {
   if [ -r "$dest" ]; then cmp -s "$src" "$dest"; else _uetc_root cmp -s "$src" "$dest"; fi
 }
 
+# Prints the file to install for a path under etc/: upstream's own, or for a
+# file that names greetd's user a copy in the scratch directory $3, with Arch's
+# name for it (greeter) replaced by Fedora's (greetd). sudo ignores a rule for a
+# user that does not exist, without a word.
+_omarchy_fedora_upstream_etc_source() {
+  case "$1" in
+    sudoers.d/omarchy-login)
+      sed 's/^greeter\([[:space:]]\)/greetd\1/' "$2" > "$3/omarchy-login" && echo "$3/omarchy-login" ;;
+    *) echo "$2" ;;
+  esac
+}
+
 # Mode for an installed file: sudoers 0440, NetworkManager dispatcher scripts
 # 0755 (NetworkManager refuses any other), else 0755 for an executable source
 # and 0644 for the rest.
@@ -83,15 +95,16 @@ omarchy_fedora_upstream_etc_install() {
   local src="${1:-$_UPSTREAM_ETC_LIB_DIR/../../../upstream/etc}" root="$OMARCHY_FEDORA_ETC_ROOT"
   [ -d "$src" ] || { echo "upstream-etc: no tree at $src" >&2; return 0; }
 
-  local rel verdict from dest mode tmp
+  local rel verdict from dest mode tmp scratch
   local -a installed=() changed=() removed=()
+  scratch="$(mktemp -d)"
   while IFS= read -r rel; do
     verdict="$(omarchy_fedora_upstream_etc_verdict "$rel")"
     case "$verdict" in
       install|unlisted) ;;
       *) continue ;;
     esac
-    from="$src/$rel"
+    from="$(_omarchy_fedora_upstream_etc_source "$rel" "$src/$rel" "$scratch")"
     dest="$root/etc/$rel"
     mode="$(_omarchy_fedora_upstream_etc_mode "$rel" "$from")"
     if [[ $rel == sudoers.d/* ]]; then
@@ -115,6 +128,7 @@ omarchy_fedora_upstream_etc_install() {
     fi
     changed+=("$rel")
   done < <(_omarchy_fedora_upstream_etc_files "$src")
+  rm -rf -- "$scratch"
 
   # Remove what an earlier run installed and this one did not.
   if [ -f "$OMARCHY_FEDORA_ETC_STATE" ]; then

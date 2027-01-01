@@ -114,6 +114,17 @@ REWRITES = {
             "the same question; openai-codex-desktop is in the COPR.",
         ),
     ],
+    "omarchy-system-login": [
+        (
+            r'user = \\"greeter\\"',
+            r'user = \"greetd\"',
+            "greetd runs the login screen as a user of its own, which Arch's "
+            "package names greeter and Fedora's names greetd. greetd does not "
+            "start with a user that does not exist, and this script rewrites "
+            "its configuration whenever a person is added or removed, and at "
+            "each boot of a computer with several (omarchy-login-select).",
+        ),
+    ],
     "omarchy-update-restart": [
         (
             r"\bpacman -Qo\b",
