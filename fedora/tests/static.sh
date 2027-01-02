@@ -241,7 +241,7 @@ t "screensaver shaders compile with the qsb of Fedora x86_64" bash -c '
   grep -q " /usr/lib64/qt6/bin/qsb " "$out/omarchy-screensaver-run"
   ! grep -q "/usr/lib/qt6/" "$out/omarchy-screensaver-run"
   bash -n "$out/omarchy-screensaver-run"
-  grep -q "dnf -q --assumeno repoquery .*desktop_package" "$out/omarchy-agent-account-add"
+  grep -qF "{desktop_packages[@]}\" </dev/null" "$out/omarchy-agent-account-add"
   bash -n "$out/omarchy-agent-account-add"
 '
 
@@ -881,6 +881,35 @@ t "a Go program with outside modules builds from the vendored copy, and not with
   # The RPM: fetched into the SRPM, used by the offline build.
   grep -q "^omarchy_fedora_vendor_go_cores " fedora/rpm/omarchy-fedora/make-srpm.sh
   grep -q "OMARCHY_GO_VENDOR=\"\$PWD/go-vendor\" bash fedora/scripts/build-tree.sh" fedora/rpm/omarchy-fedora/omarchy-fedora.spec
+'
+t "the agent desktop starts accessibility from where Fedora keeps it" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  . fedora/scripts/lib/go-cores.sh
+  export PATH="$PWD/fedora/tests/stubs:$PATH"
+  cp -r upstream/default/computer "$d/computer"
+  omarchy_fedora_fix_arch_paths "$d/computer"
+  grep -q "exec /usr/libexec/at-spi-bus-launcher" "$d/computer/dbus/org.a11y.Bus.service"
+  _omarchy_fedora_stage_go_core upstream/cmd/omarchy-computer "$d/src"
+  grep -q "/usr/libexec/at-spi2-registryd" "$d/src/desktop.go"
+  ! grep -rqE "/usr/lib/at-spi" "$d"
+  # Both ways in: the package and a checkout.
+  grep -q "^omarchy_fedora_fix_arch_paths " fedora/scripts/build-tree.sh
+  grep -q "omarchy_fedora_fix_arch_paths .* \"\$dest/default\"" fedora/scripts/install.sh
+'
+t "a person without sudo rights can be deleted or made standard" bash -c '
+  set -e
+  d=$(mktemp -d); trap "rm -rf $d" EXIT
+  python3 fedora/scripts/lib/overlay.py build --root /opt/omf --out "$d" 2>/dev/null
+  bash -n "$d/omarchy-user-helper"
+  # As sudo 1.9.17 answers: no rights, and exit code 0.
+  sudo() { echo "User kid is not allowed to run sudo on box."; }
+  eval "$(sed -n "/^sudo_grants() {/,/^}/p" "$d/omarchy-user-helper")"
+  out=$(sudo_grants kid); [ -z "$out" ]
+  sudo() { printf "User kid may run the following commands on box:\n    (ALL) ALL\n"; }
+  [ "$(sudo_grants kid)" = "    (ALL) ALL" ]
+  sudo() { echo "sudo: a password is required"; return 1; }
+  ! sudo_grants kid
 '
 t "every core a command wraps has its source in upstream/cmd" bash -c '
   for tree in upstream upstream-stable; do

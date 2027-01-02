@@ -811,6 +811,8 @@ install_omarchy_tree() {
     sudo cp -au --remove-destination "$UPSTREAM"/* "$dest/"
     _root_own_path "$dest"
   fi
+  as_root bash -c '. "$1"; omarchy_fedora_fix_arch_paths "$2"' _ "$SCRIPT_DIR/lib/arch-paths.sh" "$dest/default" \
+    || warn "could not correct Arch paths in $dest/default"
   install_omarchy_go_cores "$dest"
   log "Omarchy tree installed to $dest"
   log "NOTE: the 44 first-party packages (aether, cliamp, disktree-bin," \
