@@ -107,11 +107,12 @@ REWRITES = {
     ],
     "omarchy-agent-account-add": [
         (
-            r'\bpacman -Si -- "\$desktop_package" &>/dev/null',
-            """[[ -n $(dnf -q --assumeno repoquery --qf '%{name}\\n' "$desktop_package" </dev/null 2>/dev/null) ]]""",
-            "Upstream asks pacman whether the agent's desktop app is in a "
-            "repository before installing it on a first sign-in. dnf answers "
-            "the same question; openai-codex-desktop is in the COPR.",
+            r'\bpacman -Si -- "\$\{desktop_packages\[@\]\}" &>/dev/null',
+            """(( $(dnf -q --assumeno repoquery --qf '%{name}\\n' "${desktop_packages[@]}" </dev/null 2>/dev/null | sort -u | wc -l) == ${#desktop_packages[@]} ))""",
+            "Upstream asks pacman whether the agent's desktop apps are all in a "
+            "repository before installing them on a first sign-in. dnf prints "
+            "the ones it finds, so compare the count; openai-codex-desktop is "
+            "in the COPR, and Fedora has neither of Grok's two.",
         ),
     ],
     "omarchy-system-login": [
@@ -123,6 +124,17 @@ REWRITES = {
             "start with a user that does not exist, and this script rewrites "
             "its configuration whenever a person is added or removed, and at "
             "each boot of a computer with several (omarchy-login-select).",
+        ),
+    ],
+    "omarchy-user-helper": [
+        (
+            r'(?<=\n  out=\$\(LC_ALL=C sudo -l -U "\$1" 2>&1\) \|\| rc=\$\?\n  if )\(\( rc != 0 \)\)(?=; then)',
+            '[[ $rc != "0" || $out == *"is not allowed to run sudo"* ]]',
+            "Not about Fedora: upstream expects `sudo -l -U` to fail for a "
+            "person without sudo rights, but sudo 1.9.17 says so and succeeds, "
+            "on Arch too. Every delete, and every change to a standard user, "
+            "then stops at 'Could not verify sudo privileges'. Drop this once "
+            "upstream reads the answer itself.",
         ),
     ],
     "omarchy-update-restart": [

@@ -18,6 +18,9 @@
 # lowered to the installed Go, as fedora/rpm/omarchy-speedtest does. Code that
 # really needs the newer Go then fails to compile.
 
+# shellcheck source=arch-paths.sh
+. "$(dirname "${BASH_SOURCE[0]}")/arch-paths.sh"
+
 omarchy_fedora_has_go_cores() {
   compgen -G "$1/cmd/*/go.mod" >/dev/null
 }
@@ -27,7 +30,7 @@ _omarchy_fedora_stage_go_core() {
   local src="$1" dest="$2" have want
   have="$(go env GOVERSION | sed -nE 's/^go1\.([0-9]+).*/\1/p')"
   [ -n "$have" ] || { echo "go-cores: cannot read the Go version" >&2; return 1; }
-  cp -r "$src" "$dest" || return 1
+  cp -r "$src" "$dest" && omarchy_fedora_fix_arch_paths "$dest" || return 1
   want="$(sed -nE 's/^go 1\.([0-9]+).*/\1/p' "$src/go.mod")"
   if [ "${want:-0}" -gt "$have" ]; then
     # With the .0: Go counts 1.26 as older than the 1.26.0 a module may ask for.

@@ -80,6 +80,7 @@ install -m 0755 "$stage/pkg"/* "$tree/bin/"
 . "$REPO/fedora/scripts/lib/go-cores.sh"
 # OMARCHY_GO_VENDOR: the modules make-srpm.sh fetched for them.
 omarchy_fedora_build_go_cores "$upstream" "$tree/bin" "${OMARCHY_GO_VENDOR:-}"
+omarchy_fedora_fix_arch_paths "$tree/default"
 missing="$(omarchy_fedora_missing_go_cores "$tree/bin")"
 [ -z "$missing" ] || { echo "build-tree.sh: commands run programs the tree lacks: $missing" >&2; exit 1; }
 
