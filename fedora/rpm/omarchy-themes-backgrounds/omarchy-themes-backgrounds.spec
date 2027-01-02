@@ -11,7 +11,7 @@
 %global debug_package %{nil}
 
 Name:           omarchy-themes-backgrounds
-Version:        2026.12.30.2
+Version:        2027.01.01
 Release:        1%{?dist}
 Summary:        Background stills for the Omarchy themes
 
@@ -41,6 +41,9 @@ done
 %{_datadir}/omarchy/themes/*/backgrounds/*.*
 
 %changelog
+* Sat Jan 2 2027 whelanh <brickhousedevelopers@gmail.com> - 2027.01.01-1
+- Automatic update to upstream v2027.01.01
+
 * Thu Dec 31 2026 whelanh <brickhousedevelopers@gmail.com> - 2026.12.30.2-1
 - Automatic update to upstream v2026.12.30.2
 

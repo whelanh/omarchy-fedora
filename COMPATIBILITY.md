@@ -228,7 +228,7 @@ open as `file://` web apps.
 | omarchy-dictation-npu | v1.5.0 | Runs its speech model on an Intel NPU (Fedora 45+); opt-in |
 | omarchy-emacs | v1.10.1 | noarch Emacs theme/font integration; opt-in |
 | omarchy-hyprland-titlebars | v0.7.8 | Hyprland plugin (hyprbars), built against nett00n/hyprland-devel |
-| omarchy-local-ai | v0.33.0 | noarch local-model engine + recipe catalog |
+| omarchy-local-ai | v0.34.0 | noarch local-model engine + recipe catalog |
 | omarchy-screensaver | v1.4.0 | native Wayland screensaver (ttfx branding) |
 | omarchy-splashd | v0.1.2 | C/DRM+FreeType boot splash and LUKS unlock daemon (packaged; dracut wiring pending) |
 | herdr | v0.9.5 | Rust, repacked release binary (herdrdev/herdr) |
@@ -242,7 +242,7 @@ open as `file://` web apps.
 | omaview | v0.1.2 | Qt6/CMake picture viewer + media player (replaces imv/mpv) |
 | omawrite | v0.7.9 | Qt6/CMake |
 | omarchy-speedtest | v0.2.5 | Go network speed test client at /usr/lib/omarchy/speedtest |
-| omarchy-themes-backgrounds | v2026.12.30.2 | noarch theme background stills (built from the release tag) |
+| omarchy-themes-backgrounds | v2027.01.01 | noarch theme background stills (built from the release tag) |
 | omarchy-themes-intros | v2026.12.30 | noarch theme intro videos (built from the release tag) |
 | omarchy-themes-loops | v2026.12.30 | noarch theme live background loops |
 | omarchy-tiny-background | v0.1.0 | C/Wayland layer-shell background for the Tiny session |
@@ -251,7 +251,7 @@ open as `file://` web apps.
 | omarchy-voice | v0.10.2 | The voice Omi speaks English with (Rust library, small model) |
 | omarchy-voice-commands | v1 | The model that lets Omi do quick desktop commands by itself, 397 MB |
 | omasnap | v1.27.0 | built from source (supersedes tensaku) |
-| openai-codex-desktop | v26.1218.102019 | ChatGPT desktop .deb repack; on-demand, proprietary |
+| openai-codex-desktop | v26.1218.151242 | ChatGPT desktop .deb repack; on-demand, proprietary |
 | owe | v0.2.24 | meson/C wallpaper engine (mpv + ffmpeg-free) |
 | owe-lockfeed | v0.2.24 | Qt6 QML lock-screen feed module |
 | omarchy-pi-coding-agent | v1.12.0 | Bun standalone binary, repacked from the upstream release |
